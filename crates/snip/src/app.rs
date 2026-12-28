@@ -201,7 +201,7 @@ pub struct Snip {
     pub keyframes_job: Option<Job<Vec<f64>>>,
     pub keyframe_request: Option<(f64, f64)>,
     pub waveform_slices: Vec<WaveformSlice>,
-    pub waveform_job: Option<Job<(WaveformSlice, Vec<u8>, u32, u32)>>,
+    pub waveform_job: Option<Job<(f64, (Vec<u8>, u32, u32))>>,
     pub overview_waveform: Option<Arc<Bitmap>>,
     pub overview_job: Option<Job<(Vec<u8>, u32, u32)>>,
     pub last_thumbnail_window: Option<(f64, f64)>,
@@ -611,7 +611,7 @@ impl Snip {
                 }
             }
         }
-        let snapshot: PlayerSnapshot = player.state.lock().expect("player state").clone();
+        let Some(snapshot) = self.player.as_ref().map(|p| p.state.lock().expect("player state").clone()) else { return };
         self.playing = snapshot.playing;
         if self.playing {
             self.player_time = snapshot.position;

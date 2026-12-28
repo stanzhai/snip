@@ -1,7 +1,6 @@
 //! The menu bar: LosslessCut's application menu as a cpui menu bar.
 
-use cpui::{Action, Ui};
-use snip_core::keymap::KeyboardAction;
+use cpui::Ui;
 
 use crate::app::Snip;
 use crate::commands::Command;

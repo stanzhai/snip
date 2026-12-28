@@ -329,7 +329,7 @@ pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
         Command::OpenFilesDialog => crate::top_menu::show_file_dialog(app, ui, "open-files", cpui::FileDialog::open_files().title(crate::tr!("Open file")).filter("Media files", &MEDIA_EXTENSIONS)),
         Command::OpenDirDialog => crate::top_menu::show_file_dialog(app, ui, "open-dir", cpui::FileDialog::open_folder().title(crate::tr!("Open folder"))),
         Command::OpenSendReportDialog => {
-            let report = problem_report(app);
+            let report = format!("Snip on {}\nOpened file: {}", crate::util::platform(), app.file.as_ref().map(|f| f.path.display().to_string()).unwrap_or_else(|| "-".into()));
             app.dialog = Some(Dialog::Alert { title: crate::tr!("Report"), message: report });
         }
         Command::DetectBlackScenes => detect_dialog(app, DetectKind::Black),
@@ -494,7 +494,7 @@ pub fn start_detect(app: &mut Snip, kind: DetectKind, params: &[(String, String)
     let waker = app.waker.clone().expect("waker");
     app.working = Some(crate::jobs::Working::new(kind_title(kind), snip_media::Cancel::new()));
     app.segments.delete_current_cut_seg();
-    let job = crate::jobs::Job::<JobResult>::spawn(waker, move |cancel: snip_media::Cancel, sender: crate::jobs::JobSender<JobResult>| {
+    let job = crate::jobs::Job::<JobResult>::spawn(waker, move |cancel: snip_media::Cancel, sender: crate::jobs::JobSender<JobResult>| -> JobResult {
         let outcome = crate::media_jobs::run_detect(&ff, &path, kind, &values, stream, from, to, &hwaccel, cancel, &sender);
         JobResult { kind: job_kind(kind), outcome }
     });
@@ -524,9 +524,9 @@ fn read_all_keyframes(app: &mut Snip) {
     let (path, ff, start_time) = (file.path.clone(), app.ff.clone(), file.format_start_time.unwrap_or(0.0));
     let waker = app.waker.clone().expect("waker");
     app.working = Some(crate::jobs::Working::new("Reading all keyframes", snip_media::Cancel::new()));
-    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| {
+    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| -> JobResult {
         let _ = cancel;
-        let times = snip_media::probe::read_frames(&ff, &path, Some(start), Some(end), stream, start_time).map(|f| f.into_iter().filter(|fr| fr.keyframe).map(|fr| fr.time).collect()).unwrap_or_default();
+        let times: Vec<f64> = snip_media::probe::read_frames(&ff, &path, Some(start), Some(end), stream, start_time).map(|f| f.into_iter().filter(|fr| fr.keyframe).map(|fr| fr.time).collect()).unwrap_or_default();
         JobResult { kind: JobKind::ReadAllKeyframes, outcome: Ok(times.iter().map(|t| t.to_string()).collect()) }
     }));
 }
@@ -539,7 +539,7 @@ fn create_segments_from_keyframes(app: &mut Snip) {
     let waker = app.waker.clone().expect("waker");
     app.working = Some(crate::jobs::Working::new("Reading keyframes", snip_media::Cancel::new()));
     app.segments.delete_current_cut_seg();
-    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| {
+    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| -> JobResult {
         let _ = cancel;
         let times: Vec<f64> = snip_media::probe::read_frames(&ff, &path, Some(start), Some(end), stream, start_time).map(|f| f.into_iter().filter(|fr| fr.keyframe).map(|fr| fr.time).collect()).unwrap_or_default();
         JobResult { kind: JobKind::ReadAllKeyframes, outcome: Ok(times.iter().map(|t| t.to_string()).collect()) }
@@ -553,7 +553,7 @@ pub fn align_to_keyframes(app: &mut Snip, mode: usize, start: bool, end: bool) {
     let (path, ff, start_time) = (file.path.clone(), app.ff.clone(), file.format_start_time.unwrap_or(0.0));
     let waker = app.waker.clone().expect("waker");
     app.working = Some(crate::jobs::Working::new("Aligning segments to keyframes", snip_media::Cancel::new()));
-    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| {
+    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| -> JobResult {
         let _ = cancel;
         let mut failure: Option<String> = None;
         let mut aligned: Vec<(String, f64, Option<f64>)> = Vec::new();
@@ -615,7 +615,7 @@ pub fn cleanup_files_dialog(app: &mut Snip) {
     if app.cfg.cleanup_choices.ask_for_cleanup {
         app.dialog = Some(Dialog::Cleanup { draft: app.cfg.cleanup_choices.clone() });
     } else {
-        crate::export::cleanup_files(app, app.cfg.cleanup_choices.clone());
+        crate::export::cleanup_files(app, app.cfg.cleanup_choices.clone(), || {});
     }
 }
 
@@ -661,6 +661,8 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
         JobKind::Export | JobKind::Concat | JobKind::ExtractStreams | JobKind::ExtractFrames | JobKind::Html5ify | JobKind::FixDuration | JobKind::Decimate | JobKind::Snapshot | JobKind::Download | JobKind::Cleanup | JobKind::BatchConvert => {
             crate::export::job_finished(app, kind, outcome);
         }
+        // Handled by `layout::poll_jobs` before they reach here.
+        JobKind::Load | JobKind::AddExternal => {}
     }
 }
 
@@ -704,7 +706,7 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
             let _ = (n, min, max);
         }
         PromptKind::FixedByteSize { size, duration, .. } => {
-            if let (Ok(bytes), Some(size), Some(duration)) = (value(0).parse::<f64>(), size, duration) {
+            if let (Ok(bytes), Some(size), Some(duration)) = (value(0).parse::<f64>(), *size, *duration) {
                 if bytes > 0.0 && size > 0.0 {
                     let segment_duration = duration * (bytes / size);
                     let segments: Vec<snip_core::segments::Segment> = snip_core::segments::make_duration_segments(segment_duration, duration).into_iter().map(|(s, e)| snip_core::segments::create_segment(Some(s), Some(e), None, true)).collect();
@@ -822,7 +824,7 @@ pub fn confirm_action(app: &mut Snip, action: ConfirmAction) {
             let segments = snip_core::segment_state::try_map_chapters_to_edl(&file.meta.chapters);
             let _ = app.segments.load_cut_segments(&segments, false, None, None);
         }
-        ConfirmAction::Cleanup => crate::export::cleanup_files(app, app.cfg.cleanup_choices.clone()),
+        ConfirmAction::Cleanup => crate::export::cleanup_files(app, app.cfg.cleanup_choices.clone(), || {}),
         ConfirmAction::ResetKeyBindings(_) => {
             app.cfg.key_bindings = snip_core::keymap::default_key_bindings();
             app.save_config();
@@ -1055,7 +1057,7 @@ pub fn open_single(app: &mut Snip, path: PathBuf, ui: &mut Ui<'_>) {
 fn open_single_no_ui(app: &mut Snip, path: PathBuf) {
     let lower = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     if lower == "llc" {
-        let project = std::fs::read_to_string(&path).ok().and_then(|t| snip_core::project::load_llc_project(&t).ok());
+        let project = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).map(|v| snip_core::edl::js_val_from_json(&v)).and_then(|j| snip_core::project::load_llc_project(&j).ok());
         let Some(project) = project else { return };
         let Some(media) = project.media_file_name.filter(|n| !n.is_empty()) else { return };
         let media_path = path.parent().map(|d| d.join(&media)).unwrap_or_else(|| PathBuf::from(&media));
@@ -1079,7 +1081,7 @@ pub fn load_media(app: &mut Snip, path: PathBuf, project_path: Option<PathBuf>) 
     let waker = app.waker.clone().expect("waker");
     app.working = Some(crate::jobs::Working::new("Loading file", snip_media::Cancel::new()));
     app.pending_load = Some((path.clone(), project_path));
-    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| {
+    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| -> JobResult {
         let _ = cancel;
         let outcome = match snip_media::probe::probe_file(&ff, &path, snip_media::probe::PROBE_TIMEOUT) {
             Ok(meta) => Ok(vec![serde_json::to_string(&meta).unwrap_or_default()]),
@@ -1098,7 +1100,7 @@ pub fn finish_load(app: &mut Snip, meta_json: &str, ui: &mut Ui<'_>) {
     };
     let stats = crate::app::FileStats::of(&path).unwrap_or_default();
     let streams = &meta.streams;
-    let format = snip_core::formats::determine_source_file_format(meta.format.format_name.as_deref(), snip_media::probe::sniff_mime(&path)).map(|f| snip_core::formats::map_input_to_output_format(&f).to_owned());
+    let format = snip_core::formats::determine_source_file_format(meta.format.format_name.as_deref(), snip_media::probe::sniff_mime(&path)).and_then(|f| snip_core::formats::map_input_to_output_format(Some(f.as_str())));
     let duration = meta.format.duration_num().filter(|d| snip_core::segments::is_duration_valid(Some(*d)));
     let fps = snip_core::ffprobe::detected_fps(streams);
     let start_time = meta.format.start_time_num();

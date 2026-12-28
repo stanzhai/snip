@@ -6,6 +6,7 @@ use snip_core::keymap::KeyboardAction;
 use crate::app::Snip;
 use crate::commands::{Command, fix_keys, format_keybinding};
 use crate::dialogs::{self, Dialog};
+use crate::tr;
 
 /// Action categories, in the dialog's order.
 const CATEGORIES: &[(&str, &[&str])] = &[

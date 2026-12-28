@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use snip_core::ffprobe::CodecType;
-use snip_core::tracks::{ExternalStreams, TrackFiles, TrackSelection, TrackType};
+use snip_core::tracks::{TrackFiles, TrackSelection, TrackType};
 
 use crate::app::Snip;
 
@@ -73,13 +73,13 @@ pub fn add_external_file(app: &mut Snip, path: PathBuf) {
     let ff = app.ff.clone();
     let waker = app.waker.clone().expect("waker");
     app.pending_external = Some(path.clone());
-    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| {
+    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, sender| {
         let _ = cancel;
         let outcome = match snip_media::probe::probe_file(&ff, &path, snip_media::probe::PROBE_TIMEOUT) {
             Ok(meta) => Ok(vec![serde_json::to_string(&snip_core::params::FileMeta { streams: meta.streams, format: meta.format, chapters: meta.chapters }).unwrap_or_default()]),
             Err(e) => Err(e.to_string()),
         };
-        crate::app::JobResult { kind: crate::app::JobKind::AddExternal, outcome }
+        sender.finish(crate::app::JobResult { kind: crate::app::JobKind::AddExternal, outcome });
     }));
 }
 

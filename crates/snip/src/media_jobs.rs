@@ -41,7 +41,7 @@ pub fn run_detect(
             let (_, options) = bounding(params);
             snip_core::detect::silence_detect_args(&file_path, Some(stream), &options, Some(from), Some(to), hwaccel)
         }
-        DetectKind::Scene => snip_core::detect::detect_scene_changes_args(&file_path, Some(stream), params.first().map(|(_, v)| v.clone()).unwrap_or_else(|| "0.3".into()), Some(from), Some(to), hwaccel),
+        DetectKind::Scene => snip_core::detect::detect_scene_changes_args(&file_path, Some(stream), params.first().map(|(_, v)| v.as_str()).unwrap_or("0.3"), Some(from), Some(to), hwaccel),
     };
     sender.command(snip_media::process::command_line(&ff.ffmpeg, &args));
     // Parsed lines travel from the pump threads back to this thread.
@@ -109,7 +109,7 @@ pub fn start_detect_job(app: &mut Snip, kind: DetectKind) {
     };
     app.working = Some(crate::jobs::Working::new(job_kind.working_text(), snip_media::Cancel::new()));
     app.segments.delete_current_cut_seg();
-    app.main_job = Some(Job::spawn(waker, move |cancel, sender| JobResult { kind: job_kind, outcome: run_detect(&ff, &path, kind, &values, stream, from, to, &hwaccel, cancel, &sender) }));
+    app.main_job = Some(Job::spawn(waker, move |cancel, sender| -> JobResult { JobResult { kind: job_kind, outcome: run_detect(&ff, &path, kind, &values, stream, from, to, &hwaccel, cancel, &sender) } }));
 }
 
 /// Generates the whole-file overview waveform (`renderWaveformPng` with `resample: 10000`).
@@ -119,7 +119,7 @@ pub fn load_overview_waveform(app: &mut Snip) {
     let (path, ff) = (file.path.clone(), app.ff.clone());
     let waker = app.waker.clone().expect("waker");
     app.working = Some(crate::jobs::Working::new("Generating full overview waveform, this may take a few minutes.", snip_media::Cancel::new()));
-    app.overview_job = Some(Job::spawn(waker, move |cancel, _sender| {
+    app.overview_job = Some(Job::spawn(waker, move |cancel, _sender| -> (Vec<u8>, u32, u32) {
         let image = snip_media::frames::render_waveform(&ff, &path, None, None, Some(10000), stream, 2000, 300, cancel).ok().flatten();
         image.map(|i| (i.rgba, i.width, i.height)).unwrap_or((Vec::new(), 0, 0))
     }));
@@ -132,7 +132,7 @@ pub fn start_waveform_slice(app: &mut Snip, from: f64, to: f64) {
     let (path, ff) = (file.path.clone(), app.ff.clone());
     let waker = app.waker.clone().expect("waker");
     app.waveform_slices.push(WaveformSlice { from, to, bitmap: None, failed: false, created_at: std::time::Instant::now() });
-    app.waveform_job = Some(Job::spawn(waker, move |cancel, _sender| {
+    app.waveform_job = Some(Job::spawn(waker, move |cancel, _sender| -> (f64, (Vec<u8>, u32, u32)) {
         let image = snip_media::frames::render_waveform(&ff, &path, Some(from), Some(to - from), None, stream, 2000, 300, cancel).ok().flatten();
         (from, image.map(|i| (i.rgba, i.width, i.height)).unwrap_or((Vec::new(), 0, 0)))
     }));
@@ -147,7 +147,7 @@ pub fn start_thumbnails(app: &mut Snip, from: f64, duration: f64) {
     let (path, ff) = (file.path.clone(), app.ff.clone());
     let waker = app.waker.clone().expect("waker");
     app.thumbnails.clear();
-    app.thumbnails_job = Some(Job::spawn(waker, move |cancel, _sender| {
+    app.thumbnails_job = Some(Job::spawn(waker, move |cancel, _sender| -> Vec<(f64, Vec<u8>, u32, u32)> {
         let images = snip_media::frames::render_thumbnails(&ff, &path, Some(stream), from, duration, w, h, rotation, cancel);
         images.into_iter().map(|(t, i)| (t, i.rgba, i.width, i.height)).collect()
     }));
@@ -159,7 +159,7 @@ pub fn start_keyframes(app: &mut Snip, center: f64, window: f64) {
     let Some(stream) = app.active_video_stream().map(|s| s.index) else { return };
     let (path, ff, start_time) = (file.path.clone(), app.ff.clone(), file.format_start_time.unwrap_or(0.0));
     let waker = app.waker.clone().expect("waker");
-    app.keyframes_job = Some(Job::spawn(waker, move |cancel, _sender| {
+    app.keyframes_job = Some(Job::spawn(waker, move |cancel, _sender| -> Vec<f64> {
         let _ = cancel;
         snip_media::probe::read_frames(&ff, &path, Some((center - window / 2.0).max(0.0)), Some(center + window / 2.0), stream, start_time).map(|frames| frames.into_iter().filter(|f| f.keyframe).map(|f| f.time).collect()).unwrap_or_default()
     }));

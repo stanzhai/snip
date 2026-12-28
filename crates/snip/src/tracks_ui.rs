@@ -7,6 +7,7 @@ use snip_core::params::FileParams;
 
 use crate::app::Snip;
 use crate::dialogs::{self, Dialog};
+use crate::tr;
 
 fn type_icon(codec_type: CodecType) -> IconName {
     match codec_type {
@@ -81,7 +82,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                 for stream in streams {
                     let copied = app.copied_stream_ids.get(path).and_then(|m| m.get(&stream.index).copied()).unwrap_or(false);
                     let mut on = copied;
-                    let (row, ()) = ui.row().w_fill().items_center().gap(8).py(2).children_with_response(|ui| {
+                    let ((), row) = ui.row().w_fill().items_center().gap(8).py(2).children_with_response(|ui| {
                         if ui.checkbox(&mut on, "").changed() {
                             changed = true;
                         }

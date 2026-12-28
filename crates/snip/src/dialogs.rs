@@ -333,7 +333,9 @@ fn draw_detect(app: &mut Snip, ui: &mut Ui<'_>) {
         for (i, (key, _, help)) in params.iter().enumerate() {
             let Dialog::Detect { params: state, .. } = app.dialog.as_mut().unwrap() else { return false };
             let mut value = state.get(i).map(|(_, v)| v.clone()).unwrap_or_else(|| key.to_string());
-            ui.field(*key).children(|ui| ui.text_input(&mut value));
+            ui.field(*key).children(|ui| {
+                ui.text_input(&mut value);
+            });
             let Dialog::Detect { params: state, .. } = app.dialog.as_mut().unwrap() else { return false };
             if state.len() <= i {
                 state.resize_with(i + 1, || (key.to_string(), String::new()));
@@ -356,10 +358,10 @@ fn draw_align(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.dialog("align").title(title).children(|ui| {
         ui.text(tr!("Mode")).muted();
         let modes = [tr!("nearest"), tr!("before"), tr!("after"), tr!("opposing")];
-        let Dialog::AlignSegments { mode, start, end } = app.dialog.as_mut().unwrap() else { return };
+        let Dialog::AlignSegments { mode, .. } = app.dialog.as_mut().unwrap() else { return };
         for (i, label) in modes.iter().enumerate() {
             let mut selected = *mode == i;
-            if ui.radio(&mut selected, true, *label).changed() && selected {
+            if ui.radio(&mut selected, true, label.clone()).changed() && selected {
                 *mode = i;
             }
         }
@@ -380,7 +382,7 @@ fn draw_align(app: &mut Snip, ui: &mut Ui<'_>) {
 
 /// Draws a prompt and commits its fields through `on_confirm`.
 pub fn draw_prompt(app: &mut Snip, ui: &mut Ui<'_>) {
-    let Dialog::Prompt { kind, fields, error } = app.dialog.as_mut().expect("prompt") else { unreachable!() };
+    let Dialog::Prompt { kind, .. } = app.dialog.as_mut().expect("prompt") else { unreachable!() };
     let kind = kind.clone();
     let title = prompt_title(&kind);
     let description = prompt_description(&kind);
@@ -554,7 +556,7 @@ fn draw_finished(app: &mut Snip, ui: &mut Ui<'_>) {
         FinishedKind::Snapshot => (tr!("Screenshot captured"), paths.first().cloned().unwrap_or_default()),
         FinishedKind::FixDuration => (tr!("Duration has been fixed"), String::new()),
     };
-    let (title, body, warnings, notices, paths) = (title, body, warnings.clone(), notices.clone(), paths.clone());
+    let (kind, warnings, notices, paths) = (*kind, warnings.clone(), notices.clone(), paths.clone());
     ui.dialog("finished").title(title).children(|ui| {
         if !body.is_empty() {
             ui.text(body.as_str());
@@ -612,8 +614,7 @@ fn draw_cleanup(app: &mut Snip, ui: &mut Ui<'_>) {
         }
         let any_trash = draft.trash_tmp_files || draft.trash_source_file == Some(true) || draft.trash_project_file == Some(true);
         let mut delete_fails = draft.delete_if_trash_fails.unwrap_or(false);
-        let control = ui.checkbox(&mut delete_fails, tr!("Permanently delete the files if trash fails?"));
-        let _ = control;
+        ui.checkbox(&mut delete_fails, tr!("Permanently delete the files if trash fails?"));
         draft.delete_if_trash_fails = Some(delete_fails);
         if !any_trash {
             draft.delete_if_trash_fails = Some(false);

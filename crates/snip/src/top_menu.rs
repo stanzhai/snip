@@ -90,7 +90,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         let options: Vec<(Option<String>, String)> = formats.iter().map(|(name, description)| (Some((*name).to_owned()), if simple || description.is_empty() { name.to_uppercase() } else { format!("{name} ({description})") })).collect();
         let mut filtered: Vec<(Option<String>, String)> = options;
         if let Some(current) = &current {
-            if !filtered.iter().any(|(n, _)| n == current) {
+            if !filtered.iter().any(|(n, _)| n.as_deref() == Some(current.as_str())) {
                 filtered.push((Some(current.clone()), current.clone()));
             }
         }
