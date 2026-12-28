@@ -16,8 +16,13 @@ pub enum JobMsg<T> {
     Done(T),
 }
 
-#[derive(Clone)]
 pub struct JobSender<T>(Sender<JobMsg<T>>, Waker);
+
+impl<T> Clone for JobSender<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone(), self.1.clone())
+    }
+}
 
 impl<T> JobSender<T> {
     pub fn progress(&self, progress: f64) {
