@@ -2,7 +2,6 @@
 
 use cpui::{IconName, Ui};
 use std::path::PathBuf;
-use indexmap::IndexMap;
 
 use crate::app::Snip;
 use crate::commands::Command as Action;
@@ -83,23 +82,53 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         if ui.icon(IconName::Folder).tooltip(&dir_title).response().secondary_clicked() || ui.button(if app.custom_out_dir().is_some() { tr!("Working dir set") } else { tr!("Working dir unset") }).ghost().small().tooltip(&dir_title).response().clicked() {
             show_file_dialog(app, ui, "out-dir", cpui::FileDialog::open_folder().title(tr!("Select custom working directory")).directory(dir_title));
         }
-        // Output format.
-        let formats = snip_core::formats::out_formats();
-        let current = app.file_format.clone().or_else(|| app.detected_file_format.clone());
+        // Output format. `OutputFormatSelect.tsx`: a placeholder, the detected format, then the
+        // groups "Common video/audio", "Common audio", "Common subtitle", "All other" as disabled
+        // headings, each followed by its formats (and `<format> - <description>` labels).
+        let detected = app.detected_file_format.clone();
+        let current = app.file_format.clone().or_else(|| detected.clone());
         let mut selected = current.clone();
-        let options: Vec<(Option<String>, String)> = formats.iter().map(|(name, description)| (Some((*name).to_owned()), if simple || description.is_empty() { name.to_uppercase() } else { format!("{name} ({description})") })).collect();
-        let mut filtered: Vec<(Option<String>, String)> = options;
-        if let Some(current) = &current {
-            if !filtered.iter().any(|(n, _)| n.as_deref() == Some(current.as_str())) {
-                filtered.push((Some(current.clone()), current.clone()));
+        let all = snip_core::formats::out_formats();
+        let label = |name: &str| -> String {
+            let description = all.get(name).copied().unwrap_or("");
+            if simple || description.is_empty() { name.to_uppercase() } else { format!("{name} ({description})") }
+        };
+        let mut filtered: Vec<(Option<String>, String)> = vec![(None, tr!("Output container format:"))];
+        if let Some(detected) = &detected {
+            filtered.push((Some(detected.clone()), format!("{} (detected)", label(detected))));
+        }
+        const COMMON_VIDEO_AUDIO: &[&str] = &["matroska", "mov", "mp4", "mpegts", "ogv", "webm"];
+        const COMMON_AUDIO: &[&str] = &["flac", "ipod", "mp3", "oga", "ogg", "opus", "wav"];
+        const COMMON_SUBTITLE: &[&str] = &["ass", "srt", "sup", "webvtt"];
+        let mut listed: Vec<&str> = Vec::new();
+        for (heading, group) in [
+            (tr!("--- Common video/audio formats: ---"), COMMON_VIDEO_AUDIO.to_vec()),
+            (tr!("--- Common audio formats: ---"), COMMON_AUDIO.to_vec()),
+            (tr!("--- Common subtitle formats: ---"), COMMON_SUBTITLE.to_vec()),
+        ] {
+            let group: Vec<&str> = group.into_iter().filter(|f| Some(*f) != detected.as_deref()).collect();
+            if group.is_empty() { continue; }
+            filtered.push((None, heading));
+            for name in group {
+                filtered.push((Some(name.to_owned()), label(name)));
+                listed.push(name);
             }
         }
-        if ui.select(&mut selected, &filtered).w(110.0).tooltip(tr!("Change output format")).changed() {
-            app.file_format = selected.clone();
-            if !app.cfg.simple_mode {
-                app.cfg.out_format_locked = selected.clone();
+        let other: Vec<&str> = all.keys().copied().filter(|f| Some(*f) != detected.as_deref() && !listed.contains(f)).collect();
+        filtered.push((None, tr!("--- All other formats: ---")));
+        for name in other {
+            filtered.push((Some(name.to_owned()), label(name)));
+        }
+        // The headings are the `None`-valued entries after the placeholder (HTML `disabled` options).
+        let disabled: Vec<Option<String>> = filtered.iter().filter(|(v, _)| v.is_none()).map(|(v, _)| v.clone()).collect();
+        if ui.select(&mut selected, &filtered).w(200.0).disabled_options(&disabled).tooltip(tr!("Change output format")).changed() {
+            if let Some(format) = selected.clone() {
+                app.file_format = Some(format.clone());
+                if !app.cfg.simple_mode {
+                    app.cfg.out_format_locked = Some(format);
+                }
+                app.save_config();
             }
-            app.save_config();
         }
         if !simple && (app.is_custom_format_selected() || app.cfg.out_format_locked.is_some()) {
             let locked = app.cfg.out_format_locked.is_some();
@@ -146,13 +175,4 @@ pub fn poll_file_dialogs(app: &mut Snip, ui: &mut Ui<'_>) {
             crate::actions::file_dialog_result(app, key, paths, ui);
         }
     }
-}
-
-/// The format options for the select, in LosslessCut's order.
-pub fn format_options() -> IndexMap<String, String> {
-    snip_core::formats::out_formats().into_iter().map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
-}
-
-pub fn _unused(_: &Snip, _: &Ui<'_>) {
-    let _ = action_title;
 }

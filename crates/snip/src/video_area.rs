@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use cpui::{Rect, Sizing, Ui};
+use cpui::{IconName, Rect, Sizing, Ui};
 use snip_core::timeline::ModifierKey;
 use snip_core::ffprobe::CodecType;
 use snip_media::player::Command;
@@ -24,11 +24,27 @@ fn draw_drop_zone(app: &mut Snip, ui: &mut Ui<'_>) {
         .children_with_response(|ui| {
             ui.heading("DROP FILE(S)").text_size(28.0);
             ui.text(tr!("See Help menu for help")).muted();
-            ui.row().gap(12).items_center().children(|ui| {
+            // `NoFileLoaded.tsx`: `[Set start] [Set end], [H] [J] or [Shift]+🖱 to set cutpoints`
+            // — the bound keys, then the mouse-modifier alternative. `flow` wraps when narrow.
+            let (start_keys, end_keys) = (
+                crate::commands::shortcuts_for(&app.cfg.key_bindings, Action::SetCutStart).first().and_then(|s| s.to_text()).map(|t| crate::commands::format_keybinding(&t, app.mac)),
+                crate::commands::shortcuts_for(&app.cfg.key_bindings, Action::SetCutEnd).first().and_then(|s| s.to_text()).map(|t| crate::commands::format_keybinding(&t, app.mac)),
+            );
+            let modifier = modifier_name(app.cfg.segment_mouse_modifier_key);
+            ui.flow().gap(10).items_center().justify_center().children(|ui| {
                 ui.button(tr!("Set start")).outline().tooltip(start_title.clone());
-                ui.text(tr!("and")).muted();
                 ui.button(tr!("Set end")).outline().tooltip(end_title.clone());
-                ui.text(format!("{} + {} {}", tr!("Press"), modifier_name(app.cfg.segment_mouse_modifier_key), tr!("to set cutpoints"))).muted();
+                ui.text(",").muted();
+                if let Some(keys) = start_keys {
+                    ui.kbd(keys);
+                }
+                if let Some(keys) = end_keys {
+                    ui.kbd(keys);
+                }
+                ui.text(tr!("or")).muted();
+                ui.kbd(modifier.clone());
+                ui.icon(IconName::Mouse).size(16);
+                ui.text(tr!("to set cutpoints")).muted();
             });
             if ui.button(if app.cfg.simple_mode { tr!("Toggle advanced view") } else { tr!("Toggle simple view") }).ghost().clicked() {
                 crate::actions::toggle_simple_mode(app);

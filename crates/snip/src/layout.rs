@@ -20,6 +20,7 @@ pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
         let waker = ui.waker();
         app.waker = Some(Arc::new(move || waker.wake()));
     }
+    set_appearance(app, ui);
     poll_jobs(app, ui);
     handle_drops(app, ui);
     schedule_timeline_data(app);

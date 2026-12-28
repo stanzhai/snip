@@ -38,3 +38,22 @@ fn waker_is_set_on_the_first_frame() {
     ctx.frame(&mut target, &mut app);
     assert!(app.state.waker.is_some(), "every job starter does `app.waker.clone().expect(..)`");
 }
+
+/// Writes the first frame as a PPM (viewable without image crates) when `SNIP_FRAME_DUMP` is a path.
+#[test]
+fn dump_frame() {
+    let Ok(path) = std::env::var("SNIP_FRAME_DUMP") else { return };
+    let cli = snip_core::cli::parse_cli(&[]);
+    let (_, mut app) = snip::testing::build_for_test(&cli);
+    let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
+    let mut ctx = Context::new(Theme::light());
+    ctx.set_appearance(cpui::Appearance::Light);
+    ctx.frame(&mut target, &mut app);
+    let s = target.snapshot();
+    let mut out = format!("P6\n{} {}\n255\n", s.width, s.height).into_bytes();
+    // Each pixel is `0xAARRGGBB` (cpui-render `Snapshot`).
+    for p in &s.pixels {
+        out.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8]);
+    }
+    std::fs::write(path, out).expect("write dump");
+}
