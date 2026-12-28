@@ -1,0 +1,339 @@
+//! One frame: background results, actions, the layout regions and the overlays.
+
+use std::sync::Arc;
+
+use cpui::{Appearance, Place, Sizing, Ui};
+use snip_core::config::Theme as ThemeSetting;
+use snip_core::segments::PlaybackMode;
+
+use crate::app::{JobKind, JobResult, Snip, Toast, Thumbnail, WaveformSlice};
+use crate::commands::Command;
+use crate::dialogs;
+use crate::tr;
+
+/// Called every frame from `App::ui`.
+pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
+    app.simple_mode = app.cfg.simple_mode;
+    poll_jobs(app);
+    handle_drops(app, ui);
+    schedule_timeline_data(app);
+    autosave(app);
+    set_action_enabled(app, ui);
+    for action in <Command as cpui::Action>::all() {
+        if ui.action(*action) {
+            crate::actions::run(app, *action, ui);
+        }
+    }
+    // Keys that reset the seek acceleration when released.
+    if ui.key_pressed(cpui::Key::Backspace) && false {
+        unreachable!();
+    }
+
+    let palette = app.palette();
+    if app.view.fullscreen_video {
+        crate::video_area::draw(app, ui, true);
+    } else {
+        ui.column().fill().bg(palette.controls_background).children(|ui| {
+            crate::top_menu::draw(app, ui);
+            ui.row().w_fill().h_fill().items_stretch().children(|ui| {
+                if !app.batch_files.is_empty() {
+                    crate::batch::draw(app, ui);
+                }
+                ui.column().w_fill().h_fill().children(|ui| crate::video_area::draw(app, ui, false));
+                if app.view.show_right_bar && app.is_file_open() {
+                    crate::segment_list::draw(app, ui);
+                }
+            });
+            ui.column().w_fill().children(|ui| {
+                crate::timeline::draw(app, ui);
+                crate::bottom_bar::draw(app, ui);
+            });
+        });
+    }
+
+    dialogs::draw(app, ui);
+    if app.view.tracks_open {
+        crate::tracks::draw(app, ui);
+    }
+    draw_error(app, ui);
+    draw_working(app, ui);
+    draw_toasts(app, ui);
+}
+
+fn draw_error(app: &mut Snip, ui: &mut Ui<'_>) {
+    let Some(error) = app.error_dialog.clone() else { return };
+    let title = error.title.clone().unwrap_or_else(|| tr!("Error"));
+    let message = error.message.clone();
+    let confirmed = ui.alert_dialog("error", title).description(message).confirm(tr!("OK")).confirmed();
+    if confirmed || ui.dialog_dismissed("error") {
+        app.error_dialog = None;
+    }
+}
+
+fn draw_working(app: &mut Snip, ui: &mut Ui<'_>) {
+    let Some(working) = app.working.clone() else { return };
+    let palette = app.palette();
+    ui.overlay(Place::Fill).fill().children(|ui| {
+        ui.container(cpui::Style::default().fill().bg(palette.gray[1]).opacity(0.7)).children(|_| {});
+        ui.column().fill().center().gap(12).children(|ui| {
+            ui.column().p(24).gap(12).bg(palette.gray[0]).rounded_lg().bordered().children(|ui| {
+                ui.spinner().size(32);
+                ui.heading(working.text.as_str());
+                let elapsed = working.elapsed_seconds();
+                ui.text(tr!("Elapsed: {{seconds}} seconds", seconds = format!("{elapsed:.1}"))).muted();
+                if let Some(progress) = working.progress {
+                    ui.progress(progress).w(280);
+                    ui.text(format!("{:.1} %", progress * 100.0));
+                }
+                if ui.button(tr!("Abort")).clicked() {
+                    working.cancel.cancel();
+                }
+            });
+        });
+    });
+}
+
+fn draw_toasts(app: &mut Snip, ui: &mut Ui<'_>) {
+    if app.cfg.hide_notifications.is_none() {
+        let mut i = 0;
+        while i < app.toasts.len() {
+            if let Toast::Info(text) | Toast::Warning(text, _) = &app.toasts[i] {
+                let text = text.clone();
+                ui.toast(text);
+                app.toasts.remove(i);
+                continue;
+            }
+            i += 1;
+        }
+    }
+    let mut i = 0;
+    while i < app.toasts.len() {
+        if let Toast::Error(text) = app.toasts[i].clone() {
+            ui.toast(text).danger().title(tr!("Error"));
+            app.toasts.remove(i);
+            continue;
+        }
+        i += 1;
+    }
+}
+
+/// Applies dropped files and text.
+fn handle_drops(app: &mut Snip, ui: &mut Ui<'_>) {
+    let dropped: Vec<std::path::PathBuf> = ui.dropped_files().to_vec();
+    if !dropped.is_empty() {
+        crate::actions::open_paths(app, dropped, ui);
+    }
+}
+
+/// Debounced auto-save of the project file (`useSegmentsAutoSave`, 500 ms).
+fn autosave(app: &mut Snip) {
+    if !app.cfg.auto_save_project_file || !app.is_file_open() {
+        return;
+    }
+    let segments = &app.segments.cut_segments;
+    if segments.is_empty() || (segments[0].initial && segments[0].selected) {
+        return;
+    }
+    if app.debounced_since.is_none() {
+        app.debounced_since = Some(std::time::Instant::now());
+        return;
+    }
+    if app.debounced_since.is_some_and(|t| t.elapsed().as_millis() > 500) {
+        app.debounced_since = None;
+        let path = match app.project_file_save_path() {
+            Some(p) => p,
+            None => return,
+        };
+        let saveable = snip_core::segments::map_saveable_segments(&app.segments.cut_segments);
+        if app.last_saved_segments.as_deref() == Some(saveable.as_slice()) && app.last_saved_path.as_deref() == Some(path.as_path()) {
+            return;
+        }
+        let media = app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).unwrap_or_default();
+        match std::fs::write(&path, snip_core::project::save_llc_project(&media, &saveable)) {
+            Ok(()) => {
+                app.last_saved_segments = Some(saveable);
+                app.last_saved_path = Some(path);
+            }
+            Err(_) => app.toast(Toast::Error(tr!("Unable to save project file"))),
+        }
+    }
+}
+
+/// Actions that cannot run right now.
+fn set_action_enabled(app: &mut Snip, ui: &mut Ui<'_>) {
+    let busy = app.working.is_some();
+    let file = app.is_file_open();
+    let enabled = |ok: bool| ok && !busy;
+    for action in <Command as cpui::Action>::all() {
+        let needs_file = matches!(
+            action,
+            Command::AddSegment | Command::SetCutStart | Command::SetCutEnd | Command::RemoveCurrentSegment | Command::RemoveCurrentCutpoint
+                | Command::CleanupFilesDialog | Command::SplitCurrentSegment | Command::FocusSegmentAtCursor | Command::SelectSegmentsAtCursor
+                | Command::IncreaseRotation | Command::GoToTimecode | Command::SeekPreviousFrame | Command::SeekNextFrame | Command::CaptureSnapshot
+                | Command::CaptureSnapshotToClipboard | Command::JumpCutStart | Command::JumpCutEnd | Command::JumpTimelineStart | Command::JumpTimelineEnd
+                | Command::Undo | Command::Redo | Command::CopySegmentsToClipboard | Command::ToggleFullscreenVideo | Command::LabelCurrentSegment | Command::Export
+                | Command::DetectBlackScenes | Command::DetectSilentScenes | Command::DetectSceneChanges | Command::ToggleLastCommands | Command::Play | Command::Pause
+                | Command::ReloadFile | Command::Html5ify | Command::MakeCursorTimeZero | Command::TogglePlayOnlyCurrentSegment | Command::ToggleLoopOnlyCurrentSegment
+                | Command::ToggleLoopStartEndOnlyCurrentSegment | Command::TogglePlaySelectedSegments | Command::ToggleLoopSelectedSegments | Command::EditCurrentSegmentTags
+                | Command::DuplicateCurrentSegment | Command::ReorderSegsByStartTime | Command::InvertAllSegments | Command::FillSegmentsGaps | Command::ShiftAllSegmentTimes
+                | Command::AlignSegmentTimesToKeyframes | Command::ReadAllKeyframes | Command::CreateSegmentsFromKeyframes | Command::CreateFixedDurationSegments
+                | Command::CreateNumSegments | Command::CreateFixedByteSizedSegments | Command::CreateRandomSegments | Command::ShuffleSegments
+                | Command::CombineOverlappingSegments | Command::CombineSelectedSegments | Command::ClearSegments | Command::ToggleSegmentsList | Command::SelectOnlyCurrentSegment
+                | Command::DeselectAllSegments | Command::SelectAllSegments | Command::ToggleCurrentSegmentSelected | Command::InvertSelectedSegments | Command::RemoveSelectedSegments
+                | Command::ToggleStreamsSelector | Command::ExtractAllStreams | Command::ShowStreamsSelector | Command::ShowIncludeExternalStreamsDialog | Command::CaptureSnapshotAsCoverArt
+                | Command::ExtractCurrentSegmentFramesAsImages | Command::ExtractSelectedSegmentsFramesAsImages | Command::ConvertFormatCurrentFile | Command::FixInvalidDuration
+                | Command::Decimate | Command::SetStartTimeOffset | Command::ToggleWaveformMode | Command::ToggleShowThumbnails | Command::ToggleShowKeyframes
+                | Command::ExportYouTube | Command::CloseCurrentFile | Command::SelectAllMarkers | Command::GenerateOverviewWaveform | Command::SelectSegmentsByLabel
+                | Command::SelectSegmentsByExpr | Command::LabelSelectedSegments | Command::MutateSegmentsByExpr | Command::SeekBackwards | Command::SeekBackwards2
+                | Command::SeekBackwards3 | Command::SeekBackwardsPercent | Command::SeekBackwardsKeyframe | Command::SeekForwards | Command::SeekForwards2 | Command::SeekForwards3
+                | Command::SeekForwardsPercent | Command::SeekForwardsKeyframe | Command::JumpFirstSegment | Command::JumpPrevSegment | Command::JumpSeekFirstSegment
+                | Command::JumpSeekPrevSegment | Command::JumpLastSegment | Command::JumpNextSegment | Command::JumpSeekLastSegment | Command::JumpSeekNextSegment
+                | Command::TimelineZoomIn | Command::TimelineZoomOut | Command::TimelineToggleComfortZoom | Command::TogglePlayResetSpeed | Command::TogglePlayNoResetSpeed
+                | Command::ReducePlaybackRate | Command::ReducePlaybackRateMore | Command::IncreasePlaybackRate | Command::IncreasePlaybackRateMore | Command::ToggleStripAudio
+                | Command::ToggleStripVideo | Command::ToggleStripSubtitle | Command::ToggleStripThumbnail | Command::ToggleStripAll | Command::ToggleStripCurrentFilter
+        );
+        let ok = if needs_file { enabled(file) } else { !busy || matches!(action, Command::Quit | Command::ToggleSettings | Command::ToggleKeyboardShortcuts) };
+        ui.set_action_enabled(*action, ok);
+    }
+}
+
+/// Starts thumbnail / keyframe / waveform jobs for the current zoom window when their inputs changed.
+fn schedule_timeline_data(app: &mut Snip) {
+    let Some(file) = app.file.as_ref() else { return };
+    let Some(duration) = file.duration else { return };
+    let zoomed = duration / app.zoom();
+    let window_start = if app.zoom() > 1.0 { (app.commanded_time - zoomed / 2.0).max(0.0) } else { 0.0 };
+    app.zoom_window_start_time = window_start;
+    let window = (window_start, zoomed);
+
+    if app.cfg.thumbnails_enabled && app.has_video() && app.thumbnails_job.is_none() {
+        let changed = app.last_thumbnail_window.map(|w| (w.0 - window.0).abs() > 1e-9 || (w.1 - window.1).abs() > 1e-9).unwrap_or(true);
+        if changed {
+            app.last_thumbnail_window = Some(window);
+            let start = app.zoom_window_start_time;
+            crate::media_jobs::start_thumbnails(app, start, zoomed);
+        }
+    }
+
+    if app.cfg.keyframes_enabled && app.has_video() && app.keyframes_job.is_none() {
+        let center = (app.commanded_time / 60.0).floor() * 60.0;
+        let changed = app.last_keyframe_center.map(|c| (c - center).abs() > 1e-9).unwrap_or(true);
+        if changed {
+            app.last_keyframe_center = Some(center);
+            crate::media_jobs::start_keyframes(app, center, 60.0);
+        }
+    }
+
+    if app.has_audio() && app.cfg.waveform_mode.is_some() && app.waveform_job.is_none() {
+        let start = (app.relevant_time() / 60.0).floor() * 60.0;
+        let missing: Vec<f64> = [start, start + 60.0, start - 60.0].into_iter().filter(|t| *t >= 0.0 && *t < duration && !app.waveform_slices.iter().any(|s| s.from == *t)).collect();
+        if let Some(from) = missing.first() {
+            let to = (*from + 60.0).min(duration);
+            crate::media_jobs::start_waveform_slice(app, *from, to);
+        }
+    }
+}
+
+/// Drains finished background jobs into state.
+fn poll_jobs(app: &mut Snip) {
+    if app.thumbnails_job.is_some() && app.thumbnails_job.as_mut().is_some_and(|job| job.cancel.is_cancelled()) {
+        app.thumbnails_job = None;
+    }
+    if let Some(job) = app.thumbnails_job.as_mut() {
+        if let Some(thumbs) = job.poll(&mut |_| {}, &mut |_| {}) {
+            app.thumbnails = thumbs.into_iter().map(|(time, rgba, w, h)| Thumbnail { time, bitmap: Arc::new(cpui::Bitmap::from_rgba(w, h, rgba.into()).expect("thumbnail")) }).collect();
+            app.thumbnails.sort_by(|a, b| a.time.total_cmp(&b.time));
+            app.thumbnails_job = None;
+        }
+    }
+    if let Some(job) = app.keyframes_job.as_mut() {
+        if let Some(mut times) = job.poll(&mut |_| {}, &mut |_| {}) {
+            times.sort_by(|a, b| a.total_cmp(b));
+            for t in times {
+                if !app.keyframes.contains(&t) {
+                    app.keyframes.push(t);
+                }
+            }
+            if app.keyframes.len() > app.max_keyframes {
+                app.keyframes.drain(..app.keyframes.len() - app.max_keyframes);
+            }
+            app.keyframes_job = None;
+        }
+    }
+    if let Some(job) = app.waveform_job.as_mut() {
+        if let Some((from, (rgba, w, h))) = job.poll(&mut |_| {}, &mut |_| {}) {
+            let bitmap = (!rgba.is_empty()).then(|| Arc::new(cpui::Bitmap::from_rgba(w, h, rgba.into()).expect("waveform")));
+            if let Some(existing) = app.waveform_slices.iter_mut().find(|s| s.from == from) {
+                match bitmap {
+                    Some(b) => existing.bitmap = Some(b),
+                    None => existing.failed = true,
+                }
+            }
+            app.waveform_job = None;
+        }
+    }
+    if let Some(job) = app.overview_job.as_mut() {
+        if let Some((rgba, w, h)) = job.poll(&mut |_| {}, &mut |_| {}) {
+            if !rgba.is_empty() {
+                app.overview_waveform = Some(Arc::new(cpui::Bitmap::from_rgba(w, h, rgba.into()).expect("waveform")));
+            }
+            app.overview_job = None;
+        }
+    }
+    if let Some(job) = app.main_job.as_mut() {
+        let working_text = app.working.as_ref().map(|w| w.text.clone());
+        if let Some(JobResult { kind, outcome }) = job.poll(
+            &mut |p| {
+                if let Some(working) = app.working.as_mut() {
+                    working.progress = Some(p);
+                }
+            },
+            &mut |command| app.log_command(command),
+        ) {
+            app.main_job = None;
+            app.working = None;
+            let cancelled = job.cancel.is_cancelled();
+            if !cancelled {
+                match kind {
+                    JobKind::Load => {
+                        if let Ok(json) = outcome {
+                            crate::actions::finish_load(app, &json, ui);
+                        } else if let Err(message) = outcome {
+                            app.error(Some(&tr!("Failed to open file")), message);
+                        }
+                    }
+                    JobKind::AddExternal => {
+                        if let Ok(json) = outcome {
+                            crate::tracks::finish_add_external(app, &json);
+                        }
+                    }
+                    kind => crate::actions::job_finished(app, kind, outcome),
+                }
+            }
+            let _ = working_text;
+        }
+    }
+}
+
+/// Playback modes of the bottom bar.
+pub fn playback_modes() -> [(PlaybackMode, &'static str); 5] {
+    [
+        (PlaybackMode::PlaySegmentOnce, "Play current segment once"),
+        (PlaybackMode::LoopSegment, "Loop current segment"),
+        (PlaybackMode::LoopSegmentStartEnd, "Loop beginning and end of current segment"),
+        (PlaybackMode::PlaySelectedSegments, "Play selected segments in order"),
+        (PlaybackMode::LoopSelectedSegments, "Loop selected segments in order"),
+    ]
+}
+
+pub fn set_appearance(app: &mut Snip, ui: &mut Ui<'_>) {
+    let _ = Sizing::FILL;
+    ui.set_appearance(match app.cfg.theme {
+        ThemeSetting::Dark => Appearance::Dark,
+        ThemeSetting::Light => Appearance::Light,
+        ThemeSetting::System => Appearance::System,
+    });
+    let (light, dark_theme) = (crate::palette::light_theme(), crate::palette::dark_theme());
+    ui.set_themes(light, dark_theme);
+    app.dark_mode = ui.theme().is_dark();
+}

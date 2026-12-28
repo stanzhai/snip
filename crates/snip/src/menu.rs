@@ -1,0 +1,215 @@
+//! The menu bar: LosslessCut's application menu as a cpui menu bar.
+
+use cpui::{Action, Ui};
+use snip_core::keymap::KeyboardAction;
+
+use crate::app::Snip;
+use crate::commands::Command;
+
+fn action(ui: &mut Ui<'_>, label: &str, action: Command) {
+    let _ = KeyboardAction::parse(action.name());
+    ui.menu_item(tr!(label)).action(action);
+}
+
+/// The `File` menu.
+fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
+    ui.menu(tr!("File")).children(|ui| {
+        ui.menu_item(tr!("Open")).shortcut(cpui::Shortcut::command('o')).action(Command::OpenFilesDialog);
+        action(ui, "Open folder", Command::OpenDirDialog);
+        if ui.menu_item(tr!("Open URL")).clicked() {
+            app.dialog = Some(crate::dialogs::Dialog::Prompt { kind: crate::dialogs::PromptKind::DownloadUrl, fields: vec![(String::new(), String::new())], error: None });
+        }
+        ui.menu_separator();
+        ui.menu_item(tr!("Close")).shortcut(cpui::Shortcut::command('w')).action(Command::CloseCurrentFile);
+        if ui.menu_item(tr!("Close batch")).clicked() {
+            crate::batch::close(app);
+        }
+        ui.menu_separator();
+        if ui.menu_item(tr!("Import project (LLC)...")).clicked() {
+            crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")).filter("LosslessCut project", &["llc"]));
+        }
+        if ui.menu_item(tr!("Export project (LLC)...")).clicked() {
+            crate::top_menu::show_file_dialog(app, ui, "save-edl", cpui::FileDialog::save_file().title(tr!("Export project")).filter("LosslessCut project", &["llc"]).file_name("project.llc"));
+        }
+        ui.submenu(tr!("Import project")).children(|ui| {
+            for (label, _kind) in [
+                ("Times in seconds (CSV)", snip_core::edl::EdlFileType::Csv),
+                ("Frame numbers (CSV)", snip_core::edl::EdlFileType::CsvFrames),
+                ("Cutlist", snip_core::edl::EdlFileType::Cutlist),
+                ("EDL", snip_core::edl::EdlFileType::Edl),
+                ("DaVinci Resolve / Final Cut Pro XML", snip_core::edl::EdlFileType::Xmeml),
+                ("Final Cut Pro FCPX / FCPXML", snip_core::edl::EdlFileType::Fcpxml),
+                ("CUE sheet file", snip_core::edl::EdlFileType::Cue),
+                ("PotPlayer Bookmarks (.pbf)", snip_core::edl::EdlFileType::Pbf),
+                ("Subtitles (SRT)", snip_core::edl::EdlFileType::Srt),
+                ("DV Analyzer Summary.txt", snip_core::edl::EdlFileType::DvAnalyzerSummaryTxt),
+                ("OpenTimelineIO", snip_core::edl::EdlFileType::Otio),
+            ] {
+                if ui.menu_item(tr!(label)).clicked() {
+                                        crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")));
+                }
+            }
+        });
+        ui.submenu(tr!("Export project")).children(|ui| {
+            if ui.menu_item(tr!("Times in seconds (CSV)")).clicked() {
+                crate::menu::export_edl(app, "csv");
+            }
+            if ui.menu_item(tr!("Timestamps (CSV)")).clicked() {
+                crate::menu::export_edl(app, "csv-human");
+            }
+            if ui.menu_item(tr!("Frame numbers (CSV)")).clicked() {
+                crate::menu::export_edl(app, "csv-frames");
+            }
+            if ui.menu_item(tr!("Timestamps (TSV/TXT)")).clicked() {
+                crate::menu::export_edl(app, "tsv-human");
+            }
+            if ui.menu_item(tr!("Subtitles (SRT)")).clicked() {
+                crate::menu::export_edl(app, "srt");
+            }
+            action(ui, "Start times as YouTube Chapters", Command::ExportYouTube);
+        });
+        ui.menu_separator();
+        action(ui, "Convert to supported format", Command::Html5ify);
+        action(ui, "Fix incorrect duration", Command::FixInvalidDuration);
+        action(ui, "Decimate video", Command::Decimate);
+        ui.menu_separator();
+        ui.menu_item(tr!("Settings")).shortcut(cpui::Shortcut::command(',')).action(Command::ToggleSettings);
+        #[cfg(not(target_os = "macos"))]
+        {
+            ui.menu_separator();
+            ui.menu_item(tr!("Exit")).shortcut(cpui::Shortcut::new(cpui::Key::F4).alt()).danger().action(Command::Quit);
+        }
+    });
+}
+
+/// Exports the selected segments in the given EDL format to a file.
+pub fn export_edl(app: &mut Snip, kind: &str) {
+    let Some(path) = app.file.as_ref().map(|f| f.path.clone()) else { return };
+    let segments: Vec<snip_core::segments::Segment> = app.segments.selected_segments().iter().filter_map(|s| app.segments.cut_segments.get(s.original_index).cloned()).filter(|s| s.end.is_some()).collect();
+    if segments.is_empty() {
+        return;
+    }
+    let text = match kind {
+        "csv" => snip_core::edl::format_csv_seconds(&segments),
+        "csv-human" => snip_core::edl::format_csv_human(&segments),
+        "csv-frames" => {
+            let fps = app.fps();
+            snip_core::edl::format_csv_frames(&segments, &move |t| fps.map(|f| snip_core::edl::get_frame_count_raw(Some(f), t)).flatten())
+        }
+        "tsv-human" => snip_core::edl::format_tsv_human(&segments),
+        _ => snip_core::edl::format_srt(&segments),
+    };
+    let ext = match kind {
+        "srt" => "srt",
+        "tsv-human" => "tsv",
+        _ => "csv",
+    };
+    let out = snip_core::paths::get_suffixed_out_path(app.custom_out_dir(), Some(&path.to_string_lossy()), &format!("cut-segments.{ext}")).unwrap_or_default();
+    if std::fs::write(&out, text).is_ok() {
+        app.toast(crate::app::Toast::Info(tr!("Exported project to {{path}}", path = out)));
+    }
+}
+
+/// The `Edit` menu.
+fn edit_menu(ui: &mut Ui<'_>) {
+    ui.menu(tr!("Edit")).children(|ui| {
+        ui.menu_item(tr!("Undo")).shortcut(cpui::Shortcut::command('z')).action(Command::Undo);
+        ui.menu_item(tr!("Redo")).shortcut(cpui::Shortcut::command('z').shift()).action(Command::Redo);
+        ui.menu_separator();
+        ui.submenu(tr!("Tracks")).children(|ui| {
+            action(ui, "Extract all tracks", Command::ExtractAllStreams);
+            action(ui, "Edit tracks / metadata tags", Command::ShowStreamsSelector);
+        });
+    });
+}
+
+/// The `Segments` menu.
+fn segments_menu(ui: &mut Ui<'_>) {
+    ui.menu(tr!("Segments")).children(|ui| {
+        action(ui, "Create num segments", Command::CreateNumSegments);
+        action(ui, "Create fixed duration segments", Command::CreateFixedDurationSegments);
+        action(ui, "Create byte sized segments", Command::CreateFixedByteSizedSegments);
+        action(ui, "Create random segments", Command::CreateRandomSegments);
+        action(ui, "Create segments from keyframes", Command::CreateSegmentsFromKeyframes);
+        ui.menu_separator();
+        action(ui, "Reorder segments by start time", Command::ReorderSegsByStartTime);
+        action(ui, "Shuffle segments order", Command::ShuffleSegments);
+        ui.menu_separator();
+        action(ui, "Combine overlapping segments", Command::CombineOverlappingSegments);
+        action(ui, "Combine selected segments", Command::CombineSelectedSegments);
+        action(ui, "Split segment at cursor", Command::SplitCurrentSegment);
+        action(ui, "Invert all segments on timeline", Command::InvertAllSegments);
+        action(ui, "Fill gaps between segments", Command::FillSegmentsGaps);
+        ui.menu_separator();
+        action(ui, "Shift all segments on timeline", Command::ShiftAllSegmentTimes);
+        action(ui, "Align segment times to keyframes", Command::AlignSegmentTimesToKeyframes);
+        ui.menu_separator();
+        action(ui, "Select segments by label", Command::SelectSegmentsByLabel);
+        action(ui, "Select segments by expression", Command::SelectSegmentsByExpr);
+        action(ui, "Edit segments by expression", Command::MutateSegmentsByExpr);
+        ui.menu_separator();
+        action(ui, "Select all markers", Command::SelectAllMarkers);
+        action(ui, "Clear all segments", Command::ClearSegments);
+    });
+}
+
+/// The `Tools` menu.
+fn tools_menu(ui: &mut Ui<'_>) {
+    ui.menu(tr!("Tools")).children(|ui| {
+        action(ui, "Merge/concatenate files", Command::BatchOpenSelectedFile);
+        action(ui, "Set custom start offset/timecode", Command::SetStartTimeOffset);
+        action(ui, "Detect black scenes", Command::DetectBlackScenes);
+        action(ui, "Detect silent scenes", Command::DetectSilentScenes);
+        action(ui, "Detect scene changes", Command::DetectSceneChanges);
+        action(ui, "Read all keyframes", Command::ReadAllKeyframes);
+        action(ui, "Last ffmpeg commands", Command::ToggleLastCommands);
+    });
+}
+
+/// The `Help` menu.
+fn help_menu(ui: &mut Ui<'_>) {
+    ui.menu(tr!("Help")).children(|ui| {
+        let links = [
+            ("How to use", "https://losslesscut.app/go/usage"),
+            ("FAQ", "https://losslesscut.app/go/faq"),
+            ("Troubleshooting", "https://losslesscut.app/go/troubleshooting"),
+            ("Learn More", "https://losslesscut.app/"),
+            ("Feature request", "https://losslesscut.app/go/feature-request"),
+            ("Source code", "https://github.com/mifi/lossless-cut"),
+            ("Licenses", "https://losslesscut.app/go/licenses"),
+        ];
+        for (label, url) in links {
+            if ui.menu_item(tr!(label)).clicked() {
+                let _ = crate::util::open_external(url);
+            }
+        }
+        action(ui, "Keyboard & mouse shortcuts", Command::ToggleKeyboardShortcuts);
+        ui.menu_separator();
+        action(ui, "Report an error", Command::OpenSendReportDialog);
+        ui.menu_separator();
+        if ui.menu_item(tr!("Configuration file")).clicked() {
+            let _ = crate::util::show_in_folder(std::path::Path::new(&app_config_path(ui)));
+        }
+    });
+}
+
+fn app_config_path(ui: &Ui<'_>) -> String {
+    let _ = ui;
+    String::new()
+}
+
+/// Draws the whole menu bar.
+pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
+    ui.menu_bar().children(|ui| {
+        file_menu(app, ui);
+        edit_menu(ui);
+        segments_menu(ui);
+        ui.menu(tr!("View")).children(|ui| {
+            ui.menu_item(tr!("Toggle Full Screen")).action(Command::ToggleFullscreenVideo);
+            ui.menu_item(tr!("Toggle segments list")).action(Command::ToggleSegmentsList);
+            ui.menu_item(tr!("Toggle dark mode")).action(Command::ToggleDarkMode);
+        });
+        tools_menu(ui);
+        help_menu(ui);
+    });
+}

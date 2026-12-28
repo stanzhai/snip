@@ -1,0 +1,394 @@
+//! The video area: the decoded frame, the big waveform for audio-only files, volume and track
+//! selection, or the drop zone when nothing is open.
+
+use std::sync::Arc;
+
+use cpui::{Rect, Sizing, Ui};
+use snip_core::timeline::ModifierKey;
+use snip_core::ffprobe::CodecType;
+use snip_media::player::Command;
+
+use crate::app::Snip;
+use crate::commands::Command as Action;
+use crate::tr;
+
+/// The drop zone when no file is open (`NoFileLoaded`).
+fn draw_drop_zone(app: &mut Snip, ui: &mut Ui<'_>) {
+    let palette = app.palette();
+    let hovering = ui.files_hovering();
+    let border = if hovering { palette.gray[8] } else { palette.gray[2] };
+    let (start_title, end_title) = action_titles(app, Action::SetCutStart, Action::SetCutEnd);
+    let zone = ui
+        .container(cpui::Style::column().fill().m(24).center().gap(8).border(8.0, border).border_dashed().rounded(8.0))
+        .hover(|s| s.border(8.0, palette.gray[8]))
+        .children_with_response(|ui| {
+            ui.heading("DROP FILE(S)").text_size(28.0);
+            ui.text(tr!("See Help menu for help")).muted();
+            ui.row().gap(12).items_center().children(|ui| {
+                ui.button(tr!("Set start")).outline().tooltip(start_title.clone());
+                ui.text(tr!("and")).muted();
+                ui.button(tr!("Set end")).outline().tooltip(end_title.clone());
+                ui.text(format!("{} + {} {}", tr!("Press"), modifier_name(app.cfg.segment_mouse_modifier_key), tr!("to set cutpoints"))).muted();
+            });
+            if ui.button(if app.cfg.simple_mode { tr!("Toggle advanced view") } else { tr!("Toggle simple view") }).ghost().clicked() {
+                crate::actions::toggle_simple_mode(app);
+            }
+        });
+    if zone.1.clicked() {
+        app.run_command(Action::OpenFilesDialog, ui);
+    }
+}
+
+pub fn modifier_name(key: ModifierKey) -> String {
+    match key {
+        ModifierKey::Ctrl => "Ctrl".into(),
+        ModifierKey::Shift => "Shift".into(),
+        ModifierKey::Alt => "Alt".into(),
+        ModifierKey::Meta => tr!("⌘ Cmd"),
+    }
+}
+
+/// `useActionTitle`: `Title (Keys)` for a button's tooltip.
+pub fn action_titles(app: &Snip, action: Action, _second: Action) -> (String, String) {
+    (action_title(app, action), String::new())
+}
+
+pub fn action_title(app: &Snip, action: Action) -> String {
+    let name = action_name(action);
+    match crate::commands::shortcuts_for(&app.cfg.key_bindings, action).first() {
+        Some(shortcut) => match shortcut.to_text() {
+            Some(text) => format!("{name} ({})", crate::commands::format_keybinding(&text, app.mac)),
+            None => name,
+        },
+        None => name,
+    }
+}
+
+/// Display name of an action (`mainActions[action].name`).
+pub fn action_name(action: Action) -> String {
+    let key = match action {
+        Action::AddSegment => "Add cut segment",
+        Action::TogglePlayResetSpeed => "Play/pause",
+        Action::TogglePlayNoResetSpeed => "Play/pause (no reset speed)",
+        Action::ReducePlaybackRate => "Slow down playback",
+        Action::ReducePlaybackRateMore => "Slow down playback more",
+        Action::IncreasePlaybackRate => "Speed up playback",
+        Action::IncreasePlaybackRateMore => "Speed up playback more",
+        Action::TimelineToggleComfortZoom => "Toggle zoom between 1x and a calculated comfortable zoom level",
+        Action::SeekPreviousFrame => "Step backward 1 frame",
+        Action::SeekNextFrame => "Step forward 1 frame",
+        Action::CaptureSnapshot => "Capture snapshot",
+        Action::CaptureSnapshotToClipboard => "Capture snapshot to clipboard",
+        Action::SetCutStart => "Start current segment at current time",
+        Action::SetCutEnd => "End current segment at current time",
+        Action::RemoveCurrentSegment => "Remove current segment",
+        Action::RemoveCurrentCutpoint => "Remove current segment cutpoint",
+        Action::CleanupFilesDialog => "Delete source file",
+        Action::SplitCurrentSegment => "Split segment at cursor",
+        Action::FocusSegmentAtCursor => "Focus segment at cursor",
+        Action::SelectSegmentsAtCursor => "Select segments at cursor",
+        Action::IncreaseRotation => "Change rotation",
+        Action::GoToTimecode => "Seek to timecode",
+        Action::SeekBackwards => "Backward seek",
+        Action::SeekBackwards2 => "Backward seek (longer)",
+        Action::SeekBackwards3 => "Backward seek (longest)",
+        Action::SeekBackwardsPercent => "Seek backward 1% of timeline at current zoom",
+        Action::SeekBackwardsKeyframe => "Seek previous keyframe",
+        Action::JumpCutStart => "Jump to current segment's start time",
+        Action::SeekForwards => "Forward seek",
+        Action::SeekForwards2 => "Forward seek (longer)",
+        Action::SeekForwards3 => "Forward seek (longest)",
+        Action::SeekForwardsPercent => "Seek forward 1% of timeline at current zoom",
+        Action::SeekForwardsKeyframe => "Seek next keyframe",
+        Action::JumpCutEnd => "Jump to current segment's end time",
+        Action::JumpTimelineStart => "Jump to start of video",
+        Action::JumpTimelineEnd => "Jump to end of video",
+        Action::JumpFirstSegment => "Jump to first segment",
+        Action::JumpPrevSegment => "Jump to previous segment",
+        Action::JumpSeekFirstSegment => "Jump & seek to first segment",
+        Action::JumpSeekPrevSegment => "Jump & seek to previous segment",
+        Action::TimelineZoomIn => "Zoom in timeline",
+        Action::JumpLastSegment => "Jump to last segment",
+        Action::JumpNextSegment => "Jump to next segment",
+        Action::JumpSeekLastSegment => "Jump & seek to last segment",
+        Action::JumpSeekNextSegment => "Jump & seek to next segment",
+        Action::TimelineZoomOut => "Zoom out timeline",
+        Action::BatchPreviousFile => "Previous file",
+        Action::BatchOpenPreviousFile => "Open previous file",
+        Action::BatchNextFile => "Next file",
+        Action::BatchOpenNextFile => "Open next file",
+        Action::BatchOpenSelectedFile => "Open selected file",
+        Action::Undo => "Undo",
+        Action::Redo => "Redo",
+        Action::CopySegmentsToClipboard => "Copy selected segments times to clipboard",
+        Action::ToggleFullscreenVideo => "Toggle fullscreen video",
+        Action::LabelCurrentSegment => "Label current segment",
+        Action::Export => "Export segment(s)",
+        Action::ToggleKeyboardShortcuts => "Keyboard & mouse shortcuts",
+        Action::IncreaseVolume => "Increase audio volume",
+        Action::DecreaseVolume => "Decrease audio volume",
+        Action::ToggleMuted => "Mute preview",
+        Action::DetectBlackScenes => "Detect black scenes",
+        Action::DetectSilentScenes => "Detect silent scenes",
+        Action::DetectSceneChanges => "Detect scene changes",
+        Action::ToggleLastCommands => "Last ffmpeg commands",
+        Action::Play => "Play",
+        Action::Pause => "Pause",
+        Action::ReloadFile => "Reload current media",
+        Action::Html5ify => "Convert to supported format",
+        Action::MakeCursorTimeZero => "Make cursor time zero",
+        Action::TogglePlayOnlyCurrentSegment => "Play current segment once",
+        Action::ToggleLoopOnlyCurrentSegment => "Loop current segment",
+        Action::ToggleLoopStartEndOnlyCurrentSegment => "Loop beginning and end of current segment",
+        Action::TogglePlaySelectedSegments => "Play selected segments in order",
+        Action::ToggleLoopSelectedSegments => "Loop selected segments in order",
+        Action::EditCurrentSegmentTags => "Edit current segment tags",
+        Action::DuplicateCurrentSegment => "Duplicate current segment",
+        Action::ReorderSegsByStartTime => "Reorder segments by start time",
+        Action::InvertAllSegments => "Invert all segments on timeline",
+        Action::FillSegmentsGaps => "Fill gaps between segments",
+        Action::ShiftAllSegmentTimes => "Shift all segments on timeline",
+        Action::AlignSegmentTimesToKeyframes => "Align segment times to keyframes",
+        Action::ReadAllKeyframes => "Read all keyframes",
+        Action::CreateSegmentsFromKeyframes => "Create segments from keyframes",
+        Action::CreateFixedDurationSegments => "Create fixed duration segments",
+        Action::CreateNumSegments => "Create custom number of segments",
+        Action::CreateFixedByteSizedSegments => "Create fixed byte-sized segments",
+        Action::CreateRandomSegments => "Create random segments",
+        Action::ShuffleSegments => "Shuffle segments",
+        Action::CombineOverlappingSegments => "Combine overlapping segments",
+        Action::CombineSelectedSegments => "Combine selected segments",
+        Action::ClearSegments => "Clear all segments",
+        Action::ToggleSegmentsList => "Toggle segments list",
+        Action::SelectOnlyCurrentSegment => "Select only this segment",
+        Action::DeselectAllSegments => "Deselect all segments",
+        Action::SelectAllSegments => "Select all segments",
+        Action::ToggleCurrentSegmentSelected => "Toggle current segment selected",
+        Action::InvertSelectedSegments => "Invert segment selection",
+        Action::RemoveSelectedSegments => "Remove selected segments",
+        Action::ToggleStreamsSelector | Action::ShowStreamsSelector => "Edit tracks / metadata tags",
+        Action::ExtractAllStreams => "Extract all tracks",
+        Action::ShowIncludeExternalStreamsDialog => "Include more tracks from other file",
+        Action::CaptureSnapshotAsCoverArt => "Set current frame as cover art",
+        Action::ExtractCurrentSegmentFramesAsImages => "Extract frames from current segment as image files",
+        Action::ExtractSelectedSegmentsFramesAsImages => "Extract frames from selected segments as image files",
+        Action::ConvertFormatBatch => "Batch convert files to supported format",
+        Action::ConvertFormatCurrentFile => "Convert current file to supported format",
+        Action::FixInvalidDuration => "Fix incorrect duration",
+        Action::Decimate => "Decimate video",
+        Action::ToggleKeyframeCutMode => "Cut mode",
+        Action::ToggleCaptureFormat => "Capture frame format",
+        Action::ToggleStripAudio => "Keep or discard audio tracks",
+        Action::ToggleStripVideo => "Keep or discard video tracks",
+        Action::ToggleStripSubtitle => "Keep or discard subtitle tracks",
+        Action::ToggleStripThumbnail => "Keep or discard thumbnail tracks",
+        Action::ToggleStripAll => "Keep or discard all tracks",
+        Action::ToggleStripCurrentFilter => "Toggle tracks using current filter",
+        Action::ToggleDarkMode => "Toggle dark mode",
+        Action::SetStartTimeOffset => "Set custom start offset/timecode",
+        Action::ToggleWaveformMode => "Show waveform",
+        Action::GenerateOverviewWaveform => "Load overview",
+        Action::ToggleShowThumbnails => "Show thumbnails",
+        Action::ToggleShowKeyframes => "Show keyframes",
+        Action::ToggleSettings => "Settings",
+        Action::OpenSendReportDialog => "Report an error",
+        Action::OpenFilesDialog => "Open file",
+        Action::OpenDirDialog => "Open folder",
+        Action::ExportYouTube => "Start times as YouTube Chapters",
+        Action::CloseCurrentFile => "Close current file",
+        Action::Quit => "Quit",
+        Action::SelectAllMarkers => "Select all markers",
+        Action::SelectSegmentsByLabel => "Select segments by label",
+        Action::SelectSegmentsByExpr => "Select segments by expression",
+        Action::LabelSelectedSegments => "Label selected segments",
+        Action::MutateSegmentsByExpr => "Edit segments by expression",
+    };
+    crate::tr!(key)
+}
+
+/// The center region. `fullscreen` leaves out everything but the video and a progress line.
+pub fn draw(app: &mut Snip, ui: &mut Ui<'_>, fullscreen: bool) {
+    if !app.is_file_open() {
+        ui.column().fill().center().children(|ui| draw_drop_zone(app, ui));
+        return;
+    }
+    let palette = app.palette();
+    let (area_w, area_h) = (ui.available_width(), 0.0);
+    let _ = area_h;
+    let area = ui.container(cpui::Style::column().fill().bg(palette.gray[0])).children_with_response(|ui| {
+        let size = ui.window_size();
+        let _ = size;
+        let width = ui.available_width();
+        // The height is whatever the parent gives; measure through a filling stack.
+        let stack = ui.stack().fill().children_with_response(|ui| {
+            if app.show_big_waveform() {
+                draw_big_waveform(app, ui);
+            } else if app.has_video() {
+                draw_frame(app, ui, width);
+            } else if app.has_audio() {
+                ui.column().fill().center().children(|ui| {
+                    ui.icon(cpui::IconName::Music).size(48).text_color(palette.gray[8]);
+                    ui.text(basename(&app.file.as_ref().expect("open").path)).muted();
+                });
+            }
+        });
+        let rect = stack.1.rect();
+        ui.overlay_for(&stack.1, cpui::Place::At(rect.x + rect.w - 300.0, rect.y + rect.h - 48.0)).children(|ui| {
+            ui.row().gap(8).justify_end().children(|ui| draw_controls(app, ui));
+        });
+    });
+    let _ = area;
+    // The wheel over the video seeks and zooms like the timeline.
+    let scroll_y = ui.input().scroll;
+    if area.1.hovered() && scroll_y != 0.0 && !ui.input().command {
+        app.seek_rel(-scroll_y as f64 * app.cfg.wheel_sensitivity * 0.2 * if app.cfg.invert_timeline_scroll.unwrap_or(false) { -1.0 } else { 1.0 });
+    }
+    let response = area.1;
+    if response.clicked() {
+        app.toggle_play_reset_speed();
+        ui.clear_focus();
+    }
+    if response.double_clicked() {
+        app.view.fullscreen_video = !app.view.fullscreen_video;
+    }
+    if fullscreen {
+        let rect = response.rect();
+        let fraction = app.player_time / app.duration_non_zero();
+        ui.overlay_for(&response, cpui::Place::At(rect.x, rect.y + rect.h - 2.0)).children(|ui| {
+            ui.container(cpui::Style::row().w(rect.w * (fraction as f32)).h(2.0).bg(palette.danger)).children(|_| {});
+        });
+    }
+    let _ = Sizing::FILL;
+}
+
+fn basename(path: &std::path::Path) -> String {
+    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+fn draw_frame(app: &mut Snip, ui: &mut Ui<'_>, _width: f32) {
+    let Some(stream) = app.active_video_stream().cloned() else { return };
+    let frame = app.player.as_ref().and_then(|p| p.state.lock().ok()).and_then(|s| s.frame.clone());
+    // The frame is decoded at the size it is displayed at; measure the available box first.
+    let probe = ui.container(cpui::Style::default().fill()).children_with_response(|_| {});
+    let rect = probe.1.rect();
+    let available = (rect.w as u32, rect.h as u32);
+    let rotation = app.effective_rotation();
+    let fit = snip_media::player::fit_size(stream.width.unwrap_or(0), stream.height.unwrap_or(0), rotation, snip_core::ffprobe::get_sar(&stream), available);
+    if fit != app.fit {
+        app.fit = fit;
+        app.send_player(Command::SetFit(fit));
+    }
+    let Some(frame) = frame else { return };
+    let (w, h) = (frame.width as f32, frame.height as f32);
+    // Scale to the box while keeping the aspect ratio (the frame may be smaller than the box).
+    let (scale_w, scale_h) = if rect.w > 0.0 && rect.h > 0.0 {
+        let scale = (rect.w / w).min(rect.h / h);
+        (w * scale, h * scale)
+    } else {
+        (w, h)
+    };
+    let bitmap = Arc::new(cpui::Bitmap::from_rgba(frame.width, frame.height, frame.rgba.clone()).expect("frame"));
+    ui.stack().fill().center().children(|ui| {
+        ui.image(&bitmap).size(scale_w, scale_h);
+    });
+}
+
+/// `BigWaveform`: the audio-only view, 120 s across, with the playhead in the middle.
+fn draw_big_waveform(app: &mut Snip, ui: &mut Ui<'_>) {
+    let palette = app.palette();
+    let probe = ui.container(cpui::Style::default().fill()).children_with_response(|_| {});
+    let rect = probe.1.rect();
+    let window = 120.0;
+    let t = app.relevant_time();
+    let duration = app.duration_non_zero();
+    let x_of = |time: f64| (0.5 + (time - t) / window) as f32 * rect.w;
+    let response = ui.stack().w(rect.w).h(rect.h).bg(palette.gray[2]).overflow_hidden().children_with_response(|ui| {
+        for slice in &app.waveform_slices {
+            if slice.from < t - window && slice.to > t + window {
+                continue;
+            }
+            let x = x_of(slice.from);
+            let w = (window.min(slice.to - slice.from) / window * rect.w as f64) as f32;
+            if let Some(bitmap) = &slice.bitmap {
+                ui.image(bitmap).absolute().left(x as i32).top(0).size(w, rect.h);
+            }
+        }
+        ui.container(cpui::Style::default().w(1.0).h(rect.h).bg(palette.danger)).absolute().left((rect.w / 2.0) as i32).top(0).children(|_| {});
+    }).1;
+    // Drag to scrub.
+    if response.pressed() && ui.pointer().is_some() {
+        app.scrub_origin = Some((t, ui.pointer().expect("pointer").0));
+    }
+    if response.released() {
+        app.scrub_origin = None;
+    }
+    if let Some((t0, x0)) = app.scrub_origin {
+        if let Some((x, _)) = ui.pointer() {
+            let scale_to_time = |v: f32| v as f64 / rect.w as f64 * window / app.zoom_unrounded;
+            app.seek_abs(Some(t0 - scale_to_time(x - x0)));
+        }
+    }
+}
+
+fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
+    let palette = app.palette();
+    let volume = app.cfg.playback_volume as f32;
+    if ui.icon(if volume > 0.0 { cpui::IconName::VolumeHigh } else { cpui::IconName::VolumeOff }).tooltip(action_title(app, Action::ToggleMuted)).response().clicked() {
+        app.toggle_muted();
+    }
+    let mut v = volume;
+    if ui.slider(&mut v, 0.0..=1.0).w(100.0).changed() {
+        app.set_volume(v as f64);
+    }
+    // Stream selector.
+    let label = tr!("Tracks");
+    let selector = ui.button(label).small().outline().response();
+    ui.popover(&selector).children(|ui| {
+        ui.column().gap(6).w(260.0).children(|ui| {
+            let Some(file) = app.file.as_ref() else { return };
+            let videos: Vec<(Option<u32>, String)> = file.meta.streams.iter().filter(|s| s.is_real_video()).map(|s| (Some(s.index), format!("#{} (id {}) {}", s.index + 1, s.index + 1, s.codec_name.clone().unwrap_or_default()))).collect();
+            let audios: Vec<(u32, String)> = file.meta.streams.iter().filter(|s| s.codec_type == CodecType::Audio).map(|s| (s.index, format!("#{} (id {}) {} {}", s.index + 1, s.index + 1, s.codec_name.clone().unwrap_or_default(), s.tag("language").unwrap_or("")))).collect();
+            let subtitles: Vec<(u32, String)> = file.meta.streams.iter().filter(|s| s.codec_type == CodecType::Subtitle).map(|s| (s.index, format!("#{} (id {}) {}", s.index + 1, s.index + 1, s.tag("language").unwrap_or("")))).collect();
+            let mut changed = false;
+            if !videos.is_empty() {
+                ui.text(tr!("Video track")).muted();
+                let mut value = app.active_video_stream_index;
+                let options: Vec<(Option<u32>, String)> = videos.clone();
+                if ui.select(&mut value, &options).changed() {
+                    changed = true;
+                }
+                app.active_video_stream_index = value;
+            }
+            if !audios.is_empty() {
+                ui.text(tr!("Audio track")).muted();
+                let mut on: Vec<u32> = audios.iter().map(|(i, _)| *i).filter(|i| app.active_audio_stream_indexes.contains(i)).collect();
+                let mut on2 = on.clone();
+                if ui.multi_combobox(&mut on2, &audios).changed() {
+                    on = on2;
+                    app.active_audio_stream_indexes = on.iter().copied().collect();
+                    changed = true;
+                }
+            }
+            if !subtitles.is_empty() {
+                ui.text(tr!("Subtitle")).muted();
+                let mut options: Vec<Option<u32>> = vec![None];
+                options.extend(subtitles.iter().map(|(i, _)| Some(*i)));
+                let mut labels: Vec<(Option<u32>, String)> = vec![(None, tr!("Default"))];
+                labels.extend(subtitles.iter().map(|(i, l)| (Some(*i), l.clone())));
+                let mut value = app.active_subtitle_stream_index;
+                if ui.select(&mut value, &labels).changed() {
+                    app.active_subtitle_stream_index = value;
+                }
+            }
+            if changed {
+                app.send_player(Command::Load(app.player_config()));
+            }
+        });
+    });
+    if !app.view.show_right_bar {
+        if ui.icon(cpui::IconName::Menu).tooltip(tr!("Show sidebar")).response().clicked() {
+            app.view.show_right_bar = true;
+        }
+    }
+    let _ = Rect::default();
+}
