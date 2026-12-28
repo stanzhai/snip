@@ -53,7 +53,7 @@ pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
 
     dialogs::draw(app, ui);
     if app.view.tracks_open {
-        crate::tracks::draw(app, ui);
+        crate::tracks_ui::draw(app, ui);
     }
     draw_error(app, ui);
     draw_working(app, ui);
@@ -94,7 +94,7 @@ fn draw_working(app: &mut Snip, ui: &mut Ui<'_>) {
 }
 
 fn draw_toasts(app: &mut Snip, ui: &mut Ui<'_>) {
-    if app.cfg.hide_notifications.is_none() {
+    if !app.cfg.hide_notifications {
         let mut i = 0;
         while i < app.toasts.len() {
             if let Toast::Info(text) | Toast::Warning(text, _) = &app.toasts[i] {
@@ -109,7 +109,7 @@ fn draw_toasts(app: &mut Snip, ui: &mut Ui<'_>) {
     let mut i = 0;
     while i < app.toasts.len() {
         if let Toast::Error(text) = app.toasts[i].clone() {
-            ui.toast(text).danger().title(tr!("Error"));
+            ui.toast(tr!("Error")).description(text).danger();
             app.toasts.remove(i);
             continue;
         }
@@ -149,7 +149,7 @@ fn autosave(app: &mut Snip) {
             return;
         }
         let media = app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).unwrap_or_default();
-        match std::fs::write(&path, snip_core::project::save_llc_project(&media, &saveable)) {
+        match std::fs::write(&path, snip_core::project::save_llc_project_text(&media, &saveable)) {
             Ok(()) => {
                 app.last_saved_segments = Some(saveable);
                 app.last_saved_path = Some(path);
