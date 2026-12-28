@@ -121,7 +121,7 @@ pub fn load_overview_waveform(app: &mut Snip) {
     app.working = Some(crate::jobs::Working::new("Generating full overview waveform, this may take a few minutes.", snip_media::Cancel::new()));
     app.overview_job = Some(Job::spawn(waker, move |cancel, _sender| {
         let image = snip_media::frames::render_waveform(&ff, &path, None, None, Some(10000), stream, 2000, 300, cancel).ok().flatten();
-        image.map(|i| (i.rgba, i.width, i.height))..unwrap_or((Vec::new(), 0, 0)))
+        image.map(|i| (i.rgba, i.width, i.height)).unwrap_or((Vec::new(), 0, 0))
     }));
 }
 
