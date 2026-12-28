@@ -461,7 +461,7 @@ fn divide_dialog(app: &mut Snip, action: Command) {
     let (kind, fields) = match action {
         Command::CreateNumSegments => (PromptKind::NumSegments { duration }, vec![(String::new(), "10".into())]),
         Command::CreateFixedDurationSegments => (PromptKind::FixedDuration { duration }, vec![(String::new(), "60".into())]),
-        Command::CreateRandomSegments => (PromptKind::RandomSegments { duration }, vec![(String::new(), "10".into()), (String::new(), "1".into()), (String::new(), "5".into())]),
+        Command::CreateRandomSegments => (PromptKind::RandomSegments { duration }, vec![(String::new(), "Duration 3 to 5, Gap 0 to 2".into())]),
         _ => (PromptKind::FixedByteSize { duration, size: app.file.as_ref().and_then(|f| f.file_size()).unwrap_or(0.0) }, vec![(String::new(), "100000000".into())]),
     };
     app.dialog = Some(Dialog::Prompt { kind, fields, error: None });
@@ -696,11 +696,21 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
                 }
             }
         }
-        PromptKind::RandomSegments { .. } => {
-            let (Some(n), Some(min), Some(max)) = (value(0).parse::<usize>().ok(), app.parse_timecode(&value(1)), app.parse_timecode(&value(2))) else {
+        PromptKind::RandomSegments { duration } => {
+            // `createRandomSegments`: the text is the whole range; invalid input keeps the dialog open
+            // with the validator's message (LosslessCut's sweet-alert `inputValidator`).
+            let Some(range) = snip_core::segments::parse_random_segments_range(&value(0)) else {
+                // LosslessCut's sweet-alert `inputValidator` keeps the dialog open with `t('Invalid input')`.
+                if let Some(Dialog::Prompt { error, .. }) = app.dialog.as_mut() {
+                    *error = Some(crate::tr!("Invalid input"));
+                }
                 return;
             };
-            let _ = (n, min, max);
+            let segments: Vec<snip_core::segments::Segment> = snip_core::segments::make_random_segments(*duration, &range, &mut rand)
+                .into_iter()
+                .map(|(s, e)| snip_core::segments::create_segment(Some(s), Some(e), None, true))
+                .collect();
+            let _ = app.segments.append_segments(&segments, app.file_duration());
         }
         PromptKind::FixedByteSize { size, duration, .. } => {
             if let (Ok(bytes), true) = (value(0).parse::<f64>(), *size > 0.0 && *duration > 0.0) {

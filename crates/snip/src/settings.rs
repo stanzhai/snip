@@ -280,44 +280,26 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     }
                 });
             }
-            for (label, current, min, max, decimals, default) in [
-                (tr!("Timeline trackpad/wheel sensitivity"), app.cfg.wheel_sensitivity, 0.0, 4.0, 4, 0.2),
-                (tr!("Timeline keyboard seek interval"), app.cfg.keyboard_normal_seek_speed, 0.0, 120.0, 2, 1.0),
-                (tr!("Timeline keyboard seek interval (longer)"), app.cfg.keyboard_seek_speed2, 0.0, 600.0, 2, 10.0),
-                (tr!("Timeline keyboard seek interval (longest)"), app.cfg.keyboard_seek_speed3, 0.0, 3600.0, 2, 60.0),
-                (tr!("Timeline keyboard seek acceleration"), app.cfg.keyboard_seek_acc_factor, 1.0, 2.0, 3, 1.03),
-            ] {
+            // Every `Control::Tuner` row of `SETTINGS_ROWS`, read and written by config key.
+            for row in snip_core::config::SETTINGS_ROWS.iter().filter(|r| matches!(r.control, snip_core::config::Control::Tuner { .. })) {
+                let snip_core::config::Control::Tuner { min, max, decimals } = row.control else { continue };
+                let Some(key) = row.key else { continue };
+                let label = tr!(row.label);
                 if !matches(&label) {
                     continue;
                 }
-                let label = label.clone();
+                let current = app.cfg.get_value(key).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let default = snip_core::config::Config::default().get_value(key).and_then(|v| v.as_f64()).unwrap_or(min);
                 setting_row(ui, &label, None, |ui| {
                     ui.text(format!("{:.*}", decimals, current)).text_sm().mono();
                     if ui.button(tr!("Change value")).outline().small().clicked() {
-                        app.tuner = Some(crate::tuner::Tuner { title: label.clone(), value: current, min, max, decimals, default });
-                    }
-                    if let Some(tuner) = &app.tuner {
-                        let mut v = tuner.value;
-                        if ui.slider(&mut v, min..=max).w_fill().changed() {
-                            app.tuner.as_mut().unwrap().value = v;
-                        }
-                        if ui.button(tr!("Done")).small().primary().clicked() {
-                            let v = app.tuner.take().unwrap().value;
-                            if label == tr!("Timeline trackpad/wheel sensitivity") {
-                                app.cfg.wheel_sensitivity = v;
-                            } else if label == tr!("Timeline keyboard seek interval") {
-                                app.cfg.keyboard_normal_seek_speed = v;
-                            } else if label == tr!("Timeline keyboard seek interval (longer)") {
-                                app.cfg.keyboard_seek_speed2 = v;
-                            } else if label == tr!("Timeline keyboard seek interval (longest)") {
-                                app.cfg.keyboard_seek_speed3 = v;
-                            } else {
-                                app.cfg.keyboard_seek_acc_factor = v;
-                            }
-                            changed = true;
-                        }
+                        app.tuner = Some(crate::tuner::Tuner { title: label.clone(), key, value: current, min, max, decimals, default });
                     }
                 });
+                if crate::tuner::draw(app, ui) {
+                    // The tuner wrote `key` through `Config::set_value`; the row re-reads next frame.
+                    changed = true;
+                }
             }
             if matches("Invert timeline trackpad/wheel direction?") {
                 setting_row(ui, &tr!("Invert timeline trackpad/wheel direction?"), None, |ui| {

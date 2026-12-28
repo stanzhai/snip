@@ -1,0 +1,79 @@
+# Snip
+
+Lossless video/audio cutting, merging and track editing — a Rust port of
+[LosslessCut](https://github.com/mifi/lossless-cut) on
+[cpui](https://github.com/DEEIX-AI/cpui). Everything is cut losslessly with FFmpeg; nothing is
+re-encoded unless you ask for it.
+
+```
+cargo run -p snip            # build and launch
+cargo test --workspace       # 107 tests, incl. 8 338 differential cases against the TypeScript
+```
+
+## Why a port
+
+LosslessCut is an Electron app. Snip keeps its behaviour — the same ffmpeg command lines, the
+same segment semantics, the same project files, the same shortcuts — in a native binary with no
+browser: ~50 MB, no Chromium, CPU-rendered UI.
+
+## Layout
+
+| crate | what | lines |
+|---|---|---|
+| `snip-core` | pure logic: ffprobe model, segments, 12 EDL formats, `.llc` projects, output-name templates, every ffmpeg argument builder, smart cut, config (zod/yargs semantics), keymap, CLI, HTTP API, tracks, metadata, expressions | 26 871 |
+| `snip-media` | runs ffmpeg/ffprobe: process handling, progress, cancel, probing, thumbnails, waveforms, keyframes, playback + audio out | 2 181 |
+| `snip` | the cpui app: layout, timeline, segment list, dialogs, settings, export flow, 26 locales | 8 293 |
+
+## How parity is enforced
+
+`fixtures/*.ts` runs the **real LosslessCut TypeScript** (imported from `../learn/lossless-cut`)
+under vitest with its Electron bridge faked, and records what it does for thousands of inputs into
+`crates/snip-core/tests/fixtures/*.json`. The Rust tests replay the same inputs and assert the same
+output — ffmpeg argv, EDL text, error strings, zod issues, yargs parses, file names.
+
+| fixture | cases | pins |
+|---|---|---|
+| `media.json` | 3 233 | thumbnails, waveforms, keyframes, capture-frame args, progress parsing |
+| `config.json` | 1 905 | electron-store scenarios, `parseSettingsJson`, yargs argv, HTTP routing, menus, key matching |
+| `edl.json` | 1 271 | every EDL import/export, `.llc` JSON5 round-trips, cue/OTIO/FCPXML parsers |
+| `template.json` + problems | 841 | output file-name templates |
+| `tracks.json` | 415 | stream selection, external tracks, GPS, rotation |
+| `metadata.json` | 415 | per-stream tag editing |
+| `export.json` | 227 | 247 recorded ffmpeg argvs across all export modes |
+| `expressions.json` | 64 | segment expressions |
+
+Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.ts`.
+
+## End-to-end checks
+
+- `snip-media/tests/cut.rs` — generates an MP4 with ffmpeg, cuts 2..5 s through `cut_multiple`
+  (the function the Export button calls), probes the result: ~3 s, `h264+aac` copied, decodes.
+- `snip/tests/render.rs` — renders the real `SnipApp::ui` offscreen and asserts the layout is
+  drawn (not a blank surface) and the job waker is set on the first frame.
+
+## Known gaps
+
+These are **not** at parity. Everything else is covered by the differential fixtures.
+
+- **Alt as a wheel modifier.** cpui 0.4.3 exposes no held Alt/Option state, so an action bound to
+  `alt` + mouse wheel never fires. LosslessCut's default `mouseWheelFrameSeekModifierKey` is
+  `alt`, so frame-step-by-wheel is bound to something else until cpui adds the modifier. `ctrl`,
+  `shift` and `meta` work.
+- **Lossy export settings.** The export dialog has no controls yet for lossy mode / custom
+  bitrate / `-shortest`; the core builders support them and are fixture-tested.
+- **Random segments** (`Create random segments`) is a no-op; core has no `make_random_segments`.
+- **cue-sheet encoding detection.** LosslessCut guesses `.cue` charset with `chardet`; Snip takes
+  the file as UTF-8.
+- **Settings rows** are driven by the ported `SETTINGS_ROWS` table; a few advanced rows whose
+  control is a tuner have no slider UI yet.
+
+## Release
+
+`.github/workflows/release.yml` builds six targets on `v*` tags — macOS x64/arm64, Linux
+x64/arm64, Windows x64/arm64 — and bundles the **same FFmpeg builds LosslessCut ships**
+(`mifi/ffmpeg-build-script` for macOS, `mifi/ffmpeg-builds` mirroring BtbN's `gpl-shared` for
+Linux/Windows, release `9.1-1`). Archives and SHA-256 sums are uploaded to the GitHub release.
+
+## License
+
+GPL-2.0-only, as LosslessCut. FFmpeg is GPL (the bundled `gpl-shared` builds).

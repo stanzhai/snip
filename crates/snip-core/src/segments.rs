@@ -337,6 +337,58 @@ pub fn filter_non_markers(segments: Vec<Segment>) -> Vec<Segment> {
     segments.into_iter().filter(|s| s.end.is_some()).collect()
 }
 
+/// The range `askForSegmentsRandomDurationRange` asks for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RandomSegmentsRange {
+    pub duration_min: f64,
+    pub duration_max: f64,
+    pub gap_min: f64,
+    pub gap_max: f64,
+}
+
+/// Parses the dialog's free text, e.g. `Duration 3 to 5, Gap 0 to 2` (case and whitespace ignored):
+/// `duration([\d.]+)to([\d.]+),gap([-\d.]+)to([-\d.]+)`. `None` when it does not match, a value is
+/// `NaN`, `durationMin > durationMax`, `gapMin > gapMax`, or `durationMin <= 0`.
+pub fn parse_random_segments_range(input: &str) -> Option<RandomSegmentsRange> {
+    let text: String = input.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_lowercase();
+    let (durations, gaps) = text.strip_prefix("duration")?.split_once(",gap")?;
+    let (duration_min, duration_max) = durations.split_once("to")?;
+    let (gap_min, gap_max) = gaps.split_once("to")?;
+    // Each capture is `[\d.]+` / `[-\d.]+`; `parseFloat` of it is an ordinary parse once the
+    // character set is checked (a bare `.`/`-` parses to NaN and is rejected as LosslessCut does).
+    let number = |s: &str| -> Option<f64> {
+        let valid = !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == '.' || c == '-');
+        if !valid {
+            return None;
+        }
+        s.parse::<f64>().ok().filter(|v| !v.is_nan())
+    };
+    let range = RandomSegmentsRange {
+        duration_min: number(duration_min)?,
+        duration_max: number(duration_max)?,
+        gap_min: number(gap_min)?,
+        gap_max: number(gap_max)?,
+    };
+    let valid = range.duration_min <= range.duration_max && range.gap_min <= range.gap_max && range.duration_min > 0.0;
+    valid.then_some(range)
+}
+
+/// `createRandomSegments(totalDuration)`: walks the timeline with a random gap after each segment, each
+/// lasting a random duration in range, at most 1000 segments. `random` yields `0..1`.
+pub fn make_random_segments(total_duration: f64, range: &RandomSegmentsRange, random: &mut dyn FnMut() -> f64) -> Vec<(f64, f64)> {
+    const MAX_SEGMENTS: usize = 1000;
+    let random_in_range = |random: &mut dyn FnMut() -> f64, min: f64, max: f64| min + random() * (max - min);
+    let mut edl = Vec::new();
+    let mut start = random_in_range(random, range.gap_min, range.gap_max);
+    while start < total_duration && edl.len() < MAX_SEGMENTS {
+        let end = total_duration.min(start + random_in_range(random, range.duration_min, range.duration_max));
+        edl.push((start, end));
+        start = end;
+        start += random_in_range(random, range.gap_min, range.gap_max);
+    }
+    edl
+}
+
 /// `makeDurationSegments`: consecutive segments of `segment_duration` (the last one may be shorter).
 pub fn make_duration_segments(segment_duration: f64, total_duration: f64) -> Vec<(f64, f64)> {
     let mut edl = Vec::new();
@@ -364,6 +416,34 @@ pub fn get_guaranteed_segments(segments: Vec<SegmentToExport>, file_duration: Op
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn random_segments_range_parses_like_the_dialog() {
+        use RandomSegmentsRange as R;
+        let ok = parse_random_segments_range("Duration 3 to 5, Gap 0 to 2").unwrap();
+        assert_eq!(ok, R { duration_min: 3.0, duration_max: 5.0, gap_min: 0.0, gap_max: 2.0 });
+        // Case and whitespace are ignored; negative gaps are allowed; parseFloat reads the prefix.
+        assert_eq!(parse_random_segments_range("duration0.5to1.5,gap-2to-1"), Some(R { duration_min: 0.5, duration_max: 1.5, gap_min: -2.0, gap_max: -1.0 }));
+        // Every `inputValidator` rejection.
+        assert_eq!(parse_random_segments_range(""), None);
+        assert_eq!(parse_random_segments_range("Duration 5 to 3, Gap 0 to 2"), None, "durationMin > durationMax");
+        assert_eq!(parse_random_segments_range("Duration 3 to 5, Gap 2 to 0"), None, "gapMin > gapMax");
+        assert_eq!(parse_random_segments_range("Duration 0 to 5, Gap 0 to 2"), None, "durationMin must be > 0");
+        assert_eq!(parse_random_segments_range("Duration 3 to 5"), None, "no gap");
+        assert_eq!(parse_random_segments_range("Duration . to 5, Gap 0 to 2"), None, "NaN");
+    }
+
+    #[test]
+    fn random_segments_walks_the_timeline() {
+        let range = RandomSegmentsRange { duration_min: 1.0, duration_max: 1.0, gap_min: 1.0, gap_max: 1.0 };
+        // Deterministic "random": always the max of the range, so segments are 1 s with 1 s gaps.
+        let segments = make_random_segments(10.0, &range, &mut || 1.0);
+        assert_eq!(segments, vec![(1.0, 2.0), (3.0, 4.0), (5.0, 6.0), (7.0, 8.0), (9.0, 10.0)]);
+        // Never past the end, and capped at 1000 segments.
+        assert_eq!(make_random_segments(1.5, &range, &mut || 1.0), vec![(1.0, 1.5)]);
+        let tiny = RandomSegmentsRange { duration_min: 0.01, duration_max: 0.01, gap_min: 0.0, gap_max: 0.0 };
+        assert_eq!(make_random_segments(1000.0, &tiny, &mut || 0.5).len(), 1000);
+    }
 
     fn seg(start: f64, end: Option<f64>) -> Segment {
         Segment { start, end, seg_id: format!("{start}-{end:?}"), selected: true, ..Segment::default() }
