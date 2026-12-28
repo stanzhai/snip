@@ -177,6 +177,7 @@ pub fn trans_parts(text: &str) -> Vec<(Option<usize>, String)> {
 mod tests {
     use super::*;
 
+    /// One test: the current language is process-global, so the cases must not run in parallel.
     #[test]
     fn looks_up_and_falls_back() {
         set_language("en");
@@ -188,11 +189,6 @@ mod tests {
         assert_eq!(map_lang("nb"), "nb_NO");
         assert_eq!(map_lang("pt-BR"), "pt_BR");
         assert_eq!(map_lang("sv-SE"), "en");
-        set_language("en");
-    }
-
-    #[test]
-    fn interpolation_and_plurals() {
         set_language("en");
         assert_eq!(interpolate("Max {{n}} items", &[("n", &5)]), "Max 5 items");
         // The English strings of LosslessCut: both plural forms read "frames".
