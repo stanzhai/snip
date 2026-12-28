@@ -45,8 +45,8 @@ fn platform() -> Platform {
     }
 }
 
-struct SnipApp {
-    state: Snip,
+pub struct SnipApp {
+    pub state: Snip,
     pending_open: Vec<PathBuf>,
     pending_keyboard_action: Option<String>,
     quit: bool,
@@ -98,8 +98,13 @@ impl cpui::App for SnipApp {
 /// The startup sequence of LosslessCut's `main/index.ts`: parse the CLI, locate and load the config,
 /// discover FFmpeg, pick the language, then run the window loop. CLI file arguments open on the first frame.
 pub fn start() -> Result<(), String> {
-    let argv: Vec<String> = std::env::args().collect();
-    let cli = parse_cli(&argv[1..]);
+    let (options, app) = build(&parse_cli(&std::env::args().skip(1).collect::<Vec<_>>()))?;
+    cpui::run(options, app).map_err(|e| e.to_string())
+}
+
+/// Everything `start` needs before the event loop: the window options and the app state. Split out so a
+/// test can render `SnipApp::ui` offscreen without a window.
+fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
     let cwd = std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
     let platform = platform();
 
@@ -143,18 +148,42 @@ pub fn start() -> Result<(), String> {
     };
     let cfg_path = PathBuf::from(&config_path);
 
-    cpui::run(
-        Options::new(app::APP_NAME)
+    let options = Options::new(app::APP_NAME)
+        .size(1024.0, 768.0)
+        .min_size(640.0, 480.0)
+        .centered()
+        .keymap(commands::build_keymap(&cfg.key_bindings))
+        .appearance(appearance)
+        .locale(Locale::en())
+        .themes(palette::light_theme(), palette::dark_theme());
+    let state = Snip::new(cfg, cfg_path, ff, ffmpeg_info);
+    Ok((options, SnipApp { state, pending_open: files, pending_keyboard_action: keyboard_action, quit: false }))
+}
+
+/// Entry points for the offscreen render test (`tests/render.rs`); not part of the app's API.
+#[doc(hidden)]
+pub mod testing {
+    use super::{Appearance, Config, Locale, Options, PathBuf, Snip, resolve_cli_file_args};
+
+    /// `build` with FFmpeg discovery and the startup check skipped, so it runs without ffmpeg installed.
+    pub fn build_for_test(cli: &snip_core::cli::CliArgs) -> (Options, super::SnipApp) {
+        let mut cfg = Config::default();
+        cfg.migrate("", super::now_ms());
+        super::i18n::set_language("en");
+        let ff = snip_media::FfPaths { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into() };
+        let options = Options::new(super::app::APP_NAME)
             .size(1024.0, 768.0)
-            .min_size(640.0, 480.0)
-            .centered()
-            .keymap(commands::build_keymap(&cfg.key_bindings))
-            .appearance(appearance)
+            .keymap(super::commands::build_keymap(&cfg.key_bindings))
+            .appearance(Appearance::Light)
             .locale(Locale::en())
-            .themes(palette::light_theme(), palette::dark_theme()),
-        SnipApp { state: Snip::new(cfg, cfg_path, ff, ffmpeg_info), pending_open: files, pending_keyboard_action: keyboard_action, quit: false },
-    )
-    .map_err(|e| e.to_string())
+            .themes(super::palette::light_theme(), super::palette::dark_theme());
+        let state = Snip::new(cfg, PathBuf::from("config.json"), ff, None);
+        let files = resolve_cli_file_args(&cli.files(), "").into_iter().map(PathBuf::from).collect();
+        (
+            options,
+            super::SnipApp { state, pending_open: files, pending_keyboard_action: cli.keyboard_action().map(str::to_owned), quit: false },
+        )
+    }
 }
 
 fn now_ms() -> f64 {

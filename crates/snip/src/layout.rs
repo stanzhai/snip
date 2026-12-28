@@ -14,6 +14,12 @@ use crate::tr;
 /// Called every frame from `App::ui`.
 pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
     app.simple_mode = app.cfg.simple_mode;
+    // Every job starter reads `app.waker`; it is the event loop's wake handle, available from here on.
+    // (`ensure_player` derives the player's waker from the same source.)
+    if app.waker.is_none() {
+        let waker = ui.waker();
+        app.waker = Some(Arc::new(move || waker.wake()));
+    }
     poll_jobs(app, ui);
     handle_drops(app, ui);
     schedule_timeline_data(app);

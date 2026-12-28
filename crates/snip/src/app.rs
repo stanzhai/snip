@@ -571,13 +571,12 @@ impl Snip {
     // ------------------------------------------------------------------ player control
 
     pub fn ensure_player(&mut self, ui: &mut Ui<'_>) {
+        let _ = ui;
         if self.player.is_none() {
-            let waker: Waker = Arc::new({
-                let waker = ui.waker();
-                move || waker.wake()
-            });
-            self.player = Some(Player::new(self.ff.clone(), waker.clone()));
-            self.waker = Some(waker);
+            // Set by `layout::frame` before any action runs; a missing waker means the player could
+            // never wake the loop, so it is an invariant, not a fallback.
+            let waker = self.waker.clone().expect("waker set by layout::frame");
+            self.player = Some(Player::new(self.ff.clone(), waker));
         }
     }
 
