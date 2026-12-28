@@ -47,6 +47,7 @@ pub fn run_detect(
     // Parsed lines travel from the pump threads back to this thread.
     let (line_tx, line_rx) = channel::<String>();
     let stderr_tx = line_tx.clone();
+    let sender = sender.clone();
     let mut spawned = snip_media::process::spawn(
         &ff.ffmpeg,
         &args,

@@ -937,7 +937,7 @@ impl Snip {
     }
 
     /// Marks `key` as a key name, for settings dialogs.
-    pub fn action_name(action: KeyboardAction) -> &str {
+    pub fn action_name(action: &KeyboardAction) -> &str {
         action.as_str()
     }
 }

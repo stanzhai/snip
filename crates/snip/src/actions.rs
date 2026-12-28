@@ -581,7 +581,7 @@ pub fn align_to_keyframes(app: &mut Snip, mode: usize, start: bool, end: bool) {
             if start {
                 match resolve(s.unwrap_or(0.0), true) {
                     Some(t) => s = Some(t),
-                    None if e.is_none() => failure = Some(crate::tr!("Cannot find any keyframe within 60 seconds of frame {{time}}", time = s.unwrap_or(0.0))),
+                    None => failure = Some(crate::tr!("Cannot find any keyframe within 60 seconds of frame {{time}}", time = s.unwrap_or(0.0))),
                 }
             }
             if let Some(end_time) = e.filter(|_| end && failure.is_none()) {
@@ -645,11 +645,9 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
                 app.segments.modify_selected_segment_times(
                     |seg| {
                         let mut seg = seg.clone();
-                        for chunk in chunks.by_ref() {
-                            if chunk[0] == seg.seg_id {
-                                seg.start = chunk[1].parse().unwrap_or(seg.start);
-                                seg.end = chunk.get(2).and_then(|e| e.parse().ok());
-                            }
+                        if let Some(chunk) = flat.chunks(3).find(|c| c[0] == seg.seg_id) {
+                            seg.start = chunk[1].parse().unwrap_or(seg.start);
+                            seg.end = chunk.get(2).and_then(|e| e.parse().ok());
                         }
                         seg
                     },
@@ -706,12 +704,10 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
             let _ = (n, min, max);
         }
         PromptKind::FixedByteSize { size, duration, .. } => {
-            if let (Ok(bytes), Some(size), Some(duration)) = (value(0).parse::<f64>(), *size, *duration) {
-                if bytes > 0.0 && size > 0.0 {
-                    let segment_duration = duration * (bytes / size);
-                    let segments: Vec<snip_core::segments::Segment> = snip_core::segments::make_duration_segments(segment_duration, duration).into_iter().map(|(s, e)| snip_core::segments::create_segment(Some(s), Some(e), None, true)).collect();
-                    let _ = app.segments.append_segments(&segments, app.file_duration());
-                }
+            if let (Ok(bytes), true) = (value(0).parse::<f64>(), size > 0.0 && duration > 0.0) {
+                let segment_duration = duration * (bytes / size);
+                let segments: Vec<snip_core::segments::Segment> = snip_core::segments::make_duration_segments(segment_duration, duration).into_iter().map(|(s, e)| snip_core::segments::create_segment(Some(s), Some(e), None, true)).collect();
+                let _ = app.segments.append_segments(&segments, app.file_duration());
             }
         }
         PromptKind::ChangeOrder { index, count } => {
@@ -1099,7 +1095,7 @@ pub fn finish_load(app: &mut Snip, meta_json: &str, ui: &mut Ui<'_>) {
         return;
     };
     let stats = crate::app::FileStats::of(&path).unwrap_or_default();
-    let streams = &meta.streams;
+    let streams = meta.streams.clone();
     let format = snip_core::formats::determine_source_file_format(meta.format.format_name.as_deref(), snip_media::probe::sniff_mime(&path)).and_then(|f| snip_core::formats::map_input_to_output_format(Some(f.as_str())));
     let duration = meta.format.duration_num().filter(|d| snip_core::segments::is_duration_valid(Some(*d)));
     let fps = snip_core::ffprobe::detected_fps(streams);
