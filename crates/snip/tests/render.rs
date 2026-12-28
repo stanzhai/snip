@@ -57,3 +57,57 @@ fn dump_frame() {
     }
     std::fs::write(path, out).expect("write dump");
 }
+
+/// End-to-end: a real MP4 opened through the UI's own path — `pending_open` (what the CLI file
+/// arguments feed) → `open_paths` → the probe job → `finish_load` — pumping frames until the job
+/// lands, then checked against what ffprobe says about the file.
+#[test]
+fn opens_a_real_file_through_the_ui() {
+    let ff = snip_media::FfPaths::discover(None).expect("ffmpeg on PATH");
+    let dir = std::env::temp_dir().join(format!("snip-open-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("in.mp4");
+    snip_media::process::run(
+        &ff.ffmpeg,
+        &[
+            "-hide_banner".into(), "-loglevel".into(), "error".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "testsrc=size=320x180:rate=25".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "sine=frequency=440:sample_rate=48000".into(),
+            "-t".into(), "4".into(),
+            "-c:v".into(), "libx264".into(), "-preset".into(), "ultrafast".into(), "-g".into(), "25".into(),
+            "-pix_fmt".into(), "yuv420p".into(), "-c:a".into(), "aac".into(), "-shortest".into(), "-y".into(),
+            path.to_string_lossy().into_owned(),
+        ],
+        snip_media::process::RunOptions::default(),
+    )
+    .expect("sample");
+
+    // The CLI's file argument is the path: `build_for_test` puts it in `pending_open`.
+    let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+    let (_, mut app) = snip::testing::build_for_test(&cli);
+    app.state.ff = ff.clone();
+    let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
+    let mut ctx = Context::new(Theme::light());
+    ctx.set_appearance(cpui::Appearance::Light);
+
+    // Frame 1 opens the file (spawns the probe job); the job finishes on its own thread, and a later
+    // frame's `poll_jobs` consumes it. Pump frames with a deadline instead of sleeping blindly.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        ctx.frame(&mut target, &mut app);
+        if app.state.file.is_some() || app.state.error_dialog.is_some() || std::time::Instant::now() > deadline {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(app.state.error_dialog.is_none(), "open failed: {:?}", app.state.error_dialog.as_ref().map(|e| e.message.clone()));
+    let file = app.state.file.as_ref().expect("file opened");
+    assert_eq!(file.path, path);
+    assert_eq!(file.duration.map(|d| (d * 10.0).round() / 10.0), Some(4.0), "duration from ffprobe");
+    let codecs: Vec<(String, String)> = file.meta.streams.iter().map(|s| (s.codec_type.as_str().to_owned(), s.codec_name.clone().unwrap_or_default())).collect();
+    assert_eq!(codecs, vec![("video".into(), "h264".into()), ("audio".into(), "aac".into())], "both streams probed");
+    assert_eq!(file.detected_fps.map(|f| (f * 10.0).round() / 10.0), Some(25.0), "fps detected");
+    assert!(file.meta.format.format_name.as_deref().is_some_and(|n| n.contains("mp4")), "container detected");
+}

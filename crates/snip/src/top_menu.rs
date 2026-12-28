@@ -168,11 +168,27 @@ pub fn show_file_dialog(app: &mut Snip, ui: &mut Ui<'_>, key: &'static str, dial
     app.pending_file_dialogs.push(key);
 }
 
-/// Polls the open file dialogs and routes their results.
+/// Every file dialog the app opens, by key, and where its result goes.
+const FILE_DIALOGS: &[(&str, bool)] = &[
+    ("open-files", false),
+    ("open-dir", false),
+    ("out-dir", false),
+    ("external-file", false),
+    // The export flows (ffmpeg dir, project import/export) route through `export::file_dialog_result`.
+    ("ffmpeg-dir", true),
+    ("open-edl", true),
+    ("save-edl", true),
+];
+
+/// Polls the open file dialogs and routes each result to its handler. Called every frame.
 pub fn poll_file_dialogs(app: &mut Snip, ui: &mut Ui<'_>) {
-    for key in ["open-files", "open-dir", "out-dir", "save-edl", "open-edl", "save-snapshot", "save-concat", "download", "external-file"] {
+    for &(key, export) in FILE_DIALOGS {
         if let Some(paths) = ui.file_dialog_result(key).map(<[PathBuf]>::to_vec) {
-            crate::actions::file_dialog_result(app, key, paths, ui);
+            if export {
+                crate::export::file_dialog_result(app, key, paths, ui);
+            } else {
+                crate::actions::file_dialog_result(app, key, paths, ui);
+            }
         }
     }
 }

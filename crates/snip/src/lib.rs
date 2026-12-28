@@ -54,6 +54,9 @@ pub struct SnipApp {
 
 impl cpui::App for SnipApp {
     fn ui(&mut self, ui: &mut Ui<'_>) {
+        // Before any action: every job starter does `app.waker.clone().expect(..)`, and a file passed on
+        // the command line (or `--keyboard-action`) runs before `layout::frame` would set it.
+        layout::ensure_waker(&mut self.state, ui);
         if let Some(action) = self.pending_keyboard_action.take() {
             if let Some(command) = commands::Command::from_name(&action) {
                 actions::run(&mut self.state, command, ui);
