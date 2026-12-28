@@ -168,6 +168,7 @@ pub mod testing {
     /// `build` with FFmpeg discovery and the startup check skipped, so it runs without ffmpeg installed.
     pub fn build_for_test(cli: &snip_core::cli::CliArgs) -> (Options, super::SnipApp) {
         let mut cfg = Config::default();
+        cfg.simple_mode = false;
         cfg.migrate("", super::now_ms());
         super::i18n::set_language("en");
         let ff = snip_media::FfPaths { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into() };

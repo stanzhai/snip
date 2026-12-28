@@ -41,6 +41,10 @@ pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
         crate::video_area::draw(app, ui, true);
     } else {
         ui.column().fill().bg(palette.controls_background).children(|ui| {
+            // The application menu (File/Edit/Segments/View/Tools/Help) sits above the toolbar: it is
+            // the only entry to the actions without a button (import/export project, convert, detect…).
+            // Shown in simple mode too, as LosslessCut's native menu is.
+            crate::menu::draw(app, ui);
             crate::top_menu::draw(app, ui);
             ui.row().w_fill().h_fill().items_stretch().children(|ui| {
                 if !app.batch_files.is_empty() {

@@ -327,30 +327,38 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
 fn draw_detect(app: &mut Snip, ui: &mut Ui<'_>) {
     let Dialog::Detect { kind, .. } = app.dialog.as_ref().expect("detect") else { unreachable!() };
     let kind = *kind;
-    let cancelled = ui.dialog("detect").title(kind.title()).children(|ui| {
+    let title = kind.title();
+    ui.dialog("detect").title(title).children(|ui| {
         ui.text(tr!("Enter parameters")).muted();
         let params = kind.params();
         for (i, (key, _, help)) in params.iter().enumerate() {
-            let Dialog::Detect { params: state, .. } = app.dialog.as_mut().unwrap() else { return false };
-            let mut value = state.get(i).map(|(_, v)| v.clone()).unwrap_or_else(|| key.to_string());
-            ui.field(*key).children(|ui| {
-                ui.text_input(&mut value);
-            });
-            let Dialog::Detect { params: state, .. } = app.dialog.as_mut().unwrap() else { return false };
+            let Dialog::Detect { params: state, .. } = app.dialog.as_mut().unwrap() else { return };
             if state.len() <= i {
                 state.resize_with(i + 1, || (key.to_string(), String::new()));
             }
+            let mut value = state[i].1.clone();
+            ui.field(*key).children(|ui| {
+                ui.text_input(&mut value);
+            });
+            let Dialog::Detect { params: state, .. } = app.dialog.as_mut().unwrap() else { return };
             state[i].1 = value;
             if let Some(help) = help {
                 ui.text(*help).text_sm().muted();
             }
         }
-        true
+        ui.row().justify_end().gap(8).children(|ui| {
+            if ui.button(tr!("Cancel")).clicked() {
+                close(app);
+            }
+            if ui.button(title).primary().clicked() {
+                let Dialog::Detect { kind, params, .. } = app.dialog.take().unwrap() else { return };
+                crate::actions::start_detect(app, kind, &params);
+            }
+        });
     });
-    if cancelled.is_none() {
+    if ui.dialog_dismissed("detect") {
         close(app);
     }
-    let _ = ui;
 }
 
 fn draw_align(app: &mut Snip, ui: &mut Ui<'_>) {

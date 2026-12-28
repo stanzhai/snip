@@ -384,11 +384,13 @@ fn jump_segment(app: &mut Snip, jump: Jump, seek: bool) {
         return;
     }
     let current = app.segments.current_seg_index_safe();
+    // `then`, not `then_some` (which evaluates its argument eagerly: `current - 1` at 0 overflows);
+    // `checked_sub` for the last index, which underflows on an empty list.
     let index = match jump {
-        Jump::First => Some(0),
-        Jump::Last => Some(segments.len() - 1),
-        Jump::Prev => (current > 0).then_some(current - 1),
-        Jump::Next => (current + 1 < segments.len()).then_some(current + 1),
+        Jump::First => segments.first().map(|_| 0),
+        Jump::Last => segments.len().checked_sub(1),
+        Jump::Prev => (current > 0).then(|| current - 1),
+        Jump::Next => (current + 1 < segments.len()).then(|| current + 1),
     };
     let Some(index) = index else { return };
     let start = segments[index].start;

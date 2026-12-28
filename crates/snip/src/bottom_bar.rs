@@ -22,7 +22,9 @@ fn segment_chip(app: &mut Snip, ui: &mut Ui<'_>, next: bool) {
     let palette = app.palette();
     let count = app.segments.cut_segments.len();
     let current = app.segments.current_seg_index_safe();
-    let target = if next { (current + 1 < count).then_some(current + 1) } else { (current > 0).then_some(current - 1) };
+    // `then`, not `then_some`: the index arithmetic must not run when the guard is false
+    // (`current - 1` at 0 overflows; LosslessCut just leaves the button disabled).
+    let target = if next { (current + 1 < count).then(|| current + 1) } else { (current > 0).then(|| current - 1) };
     let label = target.map(|i| format!("{}", i + 1)).unwrap_or_else(|| "-".to_owned());
     let color = target.map(|i| palette.seg_color(app.segments.cut_segments[i].seg_color_index, app.cfg.prefer_strong_colors)).unwrap_or(palette.gray[9]);
     let title = if next { tr!("Select next segment ({{n}})", n = current + 1) } else { tr!("Select previous segment ({{n}})", n = current + 1) };
