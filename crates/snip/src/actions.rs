@@ -640,7 +640,6 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
         },
         JobKind::AlignKeyframes => match outcome {
             Ok(flat) => {
-                let mut chunks = flat.chunks(3);
                 let duration = app.file_duration();
                 app.segments.modify_selected_segment_times(
                     |seg| {
@@ -704,7 +703,7 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
             let _ = (n, min, max);
         }
         PromptKind::FixedByteSize { size, duration, .. } => {
-            if let (Ok(bytes), true) = (value(0).parse::<f64>(), size > 0.0 && duration > 0.0) {
+            if let (Ok(bytes), true) = (value(0).parse::<f64>(), *size > 0.0 && *duration > 0.0) {
                 let segment_duration = duration * (bytes / size);
                 let segments: Vec<snip_core::segments::Segment> = snip_core::segments::make_duration_segments(segment_duration, duration).into_iter().map(|(s, e)| snip_core::segments::create_segment(Some(s), Some(e), None, true)).collect();
                 let _ = app.segments.append_segments(&segments, app.file_duration());
@@ -1098,9 +1097,9 @@ pub fn finish_load(app: &mut Snip, meta_json: &str, ui: &mut Ui<'_>) {
     let streams = meta.streams.clone();
     let format = snip_core::formats::determine_source_file_format(meta.format.format_name.as_deref(), snip_media::probe::sniff_mime(&path)).and_then(|f| snip_core::formats::map_input_to_output_format(Some(f.as_str())));
     let duration = meta.format.duration_num().filter(|d| snip_core::segments::is_duration_valid(Some(*d)));
-    let fps = snip_core::ffprobe::detected_fps(streams);
+    let fps = snip_core::ffprobe::detected_fps(&streams);
     let start_time = meta.format.start_time_num();
-    let timecode = app.cfg.auto_load_timecode.then(|| snip_core::ffprobe::get_timecode_from_streams(streams)).flatten();
+    let timecode = app.cfg.auto_load_timecode.then(|| snip_core::ffprobe::get_timecode_from_streams(&streams)).flatten();
 
     app.reset_state();
     let copied: std::collections::BTreeMap<u32, bool> = streams.iter().map(|s| (s.index, snip_core::tracks::should_copy_stream_by_default(s))).collect();
@@ -1151,7 +1150,7 @@ pub fn finish_load(app: &mut Snip, meta_json: &str, ui: &mut Ui<'_>) {
     }
     if !snip_core::segments::is_duration_valid(duration) {
         app.toast(Toast::Warning(crate::tr!("This file does not have a valid duration. This may cause issues. You can try to fix the file's duration from the File menu"), 10000));
-    } else if snip_core::tracks::is_audio_definitely_not_supported(streams) {
+    } else if snip_core::tracks::is_audio_definitely_not_supported(&streams) {
         app.toast(Toast::Warning(crate::tr!("The audio track is not supported while previewing. You can convert to a supported format from the menu"), 5000));
     }
     ui.set_title(format!("{} - {}", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), crate::app::APP_NAME));

@@ -241,7 +241,7 @@ fn poll_jobs(app: &mut Snip, ui: &mut Ui<'_>) {
     }
     if let Some(job) = app.thumbnails_job.as_mut() {
         if let Some(thumbs) = job.poll(&mut |_| {}, &mut |_| {}) {
-            app.thumbnails = thumbs.into_iter().map(|(time, rgba, w, h)| Thumbnail { time, bitmap: Arc::new(cpui::Bitmap::from_rgba(w, h, rgba.into()).expect("thumbnail")) }).collect();
+            app.thumbnails = thumbs.into_iter().map(|(time, rgba, w, h)| Thumbnail { time, bitmap: Arc::new(cpui::Bitmap::from_rgba(w, h, rgba).expect("thumbnail")) }).collect();
             app.thumbnails.sort_by(|a, b| a.time.total_cmp(&b.time));
             app.thumbnails_job = None;
         }
@@ -262,7 +262,7 @@ fn poll_jobs(app: &mut Snip, ui: &mut Ui<'_>) {
     }
     if let Some(job) = app.waveform_job.as_mut() {
         if let Some((from, (rgba, w, h))) = job.poll(&mut |_| {}, &mut |_| {}) {
-            let bitmap = (!rgba.is_empty()).then(|| Arc::new(cpui::Bitmap::from_rgba(w, h, rgba.into()).expect("waveform")));
+            let bitmap = (!rgba.is_empty()).then(|| Arc::new(cpui::Bitmap::from_rgba(w, h, rgba).expect("waveform")));
             if let Some(existing) = app.waveform_slices.iter_mut().find(|s| s.from == from) {
                 match bitmap {
                     Some(b) => existing.bitmap = Some(b),
@@ -275,24 +275,35 @@ fn poll_jobs(app: &mut Snip, ui: &mut Ui<'_>) {
     if let Some(job) = app.overview_job.as_mut() {
         if let Some((rgba, w, h)) = job.poll(&mut |_| {}, &mut |_| {}) {
             if !rgba.is_empty() {
-                app.overview_waveform = Some(Arc::new(cpui::Bitmap::from_rgba(w, h, rgba.into()).expect("waveform")));
+                app.overview_waveform = Some(Arc::new(cpui::Bitmap::from_rgba(w, h, rgba).expect("waveform")));
             }
             app.overview_job = None;
         }
     }
-    if let Some(job) = app.main_job.as_mut() {
-        let working_text = app.working.as_ref().map(|w| w.text.clone());
-        if let Some(JobResult { kind, outcome }) = job.poll(
-            &mut |p| {
-                if let Some(working) = app.working.as_mut() {
-                    working.progress = Some(p);
-                }
-            },
-            &mut |command| app.log_command(command),
-        ) {
+    // `job` borrows `app.main_job`, so progress/commands are buffered here and applied once the
+    // borrow ends; `cancel` is cloned out for the same reason.
+    let mut progress = Vec::new();
+    let mut commands = Vec::new();
+    let polled = app.main_job.as_mut().map(|job| {
+        let result = job.poll(
+            &mut |p| progress.push(p),
+            &mut |command| commands.push(command),
+        );
+        (result, job.cancel.clone())
+    });
+    for p in progress {
+        if let Some(working) = app.working.as_mut() {
+            working.progress = Some(p);
+        }
+    }
+    for command in commands {
+        app.log_command(command);
+    }
+    if let Some((Some(JobResult { kind, outcome }), cancel)) = polled {
+        {
             app.main_job = None;
             app.working = None;
-            let cancelled = job.cancel.is_cancelled();
+            let cancelled = cancel.is_cancelled();
             if !cancelled {
                 match kind {
                     // Both jobs finish with `vec![serde_json::to_string(&meta)]` (the generic `JobResult`
@@ -312,7 +323,6 @@ fn poll_jobs(app: &mut Snip, ui: &mut Ui<'_>) {
                     kind => crate::actions::job_finished(app, kind, outcome),
                 }
             }
-            let _ = working_text;
         }
     }
 }
