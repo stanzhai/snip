@@ -724,9 +724,10 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
             }
         }
         PromptKind::Decimate => {
-            let (Ok(n), Ok(fps)) = (value(0).parse::<f64>(), value(1).parse::<f64>());
-            if n > 0.0 && fps > 0.0 {
-                crate::export::decimate(app, n, fps);
+            if let (Ok(n), Ok(fps)) = (value(0).parse::<f64>(), value(1).parse::<f64>()) {
+                if n > 0.0 && fps > 0.0 {
+                    crate::export::decimate(app, n, fps);
+                }
             }
         }
         PromptKind::Timecode { allow_relative, target, .. } => {
