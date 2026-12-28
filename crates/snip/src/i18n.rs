@@ -195,8 +195,10 @@ mod tests {
     fn interpolation_and_plurals() {
         set_language("en");
         assert_eq!(interpolate("Max {{n}} items", &[("n", &5)]), "Max 5 items");
-        assert_eq!(tp("{{numFrames}} frames", 1, &[("numFrames", &1)]), "1 frame");
+        // The English strings of LosslessCut: both plural forms read "frames".
+        assert_eq!(tp("{{numFrames}} frames", 1, &[("numFrames", &1)]), "1 frames");
         assert_eq!(tp("{{numFrames}} frames", 2, &[("numFrames", &2)]), "2 frames");
+        assert_eq!(tp("nonexistent plural", 1, &[]), "nonexistent plural");
         assert_eq!(trans_parts("Press <1>Ctrl</1> or <3>Alt</3>"), vec![(None, "Press ".into()), (Some(1), "Ctrl".into()), (None, " or ".into()), (Some(3), "Alt".into())]);
     }
 }

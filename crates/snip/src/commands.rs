@@ -235,7 +235,8 @@ pub fn binding_to_shortcut(keys: &str) -> Option<String> {
         }
     }
     let key = key?;
-    mods.sort_by_key(|m| match *m { "shift" => 0, "ctrl" => 1, "alt" => 2, _ => 3 });
+    // cpui's canonical order (`Shortcut` displays `⌃⇧Z` for ctrl+shift): cmd, ctrl, alt, shift.
+    mods.sort_by_key(|m| match *m { "cmd" => 0, "ctrl" => 1, "alt" => 2, _ => 3 });
     let mut text = mods.join("-");
     if !text.is_empty() {
         text.push('-');
