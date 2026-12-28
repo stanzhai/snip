@@ -44,7 +44,7 @@ pub struct Job<T> {
 
 impl<T: Send + 'static> Job<T> {
     /// Starts `run` on a thread. The job must check `cancel` and pass it to every ffmpeg process.
-    pub fn spawn(waker: Waker, run: impl FnOnce(Cancel, JobSender<T>) + Send + 'static) -> Self {
+    pub fn spawn(waker: Waker, run: impl FnOnce(Cancel, JobSender<T>) -> T + Send + 'static) -> Self {
         let (tx, rx) = channel();
         let cancel = Cancel::new();
         let job_cancel = cancel.clone();

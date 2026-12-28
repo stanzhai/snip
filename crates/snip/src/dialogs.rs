@@ -595,7 +595,7 @@ fn draw_finished(app: &mut Snip, ui: &mut Ui<'_>) {
 }
 
 fn draw_cleanup(app: &mut Snip, ui: &mut Ui<'_>) {
-    let Some(Dialog::Cleanup { draft }) = app.dialog.as_mut() else { return };
+    let Some(Dialog::Cleanup { .. }) = app.dialog.as_mut() else { return };
     let title = tr!("Cleanup files?");
     let description = tr!("What do you want to do after exporting a file or when pressing the \"delete source file\" button?");
     let mut confirm = false;

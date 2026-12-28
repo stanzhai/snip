@@ -80,7 +80,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             Some(dir) => format!("{} {}", tr!("Working dir set"), dir),
             None => tr!("Working dir unset"),
         };
-        if ui.icon(IconName::Folder).tooltip(dir_title).response().secondary_clicked() || ui.button(if app.custom_out_dir().is_some() { tr!("Working dir set") } else { tr!("Working dir unset") }).ghost().small().tooltip(dir_title.clone()).response().clicked() {
+        if ui.icon(IconName::Folder).tooltip(&dir_title).response().secondary_clicked() || ui.button(if app.custom_out_dir().is_some() { tr!("Working dir set") } else { tr!("Working dir unset") }).ghost().small().tooltip(&dir_title).response().clicked() {
             show_file_dialog(app, ui, "out-dir", cpui::FileDialog::open_folder().title(tr!("Select custom working directory")).directory(dir_title));
         }
         // Output format.

@@ -14,7 +14,7 @@ use crate::tr;
 /// Called every frame from `App::ui`.
 pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
     app.simple_mode = app.cfg.simple_mode;
-    poll_jobs(app);
+    poll_jobs(app, ui);
     handle_drops(app, ui);
     schedule_timeline_data(app);
     autosave(app);
@@ -235,7 +235,7 @@ fn schedule_timeline_data(app: &mut Snip) {
 }
 
 /// Drains finished background jobs into state.
-fn poll_jobs(app: &mut Snip) {
+fn poll_jobs(app: &mut Snip, ui: &mut Ui<'_>) {
     if app.thumbnails_job.is_some() && app.thumbnails_job.as_mut().is_some_and(|job| job.cancel.is_cancelled()) {
         app.thumbnails_job = None;
     }
@@ -295,15 +295,17 @@ fn poll_jobs(app: &mut Snip) {
             let cancelled = job.cancel.is_cancelled();
             if !cancelled {
                 match kind {
+                    // Both jobs finish with `vec![serde_json::to_string(&meta)]` (the generic `JobResult`
+                    // payload is a line vector); the consumer parses that one JSON line.
                     JobKind::Load => {
-                        if let Ok(json) = outcome {
-                            crate::actions::finish_load(app, &json, ui);
+                        if let Some(json) = outcome.as_ref().ok().and_then(|lines| lines.first()) {
+                            crate::actions::finish_load(app, json, ui);
                         } else if let Err(message) = outcome {
                             app.error(Some(&tr!("Failed to open file")), message);
                         }
                     }
                     JobKind::AddExternal => {
-                        if let Ok(json) = outcome {
+                        if let Some(json) = outcome.ok().and_then(|lines| lines.into_iter().next()) {
                             crate::tracks::finish_add_external(app, &json);
                         }
                     }
