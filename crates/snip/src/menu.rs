@@ -5,9 +5,9 @@ use snip_core::keymap::KeyboardAction;
 
 use crate::app::Snip;
 use crate::commands::Command;
+use crate::tr;
 
 fn action(ui: &mut Ui<'_>, label: &str, action: Command) {
-    let _ = KeyboardAction::parse(action.name());
     ui.menu_item(tr!(label)).action(action);
 }
 
