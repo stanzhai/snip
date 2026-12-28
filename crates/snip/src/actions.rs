@@ -996,7 +996,6 @@ pub fn file_open_action(app: &mut Snip, option: FileOpenOption, paths: Vec<PathB
     }
 }
 
-
 /// `readDirRecursively`.
 pub fn read_dir_recursively(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut files = Vec::new();
@@ -1183,4 +1182,3 @@ pub fn close_file(app: &mut Snip) {
     confirm_action(app, ConfirmAction::CloseFile);
 }
 
-pub fn unused(_: &Arc<dyn Fn() + Send + Sync>, _: ErrorDialog) {}

@@ -102,7 +102,3 @@ pub fn remove_external_file(app: &mut Snip, path: &str) {
     app.params_by_file.shift_remove(path);
 }
 
-/// `CodecType` of a stream for filters.
-pub fn codec_type_is(stream: &snip_core::ffprobe::Stream, codec_type: CodecType) -> bool {
-    stream.codec_type == codec_type
-}

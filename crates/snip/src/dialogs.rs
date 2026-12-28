@@ -691,7 +691,3 @@ fn draw_pick(app: &mut Snip, ui: &mut Ui<'_>) {
     }
 }
 
-/// Converts a list of batch files to display names.
-pub fn batch_names(files: &[BatchFile]) -> Vec<String> {
-    files.iter().map(|f| f.name.clone()).collect()
-}

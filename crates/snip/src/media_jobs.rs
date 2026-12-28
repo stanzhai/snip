@@ -8,7 +8,6 @@ use indexmap::IndexMap;
 use snip_core::detect::{IntervalDetect, detect_interval_segments, scene_change_segments};
 use snip_media::process::{Cancel, FfPaths, RunOptions};
 
-
 use crate::app::{JobKind, JobResult, Snip, WaveformSlice};
 use crate::dialogs::DetectKind;
 use crate::jobs::Job;
@@ -86,33 +85,6 @@ pub fn run_detect(
     Ok(intervals.iter().flat_map(|(s, e)| vec![s.to_string(), e.map(|e| e.to_string()).unwrap_or_default()]).collect())
 }
 
-/// Starts a detection; detected segments are appended as they arrive.
-pub fn start_detect_job(app: &mut Snip, kind: DetectKind) {
-    let Some(file) = app.file.as_ref() else { return };
-    let values: Vec<(String, String)> = app.detect_params(kind);
-    let (from, to) = app.current_cut_seg_or_whole();
-    let stream = match kind {
-        DetectKind::Black | DetectKind::Scene => app.active_video_stream().map(|s| s.index),
-        DetectKind::Silence => app.active_audio_streams().first().map(|s| s.index),
-    };
-    let Some(stream) = stream else {
-        app.toast(crate::app::Toast::Error(crate::tr!("No suitable track")));
-        return;
-    };
-    let path = file.path.clone();
-    let ff = app.ff.clone();
-    let hwaccel = app.cfg.ffmpeg_hwaccel.as_str().to_owned();
-    let waker = app.waker.clone().expect("waker");
-    let job_kind = match kind {
-        DetectKind::Black => JobKind::DetectBlack,
-        DetectKind::Silence => JobKind::DetectSilence,
-        DetectKind::Scene => JobKind::DetectScene,
-    };
-    app.working = Some(crate::jobs::Working::new(job_kind.working_text(), snip_media::Cancel::new()));
-    app.segments.delete_current_cut_seg();
-    app.main_job = Some(Job::spawn(waker, move |cancel, sender| -> JobResult { JobResult { kind: job_kind, outcome: run_detect(&ff, &path, kind, &values, stream, from, to, &hwaccel, cancel, &sender) } }));
-}
-
 /// Generates the whole-file overview waveform (`renderWaveformPng` with `resample: 10000`).
 pub fn load_overview_waveform(app: &mut Snip) {
     let Some(file) = app.file.as_ref() else { return };
@@ -164,10 +136,5 @@ pub fn start_keyframes(app: &mut Snip, center: f64, window: f64) {
         let _ = cancel;
         snip_media::probe::read_frames(&ff, &path, Some((center - window / 2.0).max(0.0)), Some(center + window / 2.0), stream, start_time).map(|frames| frames.into_iter().filter(|f| f.keyframe).map(|f| f.time).collect()).unwrap_or_default()
     }));
-}
-
-/// A no-op waker for tests.
-pub fn noop_waker() -> Arc<dyn Fn() + Send + Sync> {
-    Arc::new(|| {})
 }
 

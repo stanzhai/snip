@@ -1,7 +1,7 @@
 //! Every keyboard action of LosslessCut (`keyboardActionSchema`) as a cpui action, and the conversion of
 //! its stored bindings (`KeyboardEvent.code` lists such as `ControlLeft+ShiftLeft+KeyZ`) to cpui keys.
 
-use cpui::{Action, Keymap, Shortcut};
+use cpui::{Action, Input, Key, Keymap, Shortcut};
 use snip_core::keymap::{KeyboardAction, KeyBinding};
 
 cpui::actions! {
@@ -155,6 +155,77 @@ impl Command {
     pub fn keyboard_action(self) -> Option<KeyboardAction> {
         KeyboardAction::parse(self.name()).is_known().then(|| KeyboardAction::parse(self.name()))
     }
+}
+
+/// A pressed cpui key as the `KeyboardEvent.code` LosslessCut stores (`code_to_key` the other way):
+/// what the shortcuts dialog records for a new binding. `None` for keys that are not bindable.
+pub fn key_to_code(key: Key) -> Option<&'static str> {
+    Some(match key {
+        Key::Backspace => "Backspace",
+        Key::Delete => "Delete",
+        Key::Insert => "Insert",
+        Key::Left => "ArrowLeft",
+        Key::Right => "ArrowRight",
+        Key::Up => "ArrowUp",
+        Key::Down => "ArrowDown",
+        Key::Home => "Home",
+        Key::End => "End",
+        Key::Enter => "Enter",
+        Key::Tab => "Tab",
+        Key::Space => "Space",
+        Key::Escape => "Escape",
+        Key::PageUp => "PageUp",
+        Key::PageDown => "PageDown",
+        Key::F1 => "F1",
+        Key::F2 => "F2",
+        Key::F3 => "F3",
+        Key::F4 => "F4",
+        Key::F5 => "F5",
+        Key::F6 => "F6",
+        Key::F7 => "F7",
+        Key::F8 => "F8",
+        Key::F9 => "F9",
+        Key::F10 => "F10",
+        Key::F11 => "F11",
+        Key::F12 => "F12",
+        // Editing verbs (copy/undo/select-all…) are commands, not keys to bind.
+        Key::WordLeft | Key::WordRight | Key::SelectAll | Key::Copy | Key::Cut | Key::Undo | Key::Redo => return None,
+        // `Key` is `#[non_exhaustive]`: a future cpui key is not bindable until listed above.
+        _ => return None,
+    })
+}
+
+/// The `KeyboardEvent.code` of a typed character (`a` → `KeyA`, `5` → `Digit5`, `,` → `Comma`).
+fn char_to_code(c: char) -> Option<&'static str> {
+    const LETTERS: [&str; 26] = ["KeyA", "KeyB", "KeyC", "KeyD", "KeyE", "KeyF", "KeyG", "KeyH", "KeyI", "KeyJ", "KeyK", "KeyL", "KeyM", "KeyN", "KeyO", "KeyP", "KeyQ", "KeyR", "KeyS", "KeyT", "KeyU", "KeyV", "KeyW", "KeyX", "KeyY", "KeyZ"];
+    const DIGITS: [&str; 10] = ["Digit0", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9"];
+    const PUNCT: &[(char, &str)] = &[(',', "Comma"), ('.', "Period"), ('/', "Slash"), ('-', "Minus"), ('=', "Equal"), ('[', "BracketLeft"), (']', "BracketRight"), (';', "Semicolon"), ('\'', "Quote"), ('`', "Backquote"), ('\\', "Backslash")];
+    // The stored code is the key's, independent of Shift: `a` and `A` are both `KeyA`.
+    if let Some(i) = (c.to_ascii_uppercase() as u8).checked_sub(b'A').filter(|i| *i < 26) {
+        return Some(LETTERS[i as usize]);
+    }
+    if let Some(d) = c.to_digit(10) {
+        return Some(DIGITS[d as usize]);
+    }
+    PUNCT.iter().find(|(ch, _)| *ch == c).map(|(_, code)| *code)
+}
+
+/// The `KeyboardEvent.code` of the typed characters this frame, as bindable codes.
+pub fn typed_char_codes(input: &cpui::Input) -> Vec<&'static str> {
+    input.text.chars().filter_map(char_to_code).collect()
+}
+
+/// The `KeyboardEvent.code` of the modifier keys held: `ShiftLeft`, and `MetaLeft` (macOS) or
+/// `ControlLeft` elsewhere — cpui folds Command and Control into one flag.
+pub fn held_modifier_codes(input: &cpui::Input, mac: bool) -> Vec<&'static str> {
+    let mut codes = Vec::new();
+    if input.shift {
+        codes.push("ShiftLeft");
+    }
+    if input.command {
+        codes.push(if mac { "MetaLeft" } else { "ControlLeft" });
+    }
+    codes
 }
 
 /// A `KeyboardEvent.code` as cpui spells the key.
@@ -329,5 +400,31 @@ mod tests {
         assert_eq!(fix_keys(&["KeyZ".into(), "ShiftLeft".into(), "ControlLeft".into()]), vec!["ShiftLeft", "ControlLeft", "KeyZ"]);
         assert!(fix_keys(&["KeyZ".into(), "KeyX".into()]).is_empty());
         assert_eq!(Command::from_name("addSegment"), Some(Command::AddSegment));
+    }
+
+    #[test]
+    fn recorded_keys_round_trip_to_cpui_shortcuts() {
+        // What the shortcuts dialog records must parse back as the same cpui shortcut.
+        // `Key` holds named keys only; letters/digits arrive as typed text (`char_to_code`).
+        for (key, code) in [
+            (Key::Space, "Space"), (Key::Enter, "Enter"), (Key::Left, "ArrowLeft"),
+            (Key::PageDown, "PageDown"), (Key::F5, "F5"), (Key::Tab, "Tab"),
+        ] {
+            let recorded = key_to_code(key).unwrap_or_else(|| panic!("{key:?} is bindable"));
+            assert_eq!(recorded, code);
+            let shortcut = binding_to_shortcut(&format!("ShiftLeft+{recorded}")).unwrap();
+            let parsed = Shortcut::parse(&shortcut).unwrap_or_else(|| panic!("{shortcut} parses"));
+            assert_eq!(parsed.mods.shift, true, "{shortcut} keeps shift");
+            assert_eq!(parsed.to_text().as_deref(), Some(shortcut.as_str()));
+        }
+        // Unbindable: editing verbs are commands, not keys.
+        assert_eq!(key_to_code(Key::Undo), None);
+        assert_eq!(key_to_code(Key::SelectAll), None);
+        // Typed characters map to the key's code regardless of Shift.
+        assert_eq!(char_to_code('a'), Some("KeyA"));
+        assert_eq!(char_to_code('A'), Some("KeyA"));
+        assert_eq!(char_to_code('7'), Some("Digit7"));
+        assert_eq!(char_to_code(','), Some("Comma"));
+        assert_eq!(char_to_code('é'), None);
     }
 }

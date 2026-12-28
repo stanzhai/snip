@@ -29,11 +29,6 @@ fn category_label(category: &str) -> String {
     }
 }
 
-/// All actions the dialog lists, in display order.
-pub fn listed_actions() -> Vec<&'static str> {
-    CATEGORIES.iter().flat_map(|(_, actions)| actions.iter().copied()).collect()
-}
-
 pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     let Some(Dialog::KeyboardShortcuts { search, .. }) = app.dialog.as_ref() else { return };
     let search = search.clone().to_lowercase();
@@ -45,6 +40,19 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.dialog("shortcuts").title(title).children(|ui| {
         if let Some(Dialog::KeyboardShortcuts { bind, .. }) = app.dialog.as_mut() {
             if let Some((action, keys_down, valid)) = bind {
+                // Record what is pressed this frame: named keys, typed characters, held modifiers —
+                // as `KeyboardEvent.code`s, then validated/ordered by `fix_keys` (`fixKeys`).
+                let input = ui.input();
+                let mut pressed: Vec<String> = input.keys.iter().filter_map(|k| crate::commands::key_to_code(*k).map(str::to_owned)).collect();
+                pressed.extend(crate::commands::typed_char_codes(input).into_iter().map(str::to_owned));
+                pressed.extend(crate::commands::held_modifier_codes(input, app.mac).into_iter().map(str::to_owned));
+                if !pressed.is_empty() {
+                    let mut all = keys_down.clone();
+                    all.extend(pressed);
+                    let fixed = fix_keys(&all);
+                    *valid = !fixed.is_empty();
+                    *keys_down = if fixed.is_empty() { all } else { fixed };
+                }
                 let action = action.clone();
                 let keys_down = keys_down.clone();
                 let valid = *valid;
@@ -66,6 +74,9 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                             let (action, keys, _) = bind.take().unwrap();
                             let joined = keys.join("+");
                             if let Some(keyboard_action) = KeyboardAction::parse(&action).is_known().then(|| KeyboardAction::parse(&action)) {
+                                // Rebinding replaces the action's binding; the same keys on another
+                                // action are dropped (`fixKeys` removes conflicting duplicates on load).
+                                app.cfg.key_bindings.retain(|b| b.action != keyboard_action && b.keys != joined);
                                 app.cfg.key_bindings.push(snip_core::keymap::KeyBinding::new(&joined, keyboard_action));
                             }
                             app.save_config();
@@ -134,16 +145,4 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         dialogs::close(app);
     }
     let _ = KeyboardAction::parse("export").is_known();
-}
-
-/// Records a key press for the binding being captured.
-pub fn bind_key(app: &mut Snip, code: &str) {
-    if let Some(Dialog::KeyboardShortcuts { bind: Some((_, keys_down, valid)), .. }) = app.dialog.as_mut() {
-        if !keys_down.iter().any(|k| k == code) {
-            keys_down.push(code.to_owned());
-        }
-        let fixed = fix_keys(keys_down);
-        *valid = !fixed.is_empty();
-        *keys_down = fixed;
-    }
 }

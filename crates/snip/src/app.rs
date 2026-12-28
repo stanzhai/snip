@@ -26,8 +26,6 @@ use crate::palette::Palette;
 
 pub const APP_NAME: &str = "Snip";
 pub const ZOOM_MAX: f64 = 16384.0;
-/// `ffmpegExtractWindow`: the length of a waveform slice and the keyframe look-around window.
-pub const EXTRACT_WINDOW: f64 = 60.0;
 pub const MAX_KEYFRAMES: usize = 10000;
 
 /// `FileStats`: times are seconds since the epoch.
