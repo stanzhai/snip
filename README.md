@@ -59,13 +59,16 @@ These are **not** at parity. Everything else is covered by the differential fixt
   `alt` + mouse wheel never fires. LosslessCut's default `mouseWheelFrameSeekModifierKey` is
   `alt`, so frame-step-by-wheel is bound to something else until cpui adds the modifier. `ctrl`,
   `shift` and `meta` work.
-- **Lossy export settings.** The export dialog has no controls yet for lossy mode / custom
-  bitrate / `-shortest`; the core builders support them and are fixture-tested.
-- **Random segments** (`Create random segments`) is a no-op; core has no `make_random_segments`.
+- **Export-sheet toggles.** `encBitrate` (custom bitrate) and `-shortest` have state and are
+  passed to the builders, but the export-confirm sheet has no control for them yet. The core
+  builders are fixture-tested.
 - **cue-sheet encoding detection.** LosslessCut guesses `.cue` charset with `chardet`; Snip takes
   the file as UTF-8.
-- **Settings rows** are driven by the ported `SETTINGS_ROWS` table; a few advanced rows whose
-  control is a tuner have no slider UI yet.
+- **i18n `<n>` markup and plurals.** `tp` and `trans_parts` are ported and tested but no string
+  renders through them yet; the few LosslessCut strings that use `<1>…</1>` markup render as
+  plain text.
+- **Settings tuner.** Every `Control::Tuner` row opens the slider dialog and writes its key;
+  `captureFrameQuality` and `waveformHeight` have no live preview in the dialog.
 
 ## Release
 
