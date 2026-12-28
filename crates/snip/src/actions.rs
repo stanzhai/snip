@@ -772,10 +772,7 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
                 ExprKind::Mutate => {
                     let segments = app.segments.cut_segments.clone();
                     match snip_core::expressions::mutate_segments_by_expr(segments, &expr, app.file_duration(), snip_core::expressions::EVAL_TIMEOUT) {
-                        Ok(mutated) => {
-                            app.segments.cut_segments = mutated;
-                            app.segments.set_raw(std::mem::take(&mut app.segments.cut_segments));
-                        }
+                        Ok(mutated) => app.segments.set_raw(mutated),
                         Err(message) => app.toast(Toast::Error(message)),
                     }
                 }

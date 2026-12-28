@@ -44,11 +44,20 @@ pub struct Job<T> {
 
 impl<T: Send + 'static> Job<T> {
     /// Starts `run` on a thread. The job must check `cancel` and pass it to every ffmpeg process.
+    /// The closure's return value is delivered as the result. A closure may instead call
+    /// `sender.finish(..)` itself and return `()` — the generic `T` is then `()`.
     pub fn spawn(waker: Waker, run: impl FnOnce(Cancel, JobSender<T>) -> T + Send + 'static) -> Self {
         let (tx, rx) = channel();
         let cancel = Cancel::new();
         let job_cancel = cancel.clone();
-        std::thread::Builder::new().name("snip-job".into()).spawn(move || run(job_cancel, JobSender(tx, waker))).expect("spawn job");
+        std::thread::Builder::new()
+            .name("snip-job".into())
+            .spawn(move || {
+                let sender = JobSender(tx, waker);
+                let result = run(job_cancel, sender.clone());
+                sender.finish(result);
+            })
+            .expect("spawn job");
         Self { cancel, rx }
     }
 
