@@ -1,0 +1,903 @@
+{
+ "cases": [
+  {
+   "kind": "select",
+   "expr": "segment.duration < 5",
+   "expected": {
+    "error": "All segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.duration < 5",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.start > 60",
+   "expected": {
+    "selected": [
+     {
+      "start": 60.5,
+      "end": 65,
+      "name": "other",
+      "tags": {},
+      "selected": false
+     },
+     {
+      "start": 70,
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.start > 60",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.label === 'My label'",
+   "expected": {
+    "selected": [
+     {
+      "start": 0,
+      "end": 3,
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.label === 'My label'",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.label.startsWith('My lab')",
+   "expected": {
+    "selected": [
+     {
+      "start": 0,
+      "end": 3,
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.label.startsWith('My lab')",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "/^My label/.test(segment.label)",
+   "expected": {
+    "selected": [
+     {
+      "start": 0,
+      "end": 3,
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "/^My label/.test(segment.label)",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.tags.myTag === 'tag value'",
+   "expected": {
+    "selected": [
+     {
+      "start": 0,
+      "end": 3,
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.tags.myTag === 'tag value'",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.end == null",
+   "expected": {
+    "selected": [
+     {
+      "start": 70,
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.end == null",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "true",
+   "expected": {
+    "error": "All segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "true",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "false",
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "false",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "truthy",
+   "expected": {
+    "error": "Expression failed: ReferenceError: truthy is not defined"
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "truthy",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "1",
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "1",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment",
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "new Error(\"x\")",
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "new Error(\"x\")",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "nope",
+   "expected": {
+    "error": "Expression failed: ReferenceError: nope is not defined"
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "nope",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "",
+   "expected": {
+    "error": "Please enter a JavaScript expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "",
+   "segments": [],
+   "expected": {
+    "error": "Please enter a JavaScript expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "   ",
+   "expected": {
+    "error": "Please enter a JavaScript expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "   ",
+   "segments": [],
+   "expected": {
+    "error": "Please enter a JavaScript expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.tags.even",
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "segment.tags.even",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "Boolean(segment.end)",
+   "expected": {
+    "selected": [
+     {
+      "start": 0,
+      "end": 3,
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true
+     },
+     {
+      "start": 60.5,
+      "end": 65,
+      "name": "other",
+      "tags": {},
+      "selected": false
+     }
+    ]
+   }
+  },
+  {
+   "kind": "select",
+   "expr": "Boolean(segment.end)",
+   "segments": [],
+   "expected": {
+    "error": "No segments match this expression."
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ start: segment.start - 5, end: segment.end + 5 }",
+   "fileDuration": 100,
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 8
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 65
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ start: segment.start - 5, end: segment.end + 5 }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 8
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 65
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ start: segment.start + 5, end: segment.end - 5 }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 5
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 75
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ start: segment.start - 5, end: segment.start + 5 }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 5
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 65,
+      "end": 75
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ label: `${segment.label} ${segment.index + 1}` }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label 1",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 3
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": " 3",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 70
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ tags: (segment.index + 1) % 2 === 0 ? { ...segment.tags, even: 'true' } : segment.tags }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 3
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 70
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ end: undefined }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 70
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ ...(segment.end == null && { end: segment.start + 5 }) }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 3
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 70,
+      "end": 75
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ start: NaN, foo: 1 }",
+   "fileDuration": 10,
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 3
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 10
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 0
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ start: \"a\" }",
+   "expected": {
+    "error": "Expression failed: Error: \"start\" must be a number"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ label: 1 }",
+   "expected": {
+    "error": "Expression failed: Error: \"label\" must be a string"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ end: \"x\" }",
+   "expected": {
+    "error": "Expression failed: Error: \"end\" must be a number"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ tags: { a: 1 } }",
+   "expected": {
+    "error": "Expression failed: Error: \"tags\" must be an object of strings"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ tags: null }",
+   "expected": {
+    "error": "Expression failed: Error: \"tags\" must be an object of strings"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ tags: [1] }",
+   "expected": {
+    "error": "Expression failed: Error: \"tags\" must be an object of strings"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ tags: \"x\" }",
+   "expected": {
+    "error": "Expression failed: Error: \"tags\" must be an object of strings"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{}",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 3
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 70
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "1",
+   "expected": {
+    "error": "Expression failed: Error: Invariant failed: The expression must return an object"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "null",
+   "expected": {
+    "error": "Expression failed: Error: Invariant failed: The expression must return an object"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "\"x\"",
+   "expected": {
+    "error": "Expression failed: Error: Invariant failed: The expression must return an object"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "nope",
+   "expected": {
+    "error": "Expression failed: ReferenceError: nope is not defined"
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "",
+   "expected": {
+    "error": "Please enter a JavaScript expression."
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": " ",
+   "expected": {
+    "error": "Please enter a JavaScript expression."
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ end: segment.start }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 70
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ start: -10 }",
+   "fileDuration": 5,
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 3
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 5
+     },
+     {
+      "name": "",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true,
+      "start": 0
+     }
+    ]
+   }
+  },
+  {
+   "kind": "mutate",
+   "expr": "{ tags: Object.fromEntries([[segment.label, \"v\"]]) }",
+   "expected": {
+    "segments": [
+     {
+      "name": "My label",
+      "tags": {
+       "My label": "v"
+      },
+      "selected": true,
+      "start": 0,
+      "end": 3
+     },
+     {
+      "name": "other",
+      "tags": {},
+      "selected": false,
+      "start": 60.5,
+      "end": 65
+     },
+     {
+      "name": "",
+      "tags": {
+       "": "v"
+      },
+      "selected": true,
+      "start": 70
+     }
+    ]
+   }
+  },
+  {
+   "kind": "label",
+   "value": "New name",
+   "expected": {
+    "segments": [
+     {
+      "start": 0,
+      "end": 3,
+      "name": "New name",
+      "tags": {
+       "myTag": "tag value"
+      },
+      "selected": true
+     },
+     {
+      "start": 60.5,
+      "end": 65,
+      "name": "other",
+      "tags": {},
+      "selected": false
+     },
+     {
+      "start": 70,
+      "name": "New name",
+      "tags": {
+       "even": "x"
+      },
+      "selected": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "label",
+   "value": "",
+   "segments": [],
+   "expected": {
+    "segments": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/snip-core", "crates/snip-media", "crates/snip"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"
+cpal = "0.18"
+cpui = "0.4.3"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true

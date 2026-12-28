@@ -1,0 +1,7484 @@
+{
+ "cases": [
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "mac",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"\\\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"\\\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"\\\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"\\\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \":\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"<\", \">\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0009\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"U+0001\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "win",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"?\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": false,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "error": "At least one resulting file name contains invalid character(s): \"/\"",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": true,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a:b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a:b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a<b>.mp4",
+    "fine"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a<b>.mp4",
+     "fine"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "tab\t.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "tab\t.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "sub/ok.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "sub/ok.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\\b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\\b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a ",
+    "b."
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "a ",
+     "b."
+    ],
+    "problems": {
+     "error": "At least one resulting file name ends with a whitespace character or a dot, which is not allowed.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "My Video.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": true
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    ""
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000.mp4"
+    ],
+    "originalFileNames": [
+     ""
+    ],
+    "problems": {
+     "error": "At least one resulting file name has no length",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "dup.mp4",
+    "other.mp4",
+    "dup.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "My Video-00.00.00.000-00.00.01.000-seg1.mp4",
+     "My Video-00.00.01.000-00.00.02.000-seg2.mp4",
+     "My Video-00.00.02.000-00.00.03.000-seg3.mp4"
+    ],
+    "originalFileNames": [
+     "dup.mp4",
+     "other.mp4",
+     "dup.mp4"
+    ],
+    "problems": {
+     "error": "Output file name template results in duplicate file names (you are trying to export multiple files with the same name). You can fix this for example by adding the \"SEG_NUM\" variable.",
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "é.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "é.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "a\u0001b.mp4"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "a\u0001b.mp4"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": "/out",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  },
+  {
+   "os": "linux",
+   "isDev": true,
+   "safe": false,
+   "fileNames": [
+    "q?r",
+    "a|b"
+   ],
+   "outputDir": ".",
+   "filePath": "/media/My Video.mp4",
+   "expected": {
+    "fileNames": [
+     "q?r",
+     "a|b"
+    ],
+    "problems": {
+     "sameAsInputFileNameWarning": false
+    }
+   }
+  }
+ ]
+}

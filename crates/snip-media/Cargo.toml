@@ -1,0 +1,16 @@
+[package]
+name = "snip-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Runs ffmpeg/ffprobe for snip: probing, frames, waveforms, playback and audio"
+
+[dependencies]
+snip-core = { path = "../snip-core" }
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+cpal.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

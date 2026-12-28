@@ -1,0 +1,9403 @@
+{
+ "nonNative": [
+  {
+   "metadata": [],
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "isStream": false,
+   "expected": [
+    "language",
+    "handler_name",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  },
+  {
+   "metadata": [],
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "isStream": true,
+   "expected": [
+    "title",
+    "encoder",
+    "artist",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  },
+  {
+   "metadata": [],
+   "outFormat": "mov",
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "outFormat": "mov",
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "outFormat": "mov",
+   "isStream": false,
+   "expected": [
+    "language",
+    "handler_name",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  },
+  {
+   "metadata": [],
+   "outFormat": "mov",
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "outFormat": "mov",
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "outFormat": "mov",
+   "isStream": true,
+   "expected": [
+    "encoder",
+    "artist",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  },
+  {
+   "metadata": [],
+   "outFormat": "mp4",
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "outFormat": "mp4",
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "outFormat": "mp4",
+   "isStream": false,
+   "expected": [
+    "language",
+    "handler_name",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  },
+  {
+   "metadata": [],
+   "outFormat": "mp4",
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "outFormat": "mp4",
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "outFormat": "mp4",
+   "isStream": true,
+   "expected": [
+    "title",
+    "encoder",
+    "artist",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  },
+  {
+   "metadata": [],
+   "outFormat": "mkv",
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "outFormat": "mkv",
+   "isStream": false,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "outFormat": "mkv",
+   "isStream": false,
+   "expected": [
+    "language",
+    "handler_name",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  },
+  {
+   "metadata": [],
+   "outFormat": "mkv",
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [],
+   "outFormat": "mkv",
+   "isStream": true,
+   "expected": []
+  },
+  {
+   "metadata": [
+    [
+     "title",
+     "x"
+    ],
+    [
+     "language",
+     "eng"
+    ],
+    [
+     "handler_name",
+     "VideoHandler"
+    ],
+    [
+     "creation_time",
+     "now"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "a"
+    ],
+    [
+     "comment",
+     ""
+    ],
+    [
+     "com_apple_quicktime_location_iso6709",
+     "+37.1234-122.5678/"
+    ],
+    [
+     "rotate",
+     "90"
+    ],
+    [
+     "title_EN",
+     "y"
+    ]
+   ],
+   "outFormat": "mkv",
+   "isStream": true,
+   "expected": [
+    "title",
+    "encoder",
+    "artist",
+    "com_apple_quicktime_location_iso6709",
+    "rotate",
+    "title_EN"
+   ]
+  }
+ ],
+ "effective": [
+  {
+   "existing": [],
+   "custom": [],
+   "expected": []
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "custom": [],
+   "expected": [
+    [
+     "a",
+     "1"
+    ]
+   ]
+  },
+  {
+   "existing": [],
+   "custom": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "expected": [
+    [
+     "a",
+     "1"
+    ]
+   ]
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ]
+   ],
+   "custom": [
+    [
+     "b",
+     ""
+    ],
+    [
+     "c",
+     "3"
+    ]
+   ],
+   "expected": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "c",
+     "3"
+    ]
+   ]
+  },
+  {
+   "existing": [
+    [
+     "b",
+     "2"
+    ],
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "custom": [
+    [
+     "a",
+     ""
+    ],
+    [
+     "b",
+     "9"
+    ]
+   ],
+   "expected": [
+    [
+     "b",
+     "9"
+    ]
+   ]
+  },
+  {
+   "existing": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "custom": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "expected": []
+  },
+  {
+   "existing": [],
+   "custom": [],
+   "expected": []
+  },
+  {
+   "existing": [],
+   "custom": [
+    [
+     "1",
+     "x"
+    ],
+    [
+     "02",
+     "y"
+    ],
+    [
+     "b",
+     "z"
+    ]
+   ],
+   "expected": [
+    [
+     "1",
+     "x"
+    ],
+    [
+     "02",
+     "y"
+    ],
+    [
+     "b",
+     "z"
+    ]
+   ]
+  }
+ ],
+ "copyable": {
+  "metadata": [
+   [
+    "title",
+    "x"
+   ],
+   [
+    "handler_name",
+    "SoundHandler"
+   ],
+   [
+    "Handler_Name",
+    "Core Media Video"
+   ],
+   [
+    "HANDLER_NAME",
+    "ISO Media"
+   ],
+   [
+    "handler_name2",
+    "handler"
+   ],
+   [
+    "other",
+    "DJI.Subtitle"
+   ],
+   [
+    "my_handler",
+    "x"
+   ],
+   [
+    "comment",
+    "x"
+   ],
+   [
+    "comment-iTunSMPB-eng",
+    "x"
+   ],
+   [
+    "COMMENT-XXX-eng",
+    "x"
+   ],
+   [
+    "comment-eng",
+    "x"
+   ],
+   [
+    "comment-iTunSMPB",
+    "x"
+   ],
+   [
+    "comment-",
+    "x"
+   ],
+   [
+    "COMMENT",
+    ""
+   ],
+   [
+    "iTunSMPB",
+    "x"
+   ],
+   [
+    "creation_time",
+    "x"
+   ],
+   [
+    "CREATION_TIME",
+    "x"
+   ],
+   [
+    "filename",
+    "x"
+   ],
+   [
+    "mimetype",
+    "x"
+   ],
+   [
+    "DURATION",
+    "x"
+   ],
+   [
+    "NUMBER_OF_FRAMES",
+    "x"
+   ],
+   [
+    "NUMBER_OF_BYTES",
+    "x"
+   ],
+   [
+    "BPS",
+    "x"
+   ],
+   [
+    "ENCODER",
+    "x"
+   ],
+   [
+    "ENCODER_SETTINGS",
+    "x"
+   ],
+   [
+    "BPS-eng",
+    "x"
+   ],
+   [
+    "_STATISTICS_ENG-foo",
+    "x"
+   ],
+   [
+    "_statistics_",
+    "x"
+   ],
+   [
+    "encoder_settings",
+    "x"
+   ],
+   [
+    "major_brand",
+    "x"
+   ],
+   [
+    "vendor_id",
+    "x"
+   ],
+   [
+    "timecode",
+    "x"
+   ],
+   [
+    "encoder",
+    "Lavf"
+   ],
+   [
+    "",
+    "x"
+   ],
+   [
+    "-",
+    "x"
+   ],
+   [
+    "--",
+    "x"
+   ],
+   [
+    "a_b",
+    "x"
+   ],
+   [
+    "handler_name_2",
+    "DJI.Subtitle"
+   ]
+  ],
+  "expected": [
+   [
+    "title",
+    "x"
+   ],
+   [
+    "handler_name2",
+    "handler"
+   ],
+   [
+    "other",
+    "DJI.Subtitle"
+   ],
+   [
+    "my_handler",
+    "x"
+   ],
+   [
+    "comment",
+    "x"
+   ],
+   [
+    "COMMENT-XXX-eng",
+    "x"
+   ],
+   [
+    "comment-eng",
+    "x"
+   ],
+   [
+    "comment-",
+    "x"
+   ],
+   [
+    "COMMENT",
+    ""
+   ],
+   [
+    "",
+    "x"
+   ],
+   [
+    "-",
+    "x"
+   ],
+   [
+    "--",
+    "x"
+   ],
+   [
+    "a_b",
+    "x"
+   ],
+   [
+    "handler_name_2",
+    "DJI.Subtitle"
+   ]
+  ]
+ },
+ "codecTags": [
+  {
+   "codecName": null,
+   "expected": []
+  },
+  {
+   "codecName": "hevc",
+   "expected": [
+    "hvc1",
+    "hev1"
+   ]
+  },
+  {
+   "codecName": "h264",
+   "expected": [
+    "avc1",
+    "avc3"
+   ]
+  },
+  {
+   "codecName": "av1",
+   "expected": [
+    "av01"
+   ]
+  },
+  {
+   "codecName": "vp9",
+   "expected": [
+    "vp09"
+   ]
+  },
+  {
+   "codecName": "mpeg4",
+   "expected": [
+    "mp4v"
+   ]
+  },
+  {
+   "codecName": "aac",
+   "expected": [
+    "mp4a"
+   ]
+  },
+  {
+   "codecName": "ac3",
+   "expected": [
+    "ac-3"
+   ]
+  },
+  {
+   "codecName": "eac3",
+   "expected": [
+    "ec-3"
+   ]
+  },
+  {
+   "codecName": "opus",
+   "expected": [
+    "Opus"
+   ]
+  },
+  {
+   "codecName": "flac",
+   "expected": [
+    "fLaC"
+   ]
+  },
+  {
+   "codecName": "mp3",
+   "expected": []
+  },
+  {
+   "codecName": "HEVC",
+   "expected": []
+  },
+  {
+   "codecName": "",
+   "expected": []
+  }
+ ],
+ "codecTagValidity": [
+  {
+   "tag": "avc1",
+   "expected": true
+  },
+  {
+   "tag": "hvc1",
+   "expected": true
+  },
+  {
+   "tag": "av01",
+   "expected": true
+  },
+  {
+   "tag": "0x31637668",
+   "expected": true
+  },
+  {
+   "tag": "0X1F",
+   "expected": true
+  },
+  {
+   "tag": "0x",
+   "expected": false
+  },
+  {
+   "tag": "0xzz",
+   "expected": true
+  },
+  {
+   "tag": "0x1",
+   "expected": true
+  },
+  {
+   "tag": "abc",
+   "expected": false
+  },
+  {
+   "tag": "abcde",
+   "expected": false
+  },
+  {
+   "tag": "",
+   "expected": false
+  },
+  {
+   "tag": "héé",
+   "expected": false
+  },
+  {
+   "tag": "😀",
+   "expected": false
+  },
+  {
+   "tag": "😀😀",
+   "expected": true
+  },
+  {
+   "tag": "😀a",
+   "expected": false
+  },
+  {
+   "tag": "a b",
+   "expected": false
+  },
+  {
+   "tag": "avc1 ",
+   "expected": false
+  },
+  {
+   "tag": "hev1\n",
+   "expected": false
+  },
+  {
+   "tag": "12",
+   "expected": false
+  },
+  {
+   "tag": "0xABCD",
+   "expected": true
+  },
+  {
+   "tag": "0xabcg",
+   "expected": false
+  }
+ ],
+ "hvc1": [
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": true
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": true
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": true
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": true
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": null
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": true
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": true
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "hevc",
+    "codec_tag_string": ""
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hvc1"
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": "hev1"
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": null
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": null,
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": null,
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": null,
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mp4",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mp4",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mp4",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mov",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mov",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mov",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mkv",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mkv",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "mkv",
+   "customTag": "hev1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "webm",
+   "customTag": null,
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "webm",
+   "customTag": "hvc1",
+   "expected": false
+  },
+  {
+   "stream": {
+    "codec_name": "h264",
+    "codec_tag_string": ""
+   },
+   "outFormat": "webm",
+   "customTag": "hev1",
+   "expected": false
+  }
+ ],
+ "creationTime": [
+  {
+   "value": "now",
+   "expected": true
+  },
+  {
+   "value": "now ",
+   "expected": false
+  },
+  {
+   "value": "NOW",
+   "expected": false
+  },
+  {
+   "value": "",
+   "expected": false
+  },
+  {
+   "value": "2024-12-31T23:59:59Z",
+   "expected": true
+  },
+  {
+   "value": "2024-12-31 23:59:59",
+   "expected": true
+  },
+  {
+   "value": "20241231235959",
+   "expected": false
+  },
+  {
+   "value": "20241231 235959",
+   "expected": true
+  },
+  {
+   "value": "23:59:59",
+   "expected": true
+  },
+  {
+   "value": "235959",
+   "expected": true
+  },
+  {
+   "value": "2024-12-31T23:59:59.123",
+   "expected": true
+  },
+  {
+   "value": "2024-12-31T23:59:59.123z",
+   "expected": true
+  },
+  {
+   "value": "2024-12-31T23:59:59.",
+   "expected": false
+  },
+  {
+   "value": "2024-13-01T00:00:00",
+   "expected": true
+  },
+  {
+   "value": "2024-12-31",
+   "expected": false
+  },
+  {
+   "value": "24:00:00",
+   "expected": true
+  },
+  {
+   "value": "2024-12-31T23:59",
+   "expected": false
+  },
+  {
+   "value": "2024-12-31t23:59:59",
+   "expected": true
+  },
+  {
+   "value": "2024/12/31 23:59:59",
+   "expected": false
+  },
+  {
+   "value": "2024-12-31T23:59:59+01:00",
+   "expected": false
+  },
+  {
+   "value": "2024-12-31T23:59:59zZ",
+   "expected": false
+  },
+  {
+   "value": "120241231235959",
+   "expected": false
+  },
+  {
+   "value": "2024-1-31T23:59:59",
+   "expected": false
+  },
+  {
+   "value": "23595",
+   "expected": false
+  },
+  {
+   "value": "2024123123595",
+   "expected": false
+  },
+  {
+   "value": " 2024-12-31T23:59:59",
+   "expected": false
+  },
+  {
+   "value": "2024-12-31T23:59:59.999999999",
+   "expected": true
+  },
+  {
+   "value": "20241231T235959Z",
+   "expected": true
+  },
+  {
+   "value": "2 0241231 235959",
+   "expected": false
+  }
+ ],
+ "languageCode": [
+  {
+   "value": "eng",
+   "expected": true,
+   "lower": true
+  },
+  {
+   "value": "ENG",
+   "expected": false,
+   "lower": true
+  },
+  {
+   "value": "en",
+   "expected": false,
+   "lower": false
+  },
+  {
+   "value": "engl",
+   "expected": false,
+   "lower": false
+  },
+  {
+   "value": "und",
+   "expected": true,
+   "lower": true
+  },
+  {
+   "value": "",
+   "expected": false,
+   "lower": false
+  },
+  {
+   "value": "fil",
+   "expected": true,
+   "lower": true
+  },
+  {
+   "value": "abc ",
+   "expected": false,
+   "lower": false
+  },
+  {
+   "value": "ünï",
+   "expected": false,
+   "lower": false
+  },
+  {
+   "value": "a-b",
+   "expected": false,
+   "lower": false
+  },
+  {
+   "value": "123",
+   "expected": false,
+   "lower": false
+  }
+ ],
+ "languageSuggestions": {
+  "en": [
+   {
+    "value": "ara",
+    "label": "Arabic (ara)"
+   },
+   {
+    "value": "ben",
+    "label": "Bangla (ben)"
+   },
+   {
+    "value": "bul",
+    "label": "Bulgarian (bul)"
+   },
+   {
+    "value": "chi",
+    "label": "Chinese (chi)"
+   },
+   {
+    "value": "hrv",
+    "label": "Croatian (hrv)"
+   },
+   {
+    "value": "cze",
+    "label": "Czech (cze)"
+   },
+   {
+    "value": "dan",
+    "label": "Danish (dan)"
+   },
+   {
+    "value": "dut",
+    "label": "Dutch (dut)"
+   },
+   {
+    "value": "eng",
+    "label": "English (eng)"
+   },
+   {
+    "value": "fil",
+    "label": "Filipino (fil)"
+   },
+   {
+    "value": "fin",
+    "label": "Finnish (fin)"
+   },
+   {
+    "value": "fre",
+    "label": "French (fre)"
+   },
+   {
+    "value": "ger",
+    "label": "German (ger)"
+   },
+   {
+    "value": "gre",
+    "label": "Greek (gre)"
+   },
+   {
+    "value": "heb",
+    "label": "Hebrew (heb)"
+   },
+   {
+    "value": "hin",
+    "label": "Hindi (hin)"
+   },
+   {
+    "value": "hun",
+    "label": "Hungarian (hun)"
+   },
+   {
+    "value": "ice",
+    "label": "Icelandic (ice)"
+   },
+   {
+    "value": "ind",
+    "label": "Indonesian (ind)"
+   },
+   {
+    "value": "ita",
+    "label": "Italian (ita)"
+   },
+   {
+    "value": "jpn",
+    "label": "Japanese (jpn)"
+   },
+   {
+    "value": "kor",
+    "label": "Korean (kor)"
+   },
+   {
+    "value": "may",
+    "label": "Malay (may)"
+   },
+   {
+    "value": "nor",
+    "label": "Norwegian (nor)"
+   },
+   {
+    "value": "per",
+    "label": "Persian (per)"
+   },
+   {
+    "value": "pol",
+    "label": "Polish (pol)"
+   },
+   {
+    "value": "por",
+    "label": "Portuguese (por)"
+   },
+   {
+    "value": "rum",
+    "label": "Romanian (rum)"
+   },
+   {
+    "value": "und",
+    "label": "root (und)"
+   },
+   {
+    "value": "rus",
+    "label": "Russian (rus)"
+   },
+   {
+    "value": "srp",
+    "label": "Serbian (srp)"
+   },
+   {
+    "value": "slo",
+    "label": "Slovak (slo)"
+   },
+   {
+    "value": "slv",
+    "label": "Slovenian (slv)"
+   },
+   {
+    "value": "spa",
+    "label": "Spanish (spa)"
+   },
+   {
+    "value": "swe",
+    "label": "Swedish (swe)"
+   },
+   {
+    "value": "tam",
+    "label": "Tamil (tam)"
+   },
+   {
+    "value": "tel",
+    "label": "Telugu (tel)"
+   },
+   {
+    "value": "tha",
+    "label": "Thai (tha)"
+   },
+   {
+    "value": "tur",
+    "label": "Turkish (tur)"
+   },
+   {
+    "value": "ukr",
+    "label": "Ukrainian (ukr)"
+   },
+   {
+    "value": "urd",
+    "label": "Urdu (urd)"
+   },
+   {
+    "value": "vie",
+    "label": "Vietnamese (vie)"
+   }
+  ],
+  "nb": [
+   "ara",
+   "ben",
+   "bul",
+   "dan",
+   "eng",
+   "fil",
+   "fin",
+   "fre",
+   "gre",
+   "heb",
+   "hin",
+   "ind",
+   "ice",
+   "ita",
+   "jpn",
+   "chi",
+   "kor",
+   "hrv",
+   "may",
+   "dut",
+   "nor",
+   "per",
+   "pol",
+   "por",
+   "und",
+   "rum",
+   "rus",
+   "srp",
+   "slo",
+   "slv",
+   "spa",
+   "swe",
+   "tam",
+   "tel",
+   "tha",
+   "cze",
+   "tur",
+   "ger",
+   "ukr",
+   "hun",
+   "urd",
+   "vie"
+  ],
+  "pt_BR": [
+   "ger",
+   "ara",
+   "ben",
+   "bul",
+   "chi",
+   "kor",
+   "hrv",
+   "dan",
+   "slo",
+   "slv",
+   "spa",
+   "fil",
+   "fin",
+   "fre",
+   "gre",
+   "heb",
+   "hin",
+   "dut",
+   "hun",
+   "ind",
+   "eng",
+   "ice",
+   "ita",
+   "jpn",
+   "may",
+   "nor",
+   "per",
+   "pol",
+   "por",
+   "rum",
+   "und",
+   "rus",
+   "srp",
+   "swe",
+   "tha",
+   "tam",
+   "cze",
+   "tel",
+   "tur",
+   "ukr",
+   "urd",
+   "vie"
+  ],
+  "bogus": [
+   "ara",
+   "ben",
+   "bul",
+   "chi",
+   "hrv",
+   "cze",
+   "dan",
+   "dut",
+   "eng",
+   "fil",
+   "fin",
+   "fre",
+   "ger",
+   "gre",
+   "heb",
+   "hin",
+   "hun",
+   "ice",
+   "ind",
+   "ita",
+   "jpn",
+   "kor",
+   "may",
+   "nor",
+   "per",
+   "pol",
+   "por",
+   "rum",
+   "und",
+   "rus",
+   "srp",
+   "slo",
+   "slv",
+   "spa",
+   "swe",
+   "tam",
+   "tel",
+   "tha",
+   "tur",
+   "ukr",
+   "urd",
+   "vie"
+  ]
+ },
+ "tagEditor": [
+  {
+   "existing": [],
+   "custom": [],
+   "newTagKey": null,
+   "effective": [],
+   "available": [
+    "title",
+    "artist",
+    "album_artist",
+    "album",
+    "composer",
+    "genre",
+    "date",
+    "track",
+    "comment",
+    "description",
+    "copyright",
+    "creation_time"
+   ]
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ]
+   ],
+   "custom": [
+    [
+     "b",
+     "9"
+    ],
+    [
+     "c",
+     ""
+    ]
+   ],
+   "newTagKey": "d",
+   "effective": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "9"
+    ],
+    [
+     "c",
+     ""
+    ],
+    [
+     "d",
+     ""
+    ]
+   ],
+   "available": [
+    "title",
+    "artist",
+    "album_artist",
+    "album",
+    "composer",
+    "genre",
+    "date",
+    "track",
+    "comment",
+    "description",
+    "copyright",
+    "creation_time"
+   ]
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "custom": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "newTagKey": "",
+   "effective": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "available": [
+    "title",
+    "artist",
+    "album_artist",
+    "album",
+    "composer",
+    "genre",
+    "date",
+    "track",
+    "comment",
+    "description",
+    "copyright",
+    "creation_time"
+   ]
+  },
+  {
+   "existing": [],
+   "custom": [
+    [
+     "x",
+     "y"
+    ]
+   ],
+   "newTagKey": "x",
+   "effective": [
+    [
+     "x",
+     ""
+    ]
+   ],
+   "available": [
+    "title",
+    "artist",
+    "album_artist",
+    "album",
+    "composer",
+    "genre",
+    "date",
+    "track",
+    "comment",
+    "description",
+    "copyright",
+    "creation_time"
+   ]
+  }
+ ],
+ "newKeys": [
+  {
+   "key": "",
+   "valid": true
+  },
+  {
+   "key": "a=b",
+   "valid": false
+  },
+  {
+   "key": "=",
+   "valid": false
+  },
+  {
+   "key": "ab",
+   "valid": true
+  },
+  {
+   "key": "a=b=c",
+   "valid": false
+  },
+  {
+   "key": " 👍",
+   "valid": true
+  }
+ ],
+ "validate": [
+  {
+   "tag": "creation_time",
+   "value": "now",
+   "expected": null
+  },
+  {
+   "tag": "creation_time",
+   "value": "2024-13-01",
+   "expected": "Invalid date, use e.g. 2024-12-31T23:59:59Z or now"
+  },
+  {
+   "tag": "creation_time",
+   "value": "",
+   "expected": null
+  },
+  {
+   "tag": "creation_time",
+   "value": "x",
+   "expected": "Invalid date, use e.g. 2024-12-31T23:59:59Z or now"
+  },
+  {
+   "tag": "comment",
+   "value": "anything",
+   "expected": null
+  },
+  {
+   "tag": "language",
+   "value": "eng",
+   "expected": null
+  },
+  {
+   "tag": "language",
+   "value": "ENG",
+   "expected": null
+  },
+  {
+   "tag": "language",
+   "value": "EN",
+   "expected": "Language should be a 3-letter ISO 639-2 code"
+  },
+  {
+   "tag": "language",
+   "value": "en",
+   "expected": "Language should be a 3-letter ISO 639-2 code"
+  },
+  {
+   "tag": "language",
+   "value": "",
+   "expected": null
+  },
+  {
+   "tag": "unknown",
+   "value": "zzz",
+   "expected": null
+  },
+  {
+   "tag": "language",
+   "value": "Deutsch",
+   "expected": "Language should be a 3-letter ISO 639-2 code"
+  },
+  {
+   "tag": "creation_time",
+   "value": "2024-12-31T23:59:59Z",
+   "expected": null
+  }
+ ],
+ "copyFromPlans": [
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ]
+   ],
+   "custom": [
+    [
+     "b",
+     "9"
+    ]
+   ],
+   "source": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ],
+    [
+     "c",
+     "3"
+    ],
+    [
+     "d",
+     ""
+    ]
+   ],
+   "effective": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "9"
+    ]
+   ],
+   "expected": {
+    "resets": [
+     "b"
+    ],
+    "changes": [
+     [
+      [
+       "c",
+       "3"
+      ],
+      [
+       "d",
+       ""
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "custom": [
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "source": [
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "effective": [
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "expected": {
+    "resets": [],
+    "changes": [
+     []
+    ]
+   }
+  },
+  {
+   "existing": [],
+   "custom": [
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "source": [
+    [
+     "a",
+     "2"
+    ],
+    [
+     "b",
+     "3"
+    ]
+   ],
+   "effective": [
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "expected": {
+    "resets": [],
+    "changes": [
+     [
+      [
+       "b",
+       "3"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ]
+   ],
+   "custom": [],
+   "source": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ]
+   ],
+   "effective": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ]
+   ],
+   "expected": {
+    "resets": [],
+    "changes": [
+     [
+      [
+       "b",
+       "2"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "custom": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "source": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "effective": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "expected": {
+    "resets": [
+     "a"
+    ],
+    "changes": [
+     []
+    ]
+   }
+  },
+  {
+   "existing": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "custom": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "source": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "effective": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "expected": {
+    "resets": [],
+    "changes": [
+     []
+    ]
+   }
+  }
+ ],
+ "resetDraft": [
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": null,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 0,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "metadata": [],
+         "disposition": "default"
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 2,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 7,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/e/a.mp4",
+   "streamId": null,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/e/a.mp4",
+   "streamId": 1,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": []
+     }
+    ]
+   ]
+  },
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/other",
+   "streamId": null,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "resetAll": [
+  {
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "offset": 1.5,
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default",
+         "metadata": [
+          [
+           "language",
+           "ENG"
+          ]
+         ]
+        }
+       ],
+       [
+        2,
+        {
+         "tag": "hvc1",
+         "metadata": [
+          [
+           "title",
+           "x"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "bsfHevcAudInsert": true,
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "metadata": [],
+         "disposition": "default"
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": []
+     }
+    ],
+    [
+     "/third",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        6,
+        {
+         "metadata": [],
+         "disposition": "llc_disposition_remove"
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "haveEdits": false
+  }
+ ],
+ "haveEdits": [
+  {
+   "params": [],
+   "expected": false
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": []
+     }
+    ]
+   ],
+   "expected": false
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "offset": 0
+     }
+    ]
+   ],
+   "expected": false
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "offset": 0.001
+     }
+    ]
+   ],
+   "expected": true
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "a",
+        ""
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": true
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "default"
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": false
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "tag": "x"
+        }
+       ],
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "a",
+           "b"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": true
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "crop": {
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "bottom": 0
+         },
+         "aspectRatio": {
+          "num": 0,
+          "den": 1
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": false
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "bsfH264Mp4toannexb": false,
+         "aspectRatio": {
+          "num": 1,
+          "den": 1
+         },
+         "crop": {
+          "left": 0,
+          "right": 1,
+          "top": 0,
+          "bottom": 0
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": true
+  }
+ ],
+ "allFiles": {
+  "/m/main.mp4": {
+   "streams": [
+    {
+     "index": 0,
+     "codec_name": "h264",
+     "codec_type": "video",
+     "codec_tag_string": "avc1",
+     "codec_tag": "0x31637661",
+     "width": 1920,
+     "height": 1080,
+     "avg_frame_rate": "30000/1001",
+     "duration": "10.4",
+     "bit_rate": "2500000",
+     "disposition": {
+      "default": 1
+     },
+     "tagsPairs": [
+      [
+       "title",
+       "Main"
+      ],
+      [
+       "encoder",
+       "Lavf"
+      ],
+      [
+       "handler_name",
+       "VideoHandler"
+      ]
+     ]
+    },
+    {
+     "index": 1,
+     "codec_name": "aac",
+     "codec_type": "audio",
+     "codec_tag_string": "mp4a",
+     "codec_tag": "0x6134706d",
+     "channels": 2,
+     "channel_layout": "stereo",
+     "sample_rate": "48000",
+     "duration": "10.9",
+     "bit_rate": "128000",
+     "disposition": {
+      "default": 1
+     },
+     "tagsPairs": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "codec_name": "png",
+     "codec_type": "video",
+     "codec_tag_string": "png",
+     "codec_tag": "0x676e7020",
+     "width": 500,
+     "height": 500,
+     "disposition": {
+      "attached_pic": 1
+     },
+     "tagsPairs": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "codec_name": "ttf",
+     "codec_type": "attachment",
+     "codec_tag_string": "ttf",
+     "codec_tag": "0x0000",
+     "disposition": {},
+     "tagsPairs": [
+      [
+       "filename",
+       "a.ttf"
+      ],
+      [
+       "mimetype",
+       "font/sfnt"
+      ]
+     ]
+    },
+    {
+     "index": 4,
+     "codec_name": "subrip",
+     "codec_type": "subtitle",
+     "codec_tag_string": "subrip",
+     "codec_tag": "0x0000",
+     "disposition": {},
+     "tagsPairs": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    }
+   ],
+   "tags": [
+    [
+     "title",
+     "File"
+    ],
+    [
+     "encoder",
+     "Lavf60"
+    ],
+    [
+     "artist",
+     "A"
+    ]
+   ],
+   "duration": "10"
+  },
+  "/e/a.mp3": {
+   "streams": [
+    {
+     "index": 0,
+     "codec_name": "aac",
+     "codec_type": "audio",
+     "codec_tag_string": "mp4a",
+     "codec_tag": "0x6134706d",
+     "channels": 2,
+     "channel_layout": "stereo",
+     "sample_rate": "48000",
+     "duration": "10.9",
+     "bit_rate": "128000",
+     "disposition": {
+      "default": 1
+     },
+     "tagsPairs": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    }
+   ],
+   "tags": [
+    [
+     "album",
+     "X"
+    ]
+   ]
+  },
+  "/e/b.mp4": {
+   "streams": [
+    {
+     "index": 0,
+     "codec_name": "h264",
+     "codec_type": "video",
+     "codec_tag_string": "avc1",
+     "codec_tag": "0x31637661",
+     "width": 1920,
+     "height": 1080,
+     "avg_frame_rate": "30000/1001",
+     "duration": "10.4",
+     "bit_rate": "2500000",
+     "disposition": {
+      "default": 1
+     },
+     "tagsPairs": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    },
+    {
+     "index": 1,
+     "codec_name": "aac",
+     "codec_type": "audio",
+     "codec_tag_string": "mp4a",
+     "codec_tag": "0x6134706d",
+     "channels": 2,
+     "channel_layout": "stereo",
+     "sample_rate": "48000",
+     "duration": "10.9",
+     "bit_rate": "128000",
+     "disposition": {
+      "default": 1
+     },
+     "tagsPairs": []
+    }
+   ],
+   "tags": []
+  }
+ },
+ "dispositionParams": [
+  [
+   "/m/main.mp4",
+   {
+    "metadata": [],
+    "paramsByStream": [
+     [
+      1,
+      {
+       "disposition": "attached_pic",
+       "metadata": []
+      }
+     ],
+     [
+      2,
+      {
+       "disposition": "llc_disposition_remove",
+       "metadata": []
+      }
+     ],
+     [
+      3,
+      {
+       "disposition": "",
+       "metadata": []
+      }
+     ]
+    ]
+   }
+  ],
+  [
+   "/e/a.mp3",
+   {
+    "metadata": [],
+    "paramsByStream": [
+     [
+      0,
+      {
+       "disposition": "forced",
+       "metadata": []
+      }
+     ]
+    ]
+   }
+  ]
+ ],
+ "effectiveDispositions": [
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 0,
+    "codec_name": "h264",
+    "codec_type": "video",
+    "codec_tag_string": "avc1",
+    "codec_tag": "0x31637661",
+    "width": 1920,
+    "height": 1080,
+    "avg_frame_rate": "30000/1001",
+    "duration": "10.4",
+    "bit_rate": "2500000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "Main",
+     "encoder": "Lavf",
+     "handler_name": "VideoHandler"
+    }
+   },
+   "params": [],
+   "expected": "default"
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 0,
+    "codec_name": "h264",
+    "codec_type": "video",
+    "codec_tag_string": "avc1",
+    "codec_tag": "0x31637661",
+    "width": 1920,
+    "height": 1080,
+    "avg_frame_rate": "30000/1001",
+    "duration": "10.4",
+    "bit_rate": "2500000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "Main",
+     "encoder": "Lavf",
+     "handler_name": "VideoHandler"
+    }
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": "default"
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 1,
+    "codec_name": "aac",
+    "codec_type": "audio",
+    "codec_tag_string": "mp4a",
+    "codec_tag": "0x6134706d",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "sample_rate": "48000",
+    "duration": "10.9",
+    "bit_rate": "128000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "Commentary",
+     "language": "eng"
+    }
+   },
+   "params": [],
+   "expected": "default"
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 1,
+    "codec_name": "aac",
+    "codec_type": "audio",
+    "codec_tag_string": "mp4a",
+    "codec_tag": "0x6134706d",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "sample_rate": "48000",
+    "duration": "10.9",
+    "bit_rate": "128000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "Commentary",
+     "language": "eng"
+    }
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": "attached_pic"
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 2,
+    "codec_name": "png",
+    "codec_type": "video",
+    "codec_tag_string": "png",
+    "codec_tag": "0x676e7020",
+    "width": 500,
+    "height": 500,
+    "disposition": {
+     "attached_pic": 1
+    },
+    "tags": {
+     "title": "Cover"
+    }
+   },
+   "params": [],
+   "expected": "attached_pic"
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 2,
+    "codec_name": "png",
+    "codec_type": "video",
+    "codec_tag_string": "png",
+    "codec_tag": "0x676e7020",
+    "width": 500,
+    "height": 500,
+    "disposition": {
+     "attached_pic": 1
+    },
+    "tags": {
+     "title": "Cover"
+    }
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": "llc_disposition_remove"
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 3,
+    "codec_name": "ttf",
+    "codec_type": "attachment",
+    "codec_tag_string": "ttf",
+    "codec_tag": "0x0000",
+    "disposition": {},
+    "tags": {
+     "filename": "a.ttf",
+     "mimetype": "font/sfnt"
+    }
+   },
+   "params": [],
+   "expected": null
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 3,
+    "codec_name": "ttf",
+    "codec_type": "attachment",
+    "codec_tag_string": "ttf",
+    "codec_tag": "0x0000",
+    "disposition": {},
+    "tags": {
+     "filename": "a.ttf",
+     "mimetype": "font/sfnt"
+    }
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": null
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 4,
+    "codec_name": "subrip",
+    "codec_type": "subtitle",
+    "codec_tag_string": "subrip",
+    "codec_tag": "0x0000",
+    "disposition": {},
+    "tags": {
+     "language": "ger"
+    }
+   },
+   "params": [],
+   "expected": null
+  },
+  {
+   "paramsByFile": "/m/main.mp4",
+   "stream": {
+    "index": 4,
+    "codec_name": "subrip",
+    "codec_type": "subtitle",
+    "codec_tag_string": "subrip",
+    "codec_tag": "0x0000",
+    "disposition": {},
+    "tags": {
+     "language": "ger"
+    }
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": null
+  },
+  {
+   "paramsByFile": "/e/a.mp3",
+   "stream": {
+    "index": 0,
+    "codec_name": "aac",
+    "codec_type": "audio",
+    "codec_tag_string": "mp4a",
+    "codec_tag": "0x6134706d",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "sample_rate": "48000",
+    "duration": "10.9",
+    "bit_rate": "128000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "Song",
+     "language": "nor"
+    }
+   },
+   "params": [],
+   "expected": "default"
+  },
+  {
+   "paramsByFile": "/e/a.mp3",
+   "stream": {
+    "index": 0,
+    "codec_name": "aac",
+    "codec_type": "audio",
+    "codec_tag_string": "mp4a",
+    "codec_tag": "0x6134706d",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "sample_rate": "48000",
+    "duration": "10.9",
+    "bit_rate": "128000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "Song",
+     "language": "nor"
+    }
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": "forced"
+  },
+  {
+   "paramsByFile": "/e/b.mp4",
+   "stream": {
+    "index": 0,
+    "codec_name": "h264",
+    "codec_type": "video",
+    "codec_tag_string": "avc1",
+    "codec_tag": "0x31637661",
+    "width": 1920,
+    "height": 1080,
+    "avg_frame_rate": "30000/1001",
+    "duration": "10.4",
+    "bit_rate": "2500000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "B video"
+    }
+   },
+   "params": [],
+   "expected": "default"
+  },
+  {
+   "paramsByFile": "/e/b.mp4",
+   "stream": {
+    "index": 0,
+    "codec_name": "h264",
+    "codec_type": "video",
+    "codec_tag_string": "avc1",
+    "codec_tag": "0x31637661",
+    "width": 1920,
+    "height": 1080,
+    "avg_frame_rate": "30000/1001",
+    "duration": "10.4",
+    "bit_rate": "2500000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {
+     "title": "B video"
+    }
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": "default"
+  },
+  {
+   "paramsByFile": "/e/b.mp4",
+   "stream": {
+    "index": 1,
+    "codec_name": "aac",
+    "codec_type": "audio",
+    "codec_tag_string": "mp4a",
+    "codec_tag": "0x6134706d",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "sample_rate": "48000",
+    "duration": "10.9",
+    "bit_rate": "128000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {}
+   },
+   "params": [],
+   "expected": "default"
+  },
+  {
+   "paramsByFile": "/e/b.mp4",
+   "stream": {
+    "index": 1,
+    "codec_name": "aac",
+    "codec_type": "audio",
+    "codec_tag_string": "mp4a",
+    "codec_tag": "0x6134706d",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "sample_rate": "48000",
+    "duration": "10.9",
+    "bit_rate": "128000",
+    "disposition": {
+     "default": 1
+    },
+    "tags": {}
+   },
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": "default"
+  }
+ ],
+ "sameType": [
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 0,
+   "expected": []
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 1,
+   "expected": []
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 2,
+   "expected": []
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 3,
+   "expected": []
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 4,
+   "expected": []
+  },
+  {
+   "params": [],
+   "path": "/e/a.mp3",
+   "streamId": 0,
+   "expected": []
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 9,
+   "expected": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 0,
+   "expected": [
+    2
+   ]
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 1,
+   "expected": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 2,
+   "expected": [
+    0
+   ]
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 3,
+   "expected": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 4,
+   "expected": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/e/a.mp3",
+   "streamId": 0,
+   "expected": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 9,
+   "expected": []
+  }
+ ],
+ "applyAll": [
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 0,
+   "tag": "language+title",
+   "count": 0,
+   "after": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 0,
+   "tag": "language+title",
+   "count": 1,
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": [
+          [
+           "language",
+           "eng"
+          ],
+          [
+           "title",
+           "All"
+          ]
+         ]
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 1,
+   "tag": "language+title",
+   "count": 0,
+   "after": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 1,
+   "tag": "language+title",
+   "count": 0,
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 2,
+   "tag": "language+title",
+   "count": 0,
+   "after": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 2,
+   "tag": "language+title",
+   "count": 1,
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ],
+       [
+        0,
+        {
+         "metadata": [
+          [
+           "language",
+           "eng"
+          ],
+          [
+           "title",
+           "All"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "params": [],
+   "path": "/m/main.mp4",
+   "streamId": 4,
+   "tag": "language+title",
+   "count": 0,
+   "after": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/m/main.mp4",
+   "streamId": 4,
+   "tag": "language+title",
+   "count": 0,
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "params": [],
+   "path": "/e/a.mp3",
+   "streamId": 0,
+   "tag": "language+title",
+   "count": 0,
+   "after": []
+  },
+  {
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "path": "/e/a.mp3",
+   "streamId": 0,
+   "tag": "language+title",
+   "count": 0,
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "copySources": [
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": null,
+   "params": [],
+   "expected": [
+    {
+     "key": "/e/a.mp3",
+     "label": "a.mp3",
+     "metadata": [
+      [
+       "album",
+       "X"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": null,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": [
+    {
+     "key": "/e/a.mp3",
+     "label": "a.mp3",
+     "metadata": [
+      [
+       "album",
+       "X"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/e/a.mp3",
+   "streamId": null,
+   "params": [],
+   "expected": [
+    {
+     "key": "/m/main.mp4",
+     "label": "main.mp4",
+     "metadata": [
+      [
+       "title",
+       "File"
+      ],
+      [
+       "artist",
+       "A"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/e/a.mp3",
+   "streamId": null,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": [
+    {
+     "key": "/m/main.mp4",
+     "label": "main.mp4",
+     "metadata": [
+      [
+       "title",
+       "File"
+      ],
+      [
+       "artist",
+       "A"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 0,
+   "params": [],
+   "expected": [
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 0,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": [
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 2,
+   "params": [],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 2,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 3,
+   "params": [],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 3,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/e/b.mp4",
+   "streamId": 1,
+   "params": [],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/e/b.mp4",
+   "streamId": 1,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/e/b.mp4",
+   "streamId": 9,
+   "params": [],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "editingFile": "/e/b.mp4",
+   "streamId": 9,
+   "params": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "disposition": "attached_pic",
+         "metadata": []
+        }
+       ],
+       [
+        2,
+        {
+         "disposition": "llc_disposition_remove",
+         "metadata": []
+        }
+       ],
+       [
+        3,
+        {
+         "disposition": "",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/a.mp3",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "disposition": "forced",
+         "metadata": []
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "main.mp4: #1 video – Main",
+     "metadata": [
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "main.mp4: #2 audio – Commentary",
+     "metadata": [
+      [
+       "title",
+       "Commentary"
+      ],
+      [
+       "language",
+       "eng"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "main.mp4: #3 video – Cover",
+     "metadata": [
+      [
+       "title",
+       "Cover"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:4",
+     "label": "main.mp4: #5 subtitle",
+     "metadata": [
+      [
+       "language",
+       "ger"
+      ]
+     ]
+    },
+    {
+     "key": "/e/a.mp3:0",
+     "label": "a.mp3: #1 audio – Song",
+     "metadata": [
+      [
+       "title",
+       "Song"
+      ],
+      [
+       "language",
+       "nor"
+      ]
+     ]
+    },
+    {
+     "key": "/e/b.mp4:0",
+     "label": "b.mp4: #1 video – B video",
+     "metadata": [
+      [
+       "title",
+       "B video"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "copySourcesSingle": [
+  {
+   "allFiles": {
+    "/m/main.mp4": {
+     "streams": [
+      {
+       "index": 0,
+       "codec_name": "h264",
+       "codec_type": "video",
+       "codec_tag_string": "avc1",
+       "codec_tag": "0x31637661",
+       "width": 1920,
+       "height": 1080,
+       "avg_frame_rate": "30000/1001",
+       "duration": "10.4",
+       "bit_rate": "2500000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "title",
+         "V"
+        ]
+       ]
+      },
+      {
+       "index": 1,
+       "codec_name": "h264",
+       "codec_type": "video",
+       "codec_tag_string": "avc1",
+       "codec_tag": "0x31637661",
+       "width": 1920,
+       "height": 1080,
+       "avg_frame_rate": "30000/1001",
+       "duration": "10.4",
+       "bit_rate": "2500000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "language",
+         "eng"
+        ],
+        [
+         "title",
+         "Main"
+        ],
+        [
+         "handler_name",
+         "VideoHandler"
+        ]
+       ]
+      },
+      {
+       "index": 2,
+       "codec_name": "aac",
+       "codec_type": "audio",
+       "codec_tag_string": "mp4a",
+       "codec_tag": "0x6134706d",
+       "channels": 2,
+       "channel_layout": "stereo",
+       "sample_rate": "48000",
+       "duration": "10.9",
+       "bit_rate": "128000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "title",
+         "A"
+        ],
+        [
+         "encoder",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "tags": []
+    }
+   },
+   "editingFile": "/m/main.mp4",
+   "streamId": 0,
+   "expected": [
+    {
+     "key": "/m/main.mp4:1",
+     "label": "#2 video – Main",
+     "metadata": [
+      [
+       "language",
+       "eng"
+      ],
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "#3 audio – A",
+     "metadata": [
+      [
+       "title",
+       "A"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "allFiles": {
+    "/m/main.mp4": {
+     "streams": [
+      {
+       "index": 0,
+       "codec_name": "h264",
+       "codec_type": "video",
+       "codec_tag_string": "avc1",
+       "codec_tag": "0x31637661",
+       "width": 1920,
+       "height": 1080,
+       "avg_frame_rate": "30000/1001",
+       "duration": "10.4",
+       "bit_rate": "2500000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "title",
+         "V"
+        ]
+       ]
+      },
+      {
+       "index": 1,
+       "codec_name": "h264",
+       "codec_type": "video",
+       "codec_tag_string": "avc1",
+       "codec_tag": "0x31637661",
+       "width": 1920,
+       "height": 1080,
+       "avg_frame_rate": "30000/1001",
+       "duration": "10.4",
+       "bit_rate": "2500000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "language",
+         "eng"
+        ],
+        [
+         "title",
+         "Main"
+        ],
+        [
+         "handler_name",
+         "VideoHandler"
+        ]
+       ]
+      },
+      {
+       "index": 2,
+       "codec_name": "aac",
+       "codec_type": "audio",
+       "codec_tag_string": "mp4a",
+       "codec_tag": "0x6134706d",
+       "channels": 2,
+       "channel_layout": "stereo",
+       "sample_rate": "48000",
+       "duration": "10.9",
+       "bit_rate": "128000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "title",
+         "A"
+        ],
+        [
+         "encoder",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "tags": []
+    }
+   },
+   "editingFile": "/m/main.mp4",
+   "streamId": 1,
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "#1 video – V",
+     "metadata": [
+      [
+       "title",
+       "V"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:2",
+     "label": "#3 audio – A",
+     "metadata": [
+      [
+       "title",
+       "A"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "allFiles": {
+    "/m/main.mp4": {
+     "streams": [
+      {
+       "index": 0,
+       "codec_name": "h264",
+       "codec_type": "video",
+       "codec_tag_string": "avc1",
+       "codec_tag": "0x31637661",
+       "width": 1920,
+       "height": 1080,
+       "avg_frame_rate": "30000/1001",
+       "duration": "10.4",
+       "bit_rate": "2500000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "title",
+         "V"
+        ]
+       ]
+      },
+      {
+       "index": 1,
+       "codec_name": "h264",
+       "codec_type": "video",
+       "codec_tag_string": "avc1",
+       "codec_tag": "0x31637661",
+       "width": 1920,
+       "height": 1080,
+       "avg_frame_rate": "30000/1001",
+       "duration": "10.4",
+       "bit_rate": "2500000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "language",
+         "eng"
+        ],
+        [
+         "title",
+         "Main"
+        ],
+        [
+         "handler_name",
+         "VideoHandler"
+        ]
+       ]
+      },
+      {
+       "index": 2,
+       "codec_name": "aac",
+       "codec_type": "audio",
+       "codec_tag_string": "mp4a",
+       "codec_tag": "0x6134706d",
+       "channels": 2,
+       "channel_layout": "stereo",
+       "sample_rate": "48000",
+       "duration": "10.9",
+       "bit_rate": "128000",
+       "disposition": {
+        "default": 1
+       },
+       "tagsPairs": [
+        [
+         "title",
+         "A"
+        ],
+        [
+         "encoder",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "tags": []
+    }
+   },
+   "editingFile": "/m/main.mp4",
+   "streamId": 2,
+   "expected": [
+    {
+     "key": "/m/main.mp4:0",
+     "label": "#1 video – V",
+     "metadata": [
+      [
+       "title",
+       "V"
+      ]
+     ]
+    },
+    {
+     "key": "/m/main.mp4:1",
+     "label": "#2 video – Main",
+     "metadata": [
+      [
+       "language",
+       "eng"
+      ],
+      [
+       "title",
+       "Main"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "copyFrom": [
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": null,
+   "source": [
+    [
+     "title",
+     "Copied"
+    ],
+    [
+     "language",
+     "ENG"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "A"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "Copied"
+       ],
+       [
+        "language",
+        "ENG"
+       ],
+       [
+        "encoder",
+        "Lavf"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": null,
+   "source": [
+    [
+     "title",
+     "Commentary"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ],
+       [
+        "title",
+        "Commentary"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": null,
+   "source": [
+    [
+     "title",
+     ""
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ],
+       [
+        "title",
+        ""
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": null,
+   "source": [],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 1,
+   "source": [
+    [
+     "title",
+     "Copied"
+    ],
+    [
+     "language",
+     "ENG"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "A"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "title",
+           "Copied"
+          ],
+          [
+           "language",
+           "eng"
+          ],
+          [
+           "encoder",
+           "Lavf"
+          ],
+          [
+           "artist",
+           "A"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 1,
+   "source": [
+    [
+     "title",
+     "Commentary"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 1,
+   "source": [
+    [
+     "title",
+     ""
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "title",
+           ""
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 1,
+   "source": [],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        1,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 2,
+   "source": [
+    [
+     "title",
+     "Copied"
+    ],
+    [
+     "language",
+     "ENG"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "A"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           "Copied"
+          ],
+          [
+           "language",
+           "eng"
+          ],
+          [
+           "encoder",
+           "Lavf"
+          ],
+          [
+           "artist",
+           "A"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 2,
+   "source": [
+    [
+     "title",
+     "Commentary"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           "Commentary"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 2,
+   "source": [
+    [
+     "title",
+     ""
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           ""
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 2,
+   "source": [],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        2,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 3,
+   "source": [
+    [
+     "title",
+     "Copied"
+    ],
+    [
+     "language",
+     "ENG"
+    ],
+    [
+     "encoder",
+     "Lavf"
+    ],
+    [
+     "artist",
+     "A"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           "Copied"
+          ],
+          [
+           "language",
+           "eng"
+          ],
+          [
+           "encoder",
+           "Lavf"
+          ],
+          [
+           "artist",
+           "A"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 3,
+   "source": [
+    [
+     "title",
+     "Commentary"
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           "Commentary"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 3,
+   "source": [
+    [
+     "title",
+     ""
+    ]
+   ],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           ""
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "editingFile": "/m/main.mp4",
+   "streamId": 3,
+   "source": [],
+   "initial": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "artist",
+        "old"
+       ]
+      ],
+      "paramsByStream": [
+       [
+        3,
+        {
+         "metadata": [
+          [
+           "title",
+           "edited"
+          ],
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "name": "setFileMetadata",
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        ""
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "haveEdits": true
+  },
+  {
+   "name": "setFileMetadata twice",
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [
+       [
+        "title",
+        "T"
+       ],
+       [
+        "encoder",
+        "E"
+       ],
+       [
+        "b",
+        "2"
+       ]
+      ],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "haveEdits": true
+  },
+  {
+   "name": "resetFileTag (missing)",
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "haveEdits": false
+  },
+  {
+   "name": "setStreamMetadata",
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        4,
+        {
+         "metadata": [
+          [
+           "language",
+           "eng"
+          ],
+          [
+           "title",
+           "S"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "haveEdits": true
+  },
+  {
+   "name": "setStreamMetadata twice + reset",
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        4,
+        {
+         "metadata": [
+          [
+           "language",
+           "deu"
+          ]
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "haveEdits": true
+  },
+  {
+   "name": "setStreamDisposition",
+   "after": [
+    [
+     "/m/main.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "metadata": []
+        }
+       ],
+       [
+        1,
+        {
+         "metadata": [],
+         "disposition": "forced"
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "/e/b.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": [
+       [
+        0,
+        {
+         "metadata": [],
+         "disposition": "comment"
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "haveEdits": false
+  },
+  {
+   "name": "offset",
+   "after": [
+    [
+     "/e/b.mp4",
+     {
+      "metadata": [],
+      "paramsByStream": []
+     }
+    ]
+   ],
+   "haveEdits": false
+  }
+ ],
+ "notices": [
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": null,
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": true
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": true
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": true
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mp4",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": false,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": false,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "encoder",
+     "x"
+    ],
+    [
+     "title",
+     "y"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     "bar"
+    ]
+   ],
+   "shown": false
+  },
+  {
+   "outFormat": "mkv",
+   "preserveMovData": true,
+   "isStream": true,
+   "metadata": [
+    [
+     "foo",
+     ""
+    ]
+   ],
+   "shown": false
+  }
+ ]
+}

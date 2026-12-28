@@ -1,0 +1,162 @@
+name: Release
+
+# Builds Snip for every LosslessCut target with the same FFmpeg builds it bundles
+# (mifi/ffmpeg-build-script for macOS, mifi/ffmpeg-builds mirroring BtbN's gpl-shared for Linux/Windows),
+# packages it and publishes a GitHub release on `v*` tags.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  # Bump together: the FFmpeg release LosslessCut bundles (script/downloadFfmpeg.ts).
+  FFMPEG_MAC_RELEASE: 9.1-1
+  FFMPEG_WIN_LINUX_RELEASE: 9.1-1
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-x64
+            os: macos-13
+            target: x86_64-apple-darwin
+            ffmpeg: darwin-x64
+          - name: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            ffmpeg: darwin-arm64
+          - name: linux-x64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            ffmpeg: linux-x64
+          - name: linux-arm64
+            os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            ffmpeg: linux-arm64
+          - name: win32-x64
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+            ffmpeg: win32-x64
+          - name: win32-arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            ffmpeg: win32-arm64
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      # Native runner ↔ target: build natively on the host that matches the target.
+      - name: Cross toolchain (Linux aarch64 only)
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }} -p snip
+
+      # Same layout as LosslessCut's electron-builder `extraResources`: `ffmpeg/` beside the executable
+      # (`FfPaths::discover` looks there first). Shared builds keep their libs next to the executables.
+      - name: Download FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          arch="${{ matrix.ffmpeg == 'darwin-arm64' && 'ARM64' || 'X64' }}"
+          mkdir -p dist/ffmpeg
+          for bin in ffmpeg ffprobe; do
+            curl -fL --retry 3 -o "dist/ffmpeg/$bin" \
+              "https://github.com/mifi/ffmpeg-build-script/releases/download/${{ env.FFMPEG_MAC_RELEASE }}/$bin-macos-$arch"
+            chmod +x "dist/ffmpeg/$bin"
+          done
+
+      - name: Download FFmpeg (Linux/Windows)
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ff="${{ matrix.ffmpeg }}"
+          # `btbnTargets` of LosslessCut's downloadFfmpeg.ts
+          case "$ff" in
+            linux-x64) btbn=linux64 ;;
+            linux-arm64) btbn=linuxarm64 ;;
+            win32-x64) btbn=win64 ;;
+            win32-arm64) btbn=winarm64 ;;
+          esac
+          branch="${FFMPEG_WIN_LINUX_RELEASE%%-*}"
+          is_win=false; [[ "$ff" == win32-* ]] && is_win=true
+          name="ffmpeg-n${branch}-latest-${btbn}-gpl-shared-${branch}"
+          ext="tar.xz"; $is_win && ext="zip"
+          archive="$name.$ext"
+          curl -fL --retry 3 -o "$archive" \
+            "https://github.com/mifi/ffmpeg-builds/releases/download/${FFMPEG_WIN_LINUX_RELEASE}/$archive"
+          if $is_win; then 7z x -y "$archive" -o. >/dev/null; else tar -xf "$archive"; fi
+          mkdir -p dist/ffmpeg
+          if $is_win; then
+            cp "$name/bin/ffmpeg.exe" "$name/bin/ffprobe.exe" dist/ffmpeg/
+            cp "$name"/bin/*.dll dist/ffmpeg/
+          else
+            cp "$name/bin/ffmpeg" "$name/bin/ffprobe" dist/ffmpeg/
+            cp "$name"/lib/lib*.so* dist/ffmpeg/
+          fi
+          rm -rf "$name" "$archive"
+
+      - name: Smoke test
+        if: runner.os != 'Linux' || matrix.target != 'aarch64-unknown-linux-gnu'
+        shell: bash
+        run: |
+          export LD_LIBRARY_PATH="$PWD/dist/ffmpeg${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          dist/ffmpeg/ffmpeg -version | head -1
+          dist/ffmpeg/ffprobe -version | head -1
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="target/${{ matrix.target }}/release/"
+          [[ "${{ runner.os }}" == "Windows" ]] && bin+="snip.exe" || bin+="snip"
+          cp "$bin" dist/
+          out="snip-${{ matrix.name }}"
+          mkdir -p "$out" && mv dist/* "$out"/
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            7z a "$out.zip" "$out" >/dev/null
+            powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 '$out.zip').Hash.ToLower() + '  $out.zip'" > "$out.sha256"
+          else
+            tar -czf "$out.tar.gz" "$out"
+            shasum -a 256 "$out.tar.gz" > "$out.sha256"
+          fi
+          echo "ASSET=$out" >> "$GITHUB_ENV"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: snip-${{ matrix.name }}
+          path: |
+            ${{ env.ASSET }}.tar.gz
+            ${{ env.ASSET }}.zip
+            ${{ env.ASSET }}.sha256
+
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ env.ASSET }}.tar.gz
+            ${{ env.ASSET }}.zip
+            ${{ env.ASSET }}.sha256

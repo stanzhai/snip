@@ -1,0 +1,16 @@
+[package]
+name = "snip-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure logic of snip: media model, segments, EDL, ffmpeg command construction"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+regex.workspace = true
+nanoid = "0.4"
+boa_engine = "0.22"
+
+[dev-dependencies]
