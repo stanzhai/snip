@@ -73,13 +73,13 @@ pub fn add_external_file(app: &mut Snip, path: PathBuf) {
     let ff = app.ff.clone();
     let waker = app.waker.clone().expect("waker");
     app.pending_external = Some(path.clone());
-    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, sender| {
-        let _ = cancel;
+    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| {
         let outcome = match snip_media::probe::probe_file(&ff, &path, snip_media::probe::PROBE_TIMEOUT) {
             Ok(meta) => Ok(vec![serde_json::to_string(&snip_core::params::FileMeta { streams: meta.streams, format: meta.format, chapters: meta.chapters }).unwrap_or_default()]),
             Err(e) => Err(e.to_string()),
         };
-        sender.finish(crate::app::JobResult { kind: crate::app::JobKind::AddExternal, outcome });
+        // Returned to `Job::spawn`, which delivers it (the same contract as the other probe jobs).
+        crate::app::JobResult { kind: crate::app::JobKind::AddExternal, outcome }
     }));
 }
 
