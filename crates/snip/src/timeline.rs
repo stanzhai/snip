@@ -279,7 +279,17 @@ fn handle_input(app: &mut Snip, ui: &mut Ui<'_>, response: &Response, metrics: &
         let action = snip_core::timeline::get_timeline_wheel_action(&snip_core::timeline::TimelineWheelInput {
             pixel_x: scroll_x as f64,
             pixel_y: scroll_y as f64,
-            modifiers: snip_core::timeline::Modifiers { ctrl_key: input.command, shift_key: input.shift, alt_key: false, meta_key: input.command },
+            // cpui's `Input.command` is ⌘ on macOS and Ctrl elsewhere (the two are one flag), so it
+            // feeds `meta_key` there and `ctrl_key` on the other platforms — never both, or a ⌘-scroll
+            // would fire the Ctrl-bound wheel action too.
+            // ponytail: cpui 0.4.3 exposes no held Alt/Option state (`Mods` is only reachable from
+            // `Shortcut.mods`), so a wheel action bound to `alt` never fires until cpui adds it.
+            modifiers: snip_core::timeline::Modifiers {
+                ctrl_key: input.command && !cfg!(target_os = "macos"),
+                shift_key: input.shift,
+                alt_key: false,
+                meta_key: input.command && cfg!(target_os = "macos"),
+            },
             is_pinch: false,
             wheel_sensitivity: app.cfg.wheel_sensitivity,
             mouse_wheel_zoom_modifier_key: app.cfg.mouse_wheel_zoom_modifier_key,
