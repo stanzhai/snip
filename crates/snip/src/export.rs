@@ -132,7 +132,7 @@ pub fn export(app: &mut Snip, ui: &mut Ui<'_>) {
     if app.working.is_some() {
         return;
     }
-    let Some(file) = app.file.as_ref() else { return };
+    let Some(file) = app.file.clone() else { return };
     let mode = mode(app);
     let chapters_only = mode == Mode::Chapters;
     if chapters_only && app.segments.cut_segments.iter().any(|s| s.selected) && has_overlap(app) {
@@ -231,7 +231,7 @@ pub fn export(app: &mut Snip, ui: &mut Ui<'_>) {
     app.working = Some(crate::jobs::Working::new("Exporting", cancel.clone()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let outcome = run_export(&ff, &job, cancel, &sender);
-        sender.finish(JobResult { kind: JobKind::Export, outcome })
+        JobResult { kind: JobKind::Export, outcome }
     }));
 }
 
@@ -470,7 +470,7 @@ pub fn capture_snapshot(app: &mut Snip, _to_clipboard: bool) {
     app.working = Some(crate::jobs::Working::new("Exporting", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let result = encode_image(&ff, &rgba, width, height, capture_format(format), 0.95, &out_path, cancel);
-        sender.finish(JobResult { kind: JobKind::Snapshot, outcome: result.map(|_| vec![out_path.clone()]) })
+        JobResult { kind: JobKind::Snapshot, outcome: result.map(|_| vec![out_path.clone()]) }
     }));
 }
 
@@ -587,7 +587,7 @@ pub fn concat_files_dialog(app: &mut Snip, paths: Vec<String>, chapters: bool, i
     app.working = Some(crate::jobs::Working::new("Merging", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let outcome = run_concat(&ff, &paths, &merged, chapters, include_all, preserve_metadata, &cfg, cancel, &sender);
-        sender.finish(JobResult { kind: JobKind::Concat, outcome })
+        JobResult { kind: JobKind::Concat, outcome }
     }));
     if clear_batch {
         app.batch_files.clear();
@@ -645,7 +645,7 @@ pub fn extract_all_streams(app: &mut Snip) {
     app.working = Some(crate::jobs::Working::new("Extracting all streams", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let outcome = run_extract_streams(&ff, &path, &streams, custom_out_dir.as_deref(), enable_overwrite, cancel, &sender);
-        sender.finish(JobResult { kind: JobKind::ExtractStreams, outcome })
+        JobResult { kind: JobKind::ExtractStreams, outcome }
     }));
 }
 
@@ -676,10 +676,11 @@ pub fn decimate(app: &mut Snip, n: f64, fps: f64) {
     app.working = Some(crate::jobs::Working::new("Decimating video", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let args = snip_core::export::decimate_args(&path.to_string_lossy(), &out_path, n, fps);
-        let command = snip_core::export::FlowCommand { args, stdin: None, logged: snip_media::process::command_line(&ff.ffmpeg, &args) };
+        let logged = snip_media::process::command_line(&ff.ffmpeg, &args);
+        let command = snip_core::export::FlowCommand { args, stdin: None, logged };
         let mut reporter = Progress { sender: &sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
         let result = snip_media::operations::run_ffmpeg(&ff, &command, None, cancel, &mut reporter).map(|_| vec![out_path.clone()]).map_err(|e| e.to_string());
-        sender.finish(JobResult { kind: JobKind::Decimate, outcome: result })
+        JobResult { kind: JobKind::Decimate, outcome: result }
     }));
 }
 
@@ -696,10 +697,11 @@ pub fn fix_invalid_duration(app: &mut Snip) {
     app.working = Some(crate::jobs::Working::new("Fixing file duration", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let args = snip_core::export::fix_invalid_duration_args(&path.to_string_lossy(), &out_path);
-        let command = snip_core::export::FlowCommand { args, stdin: None, logged: snip_media::process::command_line(&ff.ffmpeg, &args) };
+        let logged = snip_media::process::command_line(&ff.ffmpeg, &args);
+        let command = snip_core::export::FlowCommand { args, stdin: None, logged };
         let mut reporter = Progress { sender: &sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
         let result = snip_media::operations::run_ffmpeg(&ff, &command, None, cancel, &mut reporter).map(|_| vec![out_path.clone()]).map_err(|e| e.to_string());
-        sender.finish(JobResult { kind: JobKind::FixDuration, outcome: result })
+        JobResult { kind: JobKind::FixDuration, outcome: result }
     }));
 }
 
@@ -749,7 +751,7 @@ pub fn start_html5ify(app: &mut Snip, mode: &str) {
     app.working = Some(crate::jobs::Working::new("Converting to supported format", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let outcome = run_html5ify(&ff, &path, speed, has_video, has_audio, custom_out_dir.as_deref(), &cfg, is_mac, cancel, &sender);
-        sender.finish(JobResult { kind: JobKind::Html5ify, outcome })
+        JobResult { kind: JobKind::Html5ify, outcome }
     }));
 }
 
@@ -762,15 +764,16 @@ pub fn run_html5ify(ff: &snip_media::FfPaths, path: &std::path::Path, speed: sni
         let duration = snip_media::probe::get_duration(ff, path).map_err(|e| e.to_string())?;
         let out_path = snip_core::paths::get_suffixed_out_path(custom_out_dir, Some(&path_str), &format!("{}{}.mkv", snip_core::paths::HTML5IFIED_PREFIX, snip_core::paths::HTML5_DUMMY_SUFFIX)).ok_or("no path")?;
         let args = snip_core::export::html5ify_dummy_args(&out_path, duration);
-        let command = snip_core::export::FlowCommand { args, stdin: None, logged: snip_media::process::command_line(&ff.ffmpeg, &args) };
-        let mut reporter = Progress { sender: &sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
+        let logged = snip_media::process::command_line(&ff.ffmpeg, &args);
+        let command = snip_core::export::FlowCommand { args, stdin: None, logged };
+        let mut reporter = Progress { sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
         snip_media::operations::run_ffmpeg(ff, &command, duration, cancel, &mut reporter).map_err(|e| e.to_string())?;
         return Ok(vec![out_path]);
     }
     let duration = snip_media::probe::get_duration(ff, path).ok().flatten();
     let probe_meta = snip_media::probe::probe_file(ff, path, snip_media::probe::PROBE_TIMEOUT).ok().map(|m| snip_core::params::FileMeta { streams: m.streams, format: m.format, chapters: m.chapters });
     let out = snip_core::export::html5ify_args(&path_str, custom_out_dir, speed, has_audio, has_video, is_mac, cfg.ffmpeg_hwaccel.as_str(), probe_meta.as_ref(), duration);
-    let command = snip_core::export::FlowCommand { args: out.args, stdin: None, logged: snip_media::process::command_line(&ff.ffmpeg, &out.args) };
+    let command = snip_core::export::FlowCommand { args: out.args.clone(), stdin: None, logged: snip_media::process::command_line(&ff.ffmpeg, &out.args) };
     let out_path = out.out_path;
     let mut reporter = Progress { sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
     snip_media::operations::run_ffmpeg(ff, &command, duration, cancel, &mut reporter).map_err(|e| e.to_string())?;
@@ -806,8 +809,7 @@ pub fn run_batch_convert(app: &mut Snip, mode: &str) {
             if cancel.is_cancelled() {
                 break;
             }
-            let mut reporter = Progress { sender: &sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
-            match run_html5ify(&ff, path, speed, true, true, custom_out_dir.as_deref(), &cfg, is_mac, cancel.clone(), &mut reporter) {
+            match run_html5ify(&ff, path, speed, true, true, custom_out_dir.as_deref(), &cfg, is_mac, cancel.clone(), &sender) {
                 Ok(mut out) => done.append(&mut out),
                 Err(e) => {
                     failures.push(path.to_string_lossy().into_owned());
@@ -817,7 +819,7 @@ pub fn run_batch_convert(app: &mut Snip, mode: &str) {
             sender.progress((i + 1) as f64 / paths.len() as f64);
         }
         let outcome = if failures.is_empty() { Ok(done) } else { Err(format!("{} {}", crate::tr!("Failed to convert files:"), failures.join(" "))) };
-        sender.finish(JobResult { kind: JobKind::BatchConvert, outcome })
+        JobResult { kind: JobKind::BatchConvert, outcome }
     }));
 }
 
@@ -876,10 +878,11 @@ pub fn download_url(app: &mut Snip, url: &str) {
     app.working = Some(crate::jobs::Working::new("Downloading media", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let args = snip_core::capture::download_media_url_args(&url, &out_path.to_string_lossy());
-        let command = snip_core::export::FlowCommand { args, stdin: None, logged: snip_media::process::command_line(&ff.ffmpeg, &args) };
+        let logged = snip_media::process::command_line(&ff.ffmpeg, &args);
+        let command = snip_core::export::FlowCommand { args, stdin: None, logged };
         let mut reporter = Progress { sender: &sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
         let result = snip_media::operations::run_ffmpeg(&ff, &command, None, cancel, &mut reporter).map(|_| vec![out_path.to_string_lossy().into_owned()]).map_err(|e| e.to_string());
-        sender.finish(JobResult { kind: JobKind::Download, outcome: result })
+        JobResult { kind: JobKind::Download, outcome: result }
     }));
 }
 
@@ -901,7 +904,7 @@ pub fn file_dialog_result(app: &mut Snip, key: &'static str, paths: Vec<PathBuf>
         }
         "save-edl" => {
             if let Some(path) = paths.first() {
-                let segments = app.segments.selected_segments();
+                let segments: Vec<_> = app.segments.cut_segments.iter().filter(|s| s.selected).cloned().collect();
                 let text = snip_core::project::save_llc_project_text(&app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).unwrap_or_default(), &segments);
                 let _ = std::fs::write(path, text);
             }
@@ -914,22 +917,22 @@ pub fn file_dialog_result(app: &mut Snip, key: &'static str, paths: Vec<PathBuf>
 /// The extract-frames dialog.
 pub fn draw_extract_frames(app: &mut Snip, ui: &mut Ui<'_>) {
     let Some(Dialog::ExtractFrames { .. }) = app.dialog.as_ref() else { return };
-    let mut go = false;
+    let (mut go, mut cancel) = (false, false);
+    let Dialog::ExtractFrames { every_frame, frame_step, seconds_step, scene, best, frame_pts, quality, .. } = app.dialog.as_mut().unwrap() else { return };
     ui.dialog("extract-frames").title(crate::tr!("Extract frames as images")).children(|ui| {
-        let Dialog::ExtractFrames { every_frame, frame_step, seconds_step, scene, best, frame_pts, quality, .. } = app.dialog.as_mut().unwrap() else { return };
         ui.column().w(480.0).gap(8).children(|ui| {
             ui.text(crate::tr!("Extract frames from the current segment as image files")).muted();
             ui.radio(every_frame, true, crate::tr!("Every frame"));
             ui.text(crate::tr!("or every")).muted();
-            ui.field(crate::tr!("Every nth frame")).children(|ui| ui.text_input(frame_step).placeholder("1"));
-            ui.field(crate::tr!("Every nth second")).children(|ui| ui.text_input(seconds_step).placeholder("1"));
+            ui.field(crate::tr!("Every nth frame")).children(|ui| ui.text_input(frame_step).placeholder("1").response());
+            ui.field(crate::tr!("Every nth second")).children(|ui| ui.text_input(seconds_step).placeholder("1").response());
             ui.checkbox(scene, crate::tr!("At scene changes"));
             ui.checkbox(best, crate::tr!("Best image (thumbnail filter)"));
             ui.checkbox(frame_pts, crate::tr!("Use frame timestamps in file names"));
-            ui.field(crate::tr!("Quality (0-1)")).children(|ui| ui.text_input(quality));
+            ui.field(crate::tr!("Quality (0-1)")).children(|ui| ui.text_input(quality).response());
             ui.row().justify_end().gap(8).children(|ui| {
                 if ui.button(crate::tr!("Cancel")).clicked() {
-                    dialogs::close(app);
+                    cancel = true;
                 }
                 if ui.button(crate::tr!("Extract")).primary().clicked() {
                     go = true;
@@ -937,6 +940,9 @@ pub fn draw_extract_frames(app: &mut Snip, ui: &mut Ui<'_>) {
             });
         });
     });
+    if cancel {
+        dialogs::close(app);
+    }
     if go {
         let Some(Dialog::ExtractFrames { every_frame, frame_step, seconds_step, scene, best, frame_pts, quality, .. }) = app.dialog.take() else { return };
         start_extract_frames(app, every_frame, &frame_step, &seconds_step, scene, best, frame_pts, quality.parse().unwrap_or(0.95));
@@ -994,8 +1000,9 @@ fn start_extract_frames(app: &mut Snip, every_frame: bool, frame_step: &str, sec
             let prefix = snip_core::segments::get_extracted_frames_seg_prefix(*index, segments.len(), cfg.output_file_name_min_zero_padding as usize);
             let out_dir = snip_core::paths::get_out_dir(custom_out_dir.as_deref(), Some(&path)).unwrap_or_default();
             let template = format!("{out_dir}/{}-{}frame-%06d.{ext}", snip_core::util::file_name_without_ext(&path), prefix);
-            let args = snip_core::capture::capture_frames_args(*start, Some(*end), &path, &template, quality, filter.as_ref().map(|f| f.filter.as_deref()).flatten(), frame_pts, format);
-            let command = snip_core::export::FlowCommand { args, stdin: None, logged: snip_media::process::command_line(&ff.ffmpeg, &args) };
+            let args = snip_core::capture::capture_frames_args(*start, Some(*end), &path, &template, quality, filter.as_ref().map(|f| f.filter.as_deref()).flatten(), frame_pts, capture_format(format));
+            let logged = snip_media::process::command_line(&ff.ffmpeg, &args);
+        let command = snip_core::export::FlowCommand { args, stdin: None, logged };
             let mut reporter = Progress { sender: &sender, pending: std::sync::mpsc::channel().1, last: 0.0 };
             if let Err(e) = snip_media::operations::run_ffmpeg(&ff, &command, Some(end - start), cancel.clone(), &mut reporter) {
                 failure = Some(e.to_string());
@@ -1004,7 +1011,7 @@ fn start_extract_frames(app: &mut Snip, every_frame: bool, frame_step: &str, sec
             out.push(template);
         }
         let outcome = match failure { Some(e) => Err(e), None => Ok(out) };
-        sender.finish(JobResult { kind: JobKind::ExtractFrames, outcome })
+        JobResult { kind: JobKind::ExtractFrames, outcome }
     }));
 }
 
