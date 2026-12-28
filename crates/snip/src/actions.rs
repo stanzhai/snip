@@ -705,7 +705,7 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
         PromptKind::FixedByteSize { size, duration, .. } => {
             if let (Ok(bytes), true) = (value(0).parse::<f64>(), *size > 0.0 && *duration > 0.0) {
                 let segment_duration = duration * (bytes / *size);
-                let segments: Vec<snip_core::segments::Segment> = snip_core::segments::make_duration_segments(segment_duration, duration).into_iter().map(|(s, e)| snip_core::segments::create_segment(Some(s), Some(e), None, true)).collect();
+                let segments: Vec<snip_core::segments::Segment> = snip_core::segments::make_duration_segments(segment_duration, *duration).into_iter().map(|(s, e)| snip_core::segments::create_segment(Some(s), Some(e), None, true)).collect();
                 let _ = app.segments.append_segments(&segments, app.file_duration());
             }
         }
