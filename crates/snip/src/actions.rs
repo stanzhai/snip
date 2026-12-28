@@ -697,7 +697,7 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
             }
         }
         PromptKind::RandomSegments { .. } => {
-            let (Some(n), Some(min), Some(max)) = (value(0).parse().ok(), app.parse_timecode(&value(1)), app.parse_timecode(&value(2))) else {
+            let (Some(n), Some(min), Some(max)) = (value(0).parse::<usize>().ok(), app.parse_timecode(&value(1)), app.parse_timecode(&value(2))) else {
                 return;
             };
             let _ = (n, min, max);
