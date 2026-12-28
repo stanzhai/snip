@@ -139,6 +139,8 @@ pub struct Snip {
     pub cfg_path: PathBuf,
     pub ff: FfPaths,
     pub ffmpeg_info: Option<String>,
+    /// `--lossyMode='{"videoEncoder":..}'` (the only way LosslessCut sets it): re-encode with this encoder.
+    pub lossy_mode: Option<snip_core::cli::LossyMode>,
     pub waker: Option<Waker>,
     pub player: Option<Player>,
     pub ui_waker: Option<cpui::Waker>,
@@ -174,6 +176,8 @@ pub struct Snip {
     pub zoom_unrounded: f64,
     pub zoom_window_start_time: f64,
     pub shortest_flag: bool,
+    /// `encBitrate` of the export sheet (`None`: off).
+    pub enc_custom_bitrate: Option<u32>,
     pub always_concat_multiple_files: bool,
     pub current_file_export_count: u32,
     pub export_count: u32,
@@ -296,6 +300,7 @@ impl Snip {
             cfg_path,
             ff,
             ffmpeg_info,
+            lossy_mode: None,
             waker: None,
             player: None,
             ui_waker: None,
@@ -323,6 +328,7 @@ impl Snip {
             zoom_unrounded: 1.0,
             zoom_window_start_time: 0.0,
             shortest_flag: false,
+            enc_custom_bitrate: None,
             always_concat_multiple_files: false,
             current_file_export_count: 0,
             export_count: 0,
@@ -862,6 +868,7 @@ impl Snip {
         self.thumbnails.clear();
         self.thumbnails_job = None;
         self.shortest_flag = false;
+        self.enc_custom_bitrate = None;
         self.fit = None;
         self.keyframes.clear();
         self.keyframes_job = None;

@@ -94,11 +94,3 @@ pub fn finish_add_external(app: &mut Snip, meta_json: &str) {
     app.set_track_selection(selection);
 }
 
-/// Removes an external file.
-pub fn remove_external_file(app: &mut Snip, path: &str) {
-    let mut selection = app.track_selection();
-    snip_core::tracks::remove_external_file(&mut selection, &mut app.external_files, path);
-    app.set_track_selection(selection);
-    app.params_by_file.shift_remove(path);
-}
-

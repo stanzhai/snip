@@ -32,7 +32,7 @@ use std::path::{Path, PathBuf};
 
 use cpui::{Appearance, Locale, Options, Ui};
 use snip_media::FfPaths;
-use snip_core::cli::{parse_cli, resolve_cli_file_args};
+use snip_core::cli::{parse_cli, parse_lossy_mode, resolve_cli_file_args};
 use snip_core::config::{Config, ConfigLocation, Platform, Theme};
 
 fn platform() -> Platform {
@@ -159,7 +159,13 @@ fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
         .appearance(appearance)
         .locale(Locale::en())
         .themes(palette::light_theme(), palette::dark_theme());
-    let state = Snip::new(cfg, cfg_path, ff, ffmpeg_info);
+    let mut state = Snip::new(cfg, cfg_path, ff, ffmpeg_info);
+    // `main/index.ts`: `lossyMode` comes only from the CLI argument, as JSON5; invalid values are a
+    // startup error (zod `lossyModeSchema.parse`).
+    state.lossy_mode = match cli.lossy_mode_json() {
+        Some(json) => Some(snip_core::cli::parse_lossy_mode(json)?),
+        None => None,
+    };
     Ok((options, SnipApp { state, pending_open: files, pending_keyboard_action: keyboard_action, quit: false }))
 }
 
@@ -192,4 +198,24 @@ pub mod testing {
 
 fn now_ms() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `--lossyMode` is the only source of lossy mode (LosslessCut `main/index.ts:279`); it is JSON5.
+    #[test]
+    fn lossy_mode_comes_from_the_cli_argument() {
+        let none = parse_cli(&[]);
+        assert!(none.lossy_mode_json().is_none());
+        // JSON5: keys may be unquoted, string values may use single quotes.
+        let x265 = parse_cli(&["--lossyMode={videoEncoder:'libx265'}".into()]);
+        assert_eq!(parse_lossy_mode(x265.lossy_mode_json().unwrap()).unwrap().video_encoder(), "libx265");
+        let json = parse_cli(&["--lossyMode={\"videoEncoder\":\"libsvtav1\"}".into()]);
+        assert_eq!(parse_lossy_mode(json.lossy_mode_json().unwrap()).unwrap().video_encoder(), "libsvtav1");
+        // zod rejects anything outside the three encoders.
+        let bad = parse_cli(&["--lossyMode={videoEncoder:'libvpx'}".into()]);
+        assert!(parse_lossy_mode(bad.lossy_mode_json().unwrap()).is_err());
+    }
 }

@@ -209,8 +209,8 @@ pub fn export(app: &mut Snip, ui: &mut Ui<'_>) {
         mode,
         cfg: app.cfg.clone(),
         shortest_flag: app.shortest_flag,
-        lossy_mode: None,
-        enc_custom_bitrate: None,
+        lossy_mode: app.lossy_mode.as_ref().map(|m| m.video_encoder().to_owned()),
+        enc_custom_bitrate: app.enc_custom_bitrate,
         all_files_meta: app.all_files_meta(),
         copy_file_streams: app.copy_file_streams(),
         params_by_file: app.params_by_file.clone(),
@@ -256,7 +256,6 @@ pub struct ExportJob {
     pub mode: Mode,
     pub cfg: snip_core::config::Config,
     pub shortest_flag: bool,
-    // ponytail: no UI state for these yet; wire from the export sheet when it exists.
     pub lossy_mode: Option<String>,
     pub enc_custom_bitrate: Option<u32>,
     pub all_files_meta: AllFilesMeta,
