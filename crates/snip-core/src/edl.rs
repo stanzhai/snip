@@ -103,7 +103,10 @@ impl EdlError {
     /// `err.message`.
     pub fn message(&self) -> String {
         match self {
-            EdlError::UserFacing(m) | EdlError::Message(m) | EdlError::TypeError(m) | EdlError::Syntax(m) => m.clone(),
+            EdlError::UserFacing(m)
+            | EdlError::Message(m)
+            | EdlError::TypeError(m)
+            | EdlError::Syntax(m) => m.clone(),
             EdlError::Invariant(m) if m.is_empty() => "Invariant failed".into(),
             EdlError::Invariant(m) => format!("Invariant failed: {m}"),
             EdlError::Zod(issues) => zod_issues_text(issues),
@@ -130,25 +133,33 @@ impl std::fmt::Display for EdlError {
 
 /// `ZodError.message`: `JSON.stringify(issues, null, 2)`.
 fn zod_issues_text(issues: &[ZodIssue]) -> String {
-    let list = JsVal::Arr(issues
-        .iter()
-        .map(|issue| {
-            let mut fields: Vec<(String, JsVal)> = Vec::new();
-            if let Some(expected) = issue.expected {
-                fields.push(("expected".into(), JsVal::Str(expected.into())));
-            }
-            fields.push(("code".into(), JsVal::Str(issue.code.into())));
-            if let Some(received) = &issue.received {
-                fields.push(("received".into(), JsVal::Str(received.clone())));
-            }
-            if let Some(values) = &issue.values {
-                fields.push(("values".into(), JsVal::Arr(values.iter().map(|v| JsVal::Num(*v)).collect())));
-            }
-            fields.push(("path".into(), JsVal::Arr(issue.path.iter().map(js_val_from_json).collect())));
-            fields.push(("message".into(), JsVal::Str(issue.message.clone())));
-            JsVal::Obj(fields)
-        })
-        .collect());
+    let list = JsVal::Arr(
+        issues
+            .iter()
+            .map(|issue| {
+                let mut fields: Vec<(String, JsVal)> = Vec::new();
+                if let Some(expected) = issue.expected {
+                    fields.push(("expected".into(), JsVal::Str(expected.into())));
+                }
+                fields.push(("code".into(), JsVal::Str(issue.code.into())));
+                if let Some(received) = &issue.received {
+                    fields.push(("received".into(), JsVal::Str(received.clone())));
+                }
+                if let Some(values) = &issue.values {
+                    fields.push((
+                        "values".into(),
+                        JsVal::Arr(values.iter().map(|v| JsVal::Num(*v)).collect()),
+                    ));
+                }
+                fields.push((
+                    "path".into(),
+                    JsVal::Arr(issue.path.iter().map(js_val_from_json).collect()),
+                ));
+                fields.push(("message".into(), JsVal::Str(issue.message.clone())));
+                JsVal::Obj(fields)
+            })
+            .collect(),
+    );
     js_json_stringify(&list, Some(2))
 }
 
@@ -221,7 +232,11 @@ pub fn js_val_from_json(v: &Value) -> JsVal {
         Value::Number(n) => JsVal::Num(n.as_f64().unwrap_or(f64::NAN)),
         Value::String(s) => JsVal::Str(s.clone()),
         Value::Array(a) => JsVal::Arr(a.iter().map(js_val_from_json).collect()),
-        Value::Object(o) => JsVal::Obj(o.iter().map(|(k, v)| (k.clone(), js_val_from_json(v))).collect()),
+        Value::Object(o) => JsVal::Obj(
+            o.iter()
+                .map(|(k, v)| (k.clone(), js_val_from_json(v)))
+                .collect(),
+        ),
     }
 }
 
@@ -248,7 +263,13 @@ pub(crate) fn js_json_stringify(v: &JsVal, space: Option<usize>) -> String {
                         out.push_str(gap);
                     }
                     let mut buffer = String::new();
-                    out.push_str(if write(item, gap, &format!("{indent}{gap}"), &mut buffer) { &buffer } else { "null" });
+                    out.push_str(
+                        if write(item, gap, &format!("{indent}{gap}"), &mut buffer) {
+                            &buffer
+                        } else {
+                            "null"
+                        },
+                    );
                 }
                 if !gap.is_empty() && !items.is_empty() {
                     out.push('\n');
@@ -321,7 +342,11 @@ pub fn js_number_to_string(x: f64) -> String {
         return "0".into();
     }
     if x.is_infinite() {
-        return if x > 0.0 { "Infinity".into() } else { "-Infinity".into() };
+        return if x > 0.0 {
+            "Infinity".into()
+        } else {
+            "-Infinity".into()
+        };
     }
     let scientific = format!("{:e}", x.abs());
     let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
@@ -331,7 +356,11 @@ pub fn js_number_to_string(x: f64) -> String {
     let n = exponent + 1;
     let exponential = || {
         let sign = if exponent < 0 { '-' } else { '+' };
-        if k == 1 { format!("{digits}e{sign}{}", exponent.abs()) } else { format!("{}.{}e{sign}{}", &digits[..1], &digits[1..], exponent.abs()) }
+        if k == 1 {
+            format!("{digits}e{sign}{}", exponent.abs())
+        } else {
+            format!("{}.{}e{sign}{}", &digits[..1], &digits[1..], exponent.abs())
+        }
     };
     let body = if k <= n && n <= 21 {
         format!("{digits}{}", "0".repeat((n - k) as usize))
@@ -344,7 +373,11 @@ pub fn js_number_to_string(x: f64) -> String {
     } else {
         exponential()
     };
-    if x < 0.0 { format!("-{body}") } else { body }
+    if x < 0.0 {
+        format!("-{body}")
+    } else {
+        body
+    }
 }
 
 /// `Math.round`: `.5` rounds toward +∞ (`floor(n + 0.5)`), keeping the sign of a zero result.
@@ -362,7 +395,19 @@ pub(crate) fn js_round(x: f64) -> f64 {
 const JS_WS: &str = "\t\n\x0B\x0C\r \u{00A0}\u{FEFF}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}";
 
 fn is_js_ws(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\x0B' | '\x0C' | '\r' | ' ' | '\u{00A0}' | '\u{FEFF}' | '\u{1680}' | '\u{2000}'..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}')
+    matches!(
+        c,
+        '\t' | '\n'
+            | '\x0B'
+            | '\x0C'
+            | '\r'
+            | ' '
+            | '\u{00A0}'
+            | '\u{FEFF}'
+            | '\u{1680}'
+            | '\u{2000}'
+            ..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+    )
 }
 
 /// `String.prototype.trim()`.
@@ -383,7 +428,9 @@ fn js_parse_int_10(s: &str) -> Option<f64> {
         Some(b'+') => (1.0, &s[1..]),
         _ => (1.0, s),
     };
-    let digits_len = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+    let digits_len = rest
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(rest.len());
     if digits_len == 0 {
         return None;
     }
@@ -396,7 +443,14 @@ pub(crate) fn js_to_number_str(s: &str) -> f64 {
     if t.is_empty() {
         return 0.0;
     }
-    for (prefix, radix) in [("0x", 16), ("0X", 16), ("0b", 2), ("0B", 2), ("0o", 8), ("0O", 8)] {
+    for (prefix, radix) in [
+        ("0x", 16),
+        ("0X", 16),
+        ("0b", 2),
+        ("0B", 2),
+        ("0o", 8),
+        ("0O", 8),
+    ] {
         if let Some(digits) = t.strip_prefix(prefix) {
             return match u128::from_str_radix(digits, radix) {
                 Ok(n) if !digits.is_empty() => n as f64,
@@ -410,7 +464,9 @@ pub(crate) fn js_to_number_str(s: &str) -> f64 {
     if t == "-Infinity" {
         return f64::NEG_INFINITY;
     }
-    static DECIMAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$").expect("valid regex"));
+    static DECIMAL: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$").expect("valid regex")
+    });
     if DECIMAL.is_match(t) {
         js_parse_float(t).unwrap_or(f64::NAN)
     } else {
@@ -418,8 +474,19 @@ pub(crate) fn js_to_number_str(s: &str) -> f64 {
     }
 }
 
-fn segment(start: f64, end: Option<f64>, name: Option<String>, tags: Option<BTreeMap<String, String>>) -> Segment {
-    Segment { start, end, name: name.unwrap_or_default(), tags, ..Segment::default() }
+fn segment(
+    start: f64,
+    end: Option<f64>,
+    name: Option<String>,
+    tags: Option<BTreeMap<String, String>>,
+) -> Segment {
+    Segment {
+        start,
+        end,
+        name: name.unwrap_or_default(),
+        tags,
+        ..Segment::default()
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -452,7 +519,11 @@ pub(crate) fn js_obj_set(fields: &mut Vec<(String, JsVal)>, key: String, value: 
 
 /// An array index key (`0`..`2^32-2` in canonical form) the way JavaScript object ordering treats it.
 pub(crate) fn js_array_index(key: &str) -> Option<u32> {
-    if key.is_empty() || key.len() > 10 || !key.bytes().all(|b| b.is_ascii_digit()) || (key.len() > 1 && key.starts_with('0')) {
+    if key.is_empty()
+        || key.len() > 10
+        || !key.bytes().all(|b| b.is_ascii_digit())
+        || (key.len() > 1 && key.starts_with('0'))
+    {
         return None;
     }
     key.parse::<u32>().ok().filter(|n| *n != u32::MAX)
@@ -476,7 +547,10 @@ fn invalid_type(expected: &'static str, input: &JsVal, path: Vec<Value>) -> ZodI
         received,
         values: None,
         path,
-        message: format!("Invalid input: expected {expected}, received {}", input.type_name()),
+        message: format!(
+            "Invalid input: expected {expected}, received {}",
+            input.type_name()
+        ),
     }
 }
 
@@ -517,7 +591,11 @@ pub(crate) fn z_object(input: &JsVal, path: &[Value], issues: &mut Vec<ZodIssue>
 }
 
 /// `z.array(...)`: the items when the input is an array (an issue is reported otherwise).
-pub(crate) fn z_array<'a>(input: &'a JsVal, path: &[Value], issues: &mut Vec<ZodIssue>) -> Option<&'a Vec<JsVal>> {
+pub(crate) fn z_array<'a>(
+    input: &'a JsVal,
+    path: &[Value],
+    issues: &mut Vec<ZodIssue>,
+) -> Option<&'a Vec<JsVal>> {
     match input {
         JsVal::Arr(items) => Some(items),
         _ => {
@@ -528,7 +606,12 @@ pub(crate) fn z_array<'a>(input: &'a JsVal, path: &[Value], issues: &mut Vec<Zod
 }
 
 /// `z.literal(n)`.
-pub(crate) fn z_literal(input: &JsVal, path: &[Value], issues: &mut Vec<ZodIssue>, literal: f64) -> bool {
+pub(crate) fn z_literal(
+    input: &JsVal,
+    path: &[Value],
+    issues: &mut Vec<ZodIssue>,
+    literal: f64,
+) -> bool {
     let matches = matches!(input, JsVal::Num(n) if *n == literal);
     if !matches {
         issues.push(ZodIssue {
@@ -544,12 +627,25 @@ pub(crate) fn z_literal(input: &JsVal, path: &[Value], issues: &mut Vec<ZodIssue
 }
 
 /// `z.string().refine(startsWith)`.
-pub(crate) fn z_string_prefix(input: &JsVal, prefix: &str, message: &str, path: Vec<Value>, issues: &mut Vec<ZodIssue>) {
+pub(crate) fn z_string_prefix(
+    input: &JsVal,
+    prefix: &str,
+    message: &str,
+    path: Vec<Value>,
+    issues: &mut Vec<ZodIssue>,
+) {
     if !z_string(input, &path, issues) {
         return;
     }
     if !input.as_str().is_some_and(|s| s.starts_with(prefix)) {
-        issues.push(ZodIssue { code: "custom", expected: None, received: None, values: None, path, message: message.to_owned() });
+        issues.push(ZodIssue {
+            code: "custom",
+            expected: None,
+            received: None,
+            values: None,
+            path,
+            message: message.to_owned(),
+        });
     }
 }
 
@@ -572,7 +668,10 @@ pub(crate) fn z_record_strings(input: &JsVal, path: &[Value], issues: &mut Vec<Z
 // Time primitives
 // ---------------------------------------------------------------------------------------------
 
-static PARSE_TIME_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^0-9]*(?:(?:([0-9]+):)?([0-9]{1,2}):)?([0-9]+)(?:\.([0-9]{1,3}))?:?").expect("valid regex"));
+static PARSE_TIME_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[^0-9]*(?:(?:([0-9]+):)?([0-9]{1,2}):)?([0-9]+)(?:\.([0-9]{1,3}))?:?")
+        .expect("valid regex")
+});
 
 /// `parseTime`: the leading time of a string and the text after it. Accepts `S`, `M:S`, `H:M:S` with an
 /// optional `.mmm` fraction (at most three digits) and a trailing `:`; leading non-digits are skipped, so a
@@ -580,8 +679,14 @@ static PARSE_TIME_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^0-9]*(?
 pub fn parse_time(s: &str) -> Option<(f64, &str)> {
     let m = PARSE_TIME_RE.captures(s)?;
     let rest = &s[m.get(0).expect("match").end()..];
-    let hour = m.get(1).and_then(|g| js_parse_int_10(g.as_str())).unwrap_or(0.0);
-    let min = m.get(2).and_then(|g| js_parse_int_10(g.as_str())).unwrap_or(0.0);
+    let hour = m
+        .get(1)
+        .and_then(|g| js_parse_int_10(g.as_str()))
+        .unwrap_or(0.0);
+    let min = m
+        .get(2)
+        .and_then(|g| js_parse_int_10(g.as_str()))
+        .unwrap_or(0.0);
     let sec = match m.get(4) {
         Some(ms) => js_parse_float(&format!("{}.{}", &m[3], ms.as_str())),
         None => js_parse_float(&m[3]),
@@ -610,7 +715,10 @@ pub fn get_frame_val_parser(fps: f64, s: &str) -> Option<f64> {
     if s.is_empty() {
         return None;
     }
-    Some(get_time_from_frame_num(fps, js_parse_float(s).unwrap_or(f64::NAN)))
+    Some(get_time_from_frame_num(
+        fps,
+        js_parse_float(s).unwrap_or(f64::NAN),
+    ))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -620,7 +728,11 @@ pub fn get_frame_val_parser(fps: f64, s: &str) -> Option<f64> {
 /// `csvParse(text, {})` from `csv-parse/browser/esm/sync`, with its error messages. All rows must have the
 /// same number of columns (`relax_column_count` is off).
 pub fn csv_parse(text: &str) -> Result<Vec<Vec<String>>, EdlError> {
-    fn auto_discover_record_delimiter(buf: &[u8], pos: usize, record_delimiter: &mut Option<&'static [u8]>) -> usize {
+    fn auto_discover_record_delimiter(
+        buf: &[u8],
+        pos: usize,
+        record_delimiter: &mut Option<&'static [u8]>,
+    ) -> usize {
         for candidate in [b"\r\n".as_slice(), b"\n", b"\r"] {
             if buf[pos..].starts_with(candidate) {
                 *record_delimiter = Some(candidate);
@@ -630,19 +742,34 @@ pub fn csv_parse(text: &str) -> Result<Vec<Vec<String>>, EdlError> {
         0
     }
     fn record_delimiter_at(buf: &[u8], pos: usize, record_delimiter: Option<&[u8]>) -> usize {
-        record_delimiter.map_or(0, |d| if buf[pos..].starts_with(d) { d.len() } else { 0 })
+        record_delimiter.map_or(0, |d| {
+            if buf[pos..].starts_with(d) {
+                d.len()
+            } else {
+                0
+            }
+        })
     }
     fn end_field(record: &mut Vec<String>, field: &mut Vec<u8>, was_quoting: &mut bool) {
         record.push(String::from_utf8_lossy(field).into_owned());
         field.clear();
         *was_quoting = false;
     }
-    fn end_record(record: &mut Vec<String>, records: &mut Vec<Vec<String>>, expected: &mut Option<usize>, lines: usize) -> Result<(), EdlError> {
+    fn end_record(
+        record: &mut Vec<String>,
+        records: &mut Vec<Vec<String>>,
+        expected: &mut Option<usize>,
+        lines: usize,
+    ) -> Result<(), EdlError> {
         if records.is_empty() {
             *expected = Some(record.len());
         }
         if Some(record.len()) != *expected {
-            return Err(EdlError::Message(format!("Invalid Record Length: expect {}, got {} on line {lines}", expected.unwrap_or(0), record.len())));
+            return Err(EdlError::Message(format!(
+                "Invalid Record Length: expect {}, got {} on line {lines}",
+                expected.unwrap_or(0),
+                record.len()
+            )));
         }
         records.push(std::mem::take(record));
         Ok(())
@@ -688,7 +815,10 @@ pub fn csv_parse(text: &str) -> Result<Vec<Vec<String>>, EdlError> {
                     let closes = match next {
                         None | Some(0) | Some(b',') => true,
                         Some(_) => match record_delimiter {
-                            None => auto_discover_record_delimiter(buf, pos + 1, &mut record_delimiter) != 0,
+                            None => {
+                                auto_discover_record_delimiter(buf, pos + 1, &mut record_delimiter)
+                                    != 0
+                            }
                             Some(_) => record_delimiter_at(buf, pos + 1, record_delimiter) != 0,
                         },
                     };
@@ -738,7 +868,9 @@ pub fn csv_parse(text: &str) -> Result<Vec<Vec<String>>, EdlError> {
         pos += 1;
     }
     if quoting {
-        return Err(EdlError::Message(format!("Quote Not Closed: the parsing is finished with an opening quote at line {lines}")));
+        return Err(EdlError::Message(format!(
+            "Quote Not Closed: the parsing is finished with an opening quote at line {lines}"
+        )));
     }
     if was_quoting || !record.is_empty() || !field.is_empty() {
         end_field(&mut record, &mut field, &mut was_quoting);
@@ -749,7 +881,10 @@ pub fn csv_parse(text: &str) -> Result<Vec<Vec<String>>, EdlError> {
 
 /// `parseCsv(csvStr, parseTimeFn)`: rows of `start, end, name, tag…`. A `Start,End,Name` header names the
 /// tag columns; otherwise they are `tag1`, `tag2`…; an empty `end` makes a marker.
-pub fn parse_csv(csv_str: &str, parse_time_fn: impl Fn(&str) -> Option<f64>) -> Result<Vec<Segment>, EdlError> {
+pub fn parse_csv(
+    csv_str: &str,
+    parse_time_fn: impl Fn(&str) -> Option<f64>,
+) -> Result<Vec<Segment>, EdlError> {
     let rows = csv_parse(csv_str)?;
     if rows.is_empty() {
         return Err(EdlError::UserFacing("No rows found".into()));
@@ -764,7 +899,11 @@ pub fn parse_csv(csv_str: &str, parse_time_fn: impl Fn(&str) -> Option<f64>) -> 
         let end = row.get(1).map(String::as_str);
         let name = row.get(2).map(String::as_str);
         let tag_columns: &[String] = row.get(3..).unwrap_or(&[]);
-        if row_index == 0 && start_col == "Start" && matches!(end, None | Some("End")) && matches!(name, None | Some("Name")) {
+        if row_index == 0
+            && start_col == "Start"
+            && matches!(end, None | Some("End"))
+            && matches!(name, None | Some("Name"))
+        {
             if end == Some("End") && name == Some("Name") {
                 tags_keys = Some(tag_columns.iter().map(|t| js_trim(t).to_owned()).collect());
             }
@@ -778,11 +917,22 @@ pub fn parse_csv(csv_str: &str, parse_time_fn: impl Fn(&str) -> Option<f64>) -> 
                 .iter()
                 .enumerate()
                 .filter(|(_, v)| !js_trim(v).is_empty())
-                .map(|(i, v)| (tags_keys.as_ref().and_then(|k| k.get(i)).cloned().unwrap_or_else(|| format!("tag{}", i + 1)), js_trim(v).to_owned()))
+                .map(|(i, v)| {
+                    (
+                        tags_keys
+                            .as_ref()
+                            .and_then(|k| k.get(i))
+                            .cloned()
+                            .unwrap_or_else(|| format!("tag{}", i + 1)),
+                        js_trim(v).to_owned(),
+                    )
+                })
                 .collect()
         });
         if start.is_nan() || end.is_some_and(f64::is_nan) {
-            return Err(EdlError::UserFacing("Invalid start or end value. Must contain a number of seconds".into()));
+            return Err(EdlError::UserFacing(
+                "Invalid start or end value. Must contain a number of seconds".into(),
+            ));
         }
         mapped.push(segment(start, end, name, tags));
     }
@@ -793,10 +943,22 @@ pub fn parse_csv(csv_str: &str, parse_time_fn: impl Fn(&str) -> Option<f64>) -> 
 // Cutlist
 // ---------------------------------------------------------------------------------------------
 
-static CUTLIST_SECTION_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^[{JS_WS}]*\[[{JS_WS}]*([^\]]*)[{JS_WS}]*\][{JS_WS}]*$")).expect("valid regex"));
-static CUTLIST_PARAM_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^[{JS_WS}]*([^=]+?)[{JS_WS}]*=[{JS_WS}]*([^\n\r\u{{2028}}\u{{2029}}]*?)[{JS_WS}]*$")).expect("valid regex"));
-static CUTLIST_COMMENT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^[{JS_WS}]*;.*$")).expect("valid regex"));
-static LINE_BREAKS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\n\r]+").expect("valid regex"));
+static CUTLIST_SECTION_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"^[{JS_WS}]*\[[{JS_WS}]*([^\]]*)[{JS_WS}]*\][{JS_WS}]*$"
+    ))
+    .expect("valid regex")
+});
+static CUTLIST_PARAM_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"^[{JS_WS}]*([^=]+?)[{JS_WS}]*=[{JS_WS}]*([^\n\r\u{{2028}}\u{{2029}}]*?)[{JS_WS}]*$"
+    ))
+    .expect("valid regex")
+});
+static CUTLIST_COMMENT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("^[{JS_WS}]*;.*$")).expect("valid regex"));
+static LINE_BREAKS_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[\n\r]+").expect("valid regex"));
 
 /// `parseCutlist`: the INI-like VirtualDub format; `[CutN]` sections with `Start` and `Duration` (seconds),
 /// numbered consecutively from 0. The end is rounded to two decimals.
@@ -837,8 +999,14 @@ pub fn parse_cutlist(cl_str: &str) -> Result<Vec<Segment>, EdlError> {
             Some(IniValue::Section(obj)) => obj,
             _ => break,
         };
-        let start = cut_entry.get("Start").and_then(|v| js_parse_float(v)).unwrap_or(f64::NAN);
-        let duration = cut_entry.get("Duration").and_then(|v| js_parse_float(v)).unwrap_or(f64::NAN);
+        let start = cut_entry
+            .get("Start")
+            .and_then(|v| js_parse_float(v))
+            .unwrap_or(f64::NAN);
+        let duration = cut_entry
+            .get("Duration")
+            .and_then(|v| js_parse_float(v))
+            .unwrap_or(f64::NAN);
         let end = js_round((start + duration + f64::EPSILON) * 100.0) / 100.0;
         if start.is_nan() {
             return Err(EdlError::Invariant("Invalid Start".into()));
@@ -855,7 +1023,12 @@ pub fn parse_cutlist(cl_str: &str) -> Result<Vec<Segment>, EdlError> {
 // MPlayer EDL and CMX 3600
 // ---------------------------------------------------------------------------------------------
 
-static MPLAYER_LINE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^[{JS_WS}]*([^{JS_WS}]+)[{JS_WS}]+([^{JS_WS}]+)[{JS_WS}]+([0-3])[{JS_WS}]*$")).expect("valid regex"));
+static MPLAYER_LINE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"^[{JS_WS}]*([^{JS_WS}]+)[{JS_WS}]+([^{JS_WS}]+)[{JS_WS}]+([0-3])[{JS_WS}]*$"
+    ))
+    .expect("valid regex")
+});
 
 /// `parseMplayerEdl`: lines of `start end type` where type 0 = cut away (inverted into "Cut" segments),
 /// 1 = mute, 2 = scene marker, 3 = commercial break.
@@ -863,7 +1036,9 @@ pub fn parse_mplayer_edl(text: &str) -> Result<Vec<Segment>, EdlError> {
     let mut cut_away = Vec::new();
     let mut others: Vec<(f64, f64, u8)> = Vec::new();
     for line in text.split('\n') {
-        let Some(m) = MPLAYER_LINE_RE.captures(line) else { continue };
+        let Some(m) = MPLAYER_LINE_RE.captures(line) else {
+            continue;
+        };
         let start = js_parse_float(&m[1]).unwrap_or(f64::NAN);
         let end = js_parse_float(&m[2]).unwrap_or(f64::NAN);
         if start.is_nan() || end.is_nan() || start < 0.0 || end < 0.0 || start >= end {
@@ -879,12 +1054,33 @@ pub fn parse_mplayer_edl(text: &str) -> Result<Vec<Segment>, EdlError> {
     fn named(segments: impl IntoIterator<Item = Segment>, name: &str, kind: u8) -> Vec<Segment> {
         segments
             .into_iter()
-            .map(|s| segment(s.start, s.end, Some(name.to_owned()), Some(BTreeMap::from([("mplayerEdlType".to_owned(), (kind - b'0').to_string())]))))
+            .map(|s| {
+                segment(
+                    s.start,
+                    s.end,
+                    Some(name.to_owned()),
+                    Some(BTreeMap::from([(
+                        "mplayerEdlType".to_owned(),
+                        (kind - b'0').to_string(),
+                    )])),
+                )
+            })
             .collect()
     }
     let mut out = named(inverted, "Cut", b'0');
-    for (kind, name) in [(b'1', "Mute"), (b'2', "Scene Marker"), (b'3', "Commercial Break")] {
-        out.extend(named(others.iter().filter(|(_, _, k)| *k == kind).map(|(s, e, _)| segment(*s, Some(*e), None, None)), name, kind));
+    for (kind, name) in [
+        (b'1', "Mute"),
+        (b'2', "Scene Marker"),
+        (b'3', "Commercial Break"),
+    ] {
+        out.extend(named(
+            others
+                .iter()
+                .filter(|(_, _, k)| *k == kind)
+                .map(|(s, e, _)| segment(*s, Some(*e), None, None)),
+            name,
+            kind,
+        ));
     }
     if out.is_empty() {
         return Err(EdlError::UserFacing("Invalid EDL data found".into()));
@@ -909,11 +1105,17 @@ pub struct EdlEvent {
 /// `cmx3600.ts parseCmx3600`: lines starting with an event number and at least eight columns become
 /// events; everything else (title, comments) is ignored. Only the first line is trimmed (BOM).
 pub fn parse_cmx3600(edl_content: &str) -> Vec<EdlEvent> {
-    static EVENT_NUMBER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^[0-9]+[{JS_WS}]+")).expect("valid regex"));
-    static WHITESPACE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("[{JS_WS}]+")).expect("valid regex"));
+    static EVENT_NUMBER_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(&format!(r"^[0-9]+[{JS_WS}]+")).expect("valid regex"));
+    static WHITESPACE_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(&format!("[{JS_WS}]+")).expect("valid regex"));
     let mut lines = edl_content.split('\n');
     let first = lines.next().unwrap_or("");
-    let first = if first.is_empty() { None } else { Some(js_trim(first).to_owned()) };
+    let first = if first.is_empty() {
+        None
+    } else {
+        Some(js_trim(first).to_owned())
+    };
     let mut events = Vec::new();
     for line in first.as_deref().into_iter().chain(lines) {
         if !EVENT_NUMBER_RE.is_match(line) {
@@ -936,7 +1138,9 @@ pub fn parse_cmx3600(edl_content: &str) -> Vec<EdlEvent> {
     events
 }
 
-static TIMECODE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]+)[:;]([0-9]+)[:;]([0-9]+)[:;]([0-9]+)$").expect("valid regex"));
+static TIMECODE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^([0-9]+)[:;]([0-9]+)[:;]([0-9]+)[:;]([0-9]+)$").expect("valid regex")
+});
 
 /// A `HH:MM:SS:FF` timecode in seconds at `fps`, exactly as luxon's `Duration.fromObject(...).as('seconds')`
 /// computes it (including its rounding artefacts).
@@ -946,11 +1150,17 @@ fn timecode_to_seconds(t: &str, fps: f64) -> Result<f64, EdlError> {
     };
     let hours = js_parse_int_10(&m[1]).unwrap_or(f64::NAN);
     let minutes = js_parse_int_10(&m[2]).unwrap_or(f64::NAN);
-    let seconds = js_parse_int_10(&m[3]).unwrap_or(f64::NAN) + js_parse_int_10(&m[4]).unwrap_or(f64::NAN) / fps;
+    let seconds = js_parse_int_10(&m[3]).unwrap_or(f64::NAN)
+        + js_parse_int_10(&m[4]).unwrap_or(f64::NAN) / fps;
     // luxon rejects non-finite values: `Invalid unit value NaN`.
-    let first_bad = [hours, minutes, seconds].into_iter().find(|v| !v.is_finite());
+    let first_bad = [hours, minutes, seconds]
+        .into_iter()
+        .find(|v| !v.is_finite());
     if let Some(bad) = first_bad {
-        return Err(EdlError::Message(format!("Invalid unit value {}", js_number_to_string(bad))));
+        return Err(EdlError::Message(format!(
+            "Invalid unit value {}",
+            js_number_to_string(bad)
+        )));
     }
     // shiftTo('seconds'): the integer part and the fraction are recombined.
     let mut own = 0.0;
@@ -973,7 +1183,11 @@ pub fn parse_edl_cmx3600(text: &str, fps: f64) -> Result<Vec<Segment>, EdlError>
                 start,
                 Some(end),
                 Some(event.event_number),
-                Some(BTreeMap::from([("reel".to_owned(), event.reel_number), ("trackType".to_owned(), event.track_type), ("transition".to_owned(), event.transition)])),
+                Some(BTreeMap::from([
+                    ("reel".to_owned(), event.reel_number),
+                    ("trackType".to_owned(), event.track_type),
+                    ("transition".to_owned(), event.transition),
+                ])),
             ))
         })
         .collect()
@@ -1023,7 +1237,11 @@ fn de_cue_time_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<CueT
             sec: o.get("sec").and_then(|v| v.as_f64()).unwrap_or(f64::NAN),
             frame: o.get("frame").and_then(|v| v.as_f64()).unwrap_or(f64::NAN),
         }),
-        _ => Some(CueTime { min: f64::NAN, sec: f64::NAN, frame: f64::NAN }),
+        _ => Some(CueTime {
+            min: f64::NAN,
+            sec: f64::NAN,
+            frame: f64::NAN,
+        }),
     })
 }
 
@@ -1077,9 +1295,12 @@ pub struct CueSheet {
 
 /// `.` in JavaScript does not cross line terminators (`\r`, `\u2028`, `\u2029`), so a lone `\r` makes a
 /// line "not a command".
-static CUE_COMMAND_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z]+)\s+([^\n\r\u{2028}\u{2029}]*)$").expect("valid regex"));
-static CUE_TIME_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]{2,}):([0-9]{2}):([0-9]{2})$").expect("valid regex"));
-static BLANK_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^[{JS_WS}]*$")).expect("valid regex"));
+static CUE_COMMAND_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^([A-Z]+)\s+([^\n\r\u{2028}\u{2029}]*)$").expect("valid regex"));
+static CUE_TIME_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^([0-9]{2,}):([0-9]{2}):([0-9]{2})$").expect("valid regex"));
+static BLANK_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("^[{JS_WS}]*$")).expect("valid regex"));
 
 fn cue_parse_time(time: &str) -> Result<CueTime, EdlError> {
     let Some(m) = CUE_TIME_RE.captures(time) else {
@@ -1091,10 +1312,16 @@ fn cue_parse_time(time: &str) -> Result<CueTime, EdlError> {
         frame: js_parse_int_10(&m[3]).unwrap_or(f64::NAN),
     };
     if time.sec > 59.0 {
-        return Err(EdlError::Message(format!("Time second should be less than 60: {}", &m[0])));
+        return Err(EdlError::Message(format!(
+            "Time second should be less than 60: {}",
+            &m[0]
+        )));
     }
     if time.frame > 74.0 {
-        return Err(EdlError::Message(format!("Time frame should be less than 75: {}", &m[0])));
+        return Err(EdlError::Message(format!(
+            "Time frame should be less than 75: {}",
+            &m[0]
+        )));
     }
     Ok(time)
 }
@@ -1154,35 +1381,59 @@ pub fn parse_cue(text: &str) -> Result<CueSheet, EdlError> {
             "CATALOG" => sheet.catalog = param(0),
             "CDTEXTFILE" => sheet.cd_text_file = param(0),
             "FILE" => {
-                let needs_new = sheet.files.as_ref().and_then(|f| f.last()).is_none_or(|f| f.name.is_some());
+                let needs_new = sheet
+                    .files
+                    .as_ref()
+                    .and_then(|f| f.last())
+                    .is_none_or(|f| f.name.is_some());
                 if needs_new {
-                    sheet.files.get_or_insert_with(Vec::new).push(CueFile::default());
+                    sheet
+                        .files
+                        .get_or_insert_with(Vec::new)
+                        .push(CueFile::default());
                 }
-                let file = sheet.files.as_mut().and_then(|f| f.last_mut()).expect("just pushed");
+                let file = sheet
+                    .files
+                    .as_mut()
+                    .and_then(|f| f.last_mut())
+                    .expect("just pushed");
                 file.name = param(0);
                 file.kind = param(1);
             }
             "FLAGS" => match sheet.track.as_mut() {
                 Some(track) => track.flags = Some(params.clone()),
-                None => return Err(EdlError::Message(format!("No track for adding flag: {params_text}"))),
+                None => {
+                    return Err(EdlError::Message(format!(
+                        "No track for adding flag: {params_text}"
+                    )))
+                }
             },
             "INDEX" => {
                 let number = param(0).and_then(|p| js_parse_int_10(&p));
                 let time = time_param(1)?;
                 let Some(track) = sheet.track.as_mut() else {
-                    return Err(EdlError::Message(format!("No track found for index {params_text}")));
+                    return Err(EdlError::Message(format!(
+                        "No track found for index {params_text}"
+                    )));
                 };
                 touches_track = true;
                 if track.postgap.is_some() {
-                    return Err(EdlError::Message("POSTGAP should be after all indexes".into()));
+                    return Err(EdlError::Message(
+                        "POSTGAP should be after all indexes".into(),
+                    ));
                 }
                 if let Some(number) = number {
                     if !(0.0..=99.0).contains(&number) {
-                        return Err(EdlError::Message(format!("Index number must between 0 and 99: {}", js_number_to_string(number))));
+                        return Err(EdlError::Message(format!(
+                            "Index number must between 0 and 99: {}",
+                            js_number_to_string(number)
+                        )));
                     }
                     if number == 1.0 {
                         let Some(file) = sheet.files.as_mut().and_then(|f| f.last_mut()) else {
-                            return Err(EdlError::TypeError("Cannot read properties of null (reading 'tracks')".into()));
+                            return Err(EdlError::TypeError(
+                                "Cannot read properties of null (reading 'tracks')".into(),
+                            ));
                         };
                         file.tracks.get_or_insert_with(Vec::new).push(track.clone());
                         pushed = true;
@@ -1191,25 +1442,38 @@ pub fn parse_cue(text: &str) -> Result<CueSheet, EdlError> {
                 match &track.indexes {
                     None => {
                         if number.is_some_and(|n| n > 2.0) {
-                            return Err(EdlError::Message(format!("Invalid index number {}, First index number must be 0 or 1", js_number_to_string(number.unwrap_or(f64::NAN)))));
+                            return Err(EdlError::Message(format!(
+                                "Invalid index number {}, First index number must be 0 or 1",
+                                js_number_to_string(number.unwrap_or(f64::NAN))
+                            )));
                         }
                         track.indexes = Some(Vec::new());
                     }
                     Some(indexes) => {
                         let last = indexes.last().and_then(|i| i.number).unwrap_or(f64::NAN);
                         if number != Some(last + 1.0) {
-                            return Err(EdlError::Message(format!("Invalid index number: {}, it should follow the last sequence", js_number_to_string(number.unwrap_or(f64::NAN)))));
+                            return Err(EdlError::Message(format!(
+                                "Invalid index number: {}, it should follow the last sequence",
+                                js_number_to_string(number.unwrap_or(f64::NAN))
+                            )));
                         }
                     }
                 }
-                track.indexes.as_mut().expect("set above").push(CueIndex { time: Some(time), number });
+                track.indexes.as_mut().expect("set above").push(CueIndex {
+                    time: Some(time),
+                    number,
+                });
             }
             "ISRC" => match sheet.track.as_mut() {
                 Some(track) => {
                     track.isrc = param(0);
                     touches_track = true;
                 }
-                None => return Err(EdlError::Message(format!("No track for adding isrc: {params_text}"))),
+                None => {
+                    return Err(EdlError::Message(format!(
+                        "No track for adding isrc: {params_text}"
+                    )))
+                }
             },
             "PERFORMER" => match sheet.track.as_mut() {
                 Some(track) => {
@@ -1221,7 +1485,9 @@ pub fn parse_cue(text: &str) -> Result<CueSheet, EdlError> {
             "POSTGAP" => match sheet.track.as_mut() {
                 Some(track) => {
                     if track.postgap.is_some() {
-                        return Err(EdlError::Message("only one POSTGAP is allowed for a track".into()));
+                        return Err(EdlError::Message(
+                            "only one POSTGAP is allowed for a track".into(),
+                        ));
                     }
                     track.postgap = Some(time_param(0)?);
                     touches_track = true;
@@ -1231,17 +1497,24 @@ pub fn parse_cue(text: &str) -> Result<CueSheet, EdlError> {
             "PREGAP" => match sheet.track.as_mut() {
                 Some(track) => {
                     if track.pregap.is_some() {
-                        return Err(EdlError::Message("only one PREGAP is allowed for a track".into()));
+                        return Err(EdlError::Message(
+                            "only one PREGAP is allowed for a track".into(),
+                        ));
                     }
                     if track.indexes.as_ref().is_some_and(|i| !i.is_empty()) {
-                        return Err(EdlError::Message("PREGAP should be before any INDEX".into()));
+                        return Err(EdlError::Message(
+                            "PREGAP should be before any INDEX".into(),
+                        ));
                     }
                     track.pregap = Some(time_param(0)?);
                     touches_track = true;
                 }
                 None => return Err(EdlError::Message("PREGAP can only used in TRACK".into())),
             },
-            "REM" => sheet.rem.get_or_insert_with(Vec::new).push(params.join(" ")),
+            "REM" => sheet
+                .rem
+                .get_or_insert_with(Vec::new)
+                .push(params.join(" ")),
             "SONGWRITER" => match sheet.track.as_mut() {
                 Some(track) => {
                     track.song_writer = param(0);
@@ -1257,10 +1530,18 @@ pub fn parse_cue(text: &str) -> Result<CueSheet, EdlError> {
                 None => sheet.title = param(0),
             },
             "TRACK" => {
-                sheet.track = Some(CueTrack { number: param(0).and_then(|p| js_parse_int_10(&p)), kind: param(1), ..CueTrack::default() });
+                sheet.track = Some(CueTrack {
+                    number: param(0).and_then(|p| js_parse_int_10(&p)),
+                    kind: param(1),
+                    ..CueTrack::default()
+                });
                 pushed = false;
             }
-            other => return Err(EdlError::TypeError(format!("commandMap[{other}] is not a function"))),
+            other => {
+                return Err(EdlError::TypeError(format!(
+                    "commandMap[{other}] is not a function"
+                )))
+            }
         }
         if touches_track {
             sync(&mut sheet, pushed);
@@ -1268,7 +1549,9 @@ pub fn parse_cue(text: &str) -> Result<CueSheet, EdlError> {
     }
     let Some(files) = &mut sheet.files else {
         // `cuesheet.files[cuesheet.files.length - 1].name` on the library's initial `null`.
-        return Err(EdlError::TypeError("Cannot read properties of null (reading 'length')".into()));
+        return Err(EdlError::TypeError(
+            "Cannot read properties of null (reading 'length')".into(),
+        ));
     };
     if files.last().is_none_or(|f| f.name.is_none()) {
         files.pop();
@@ -1281,21 +1564,34 @@ pub fn parse_cue(text: &str) -> Result<CueSheet, EdlError> {
 pub fn parse_cuesheet(cuesheet: &CueSheet) -> Result<Vec<Segment>, EdlError> {
     fn get_time(track: Option<&CueTrack>) -> Result<Option<f64>, EdlError> {
         let Some(track) = track else {
-            return Err(EdlError::TypeError("Cannot read properties of undefined (reading '0')".into()));
+            return Err(EdlError::TypeError(
+                "Cannot read properties of undefined (reading '0')".into(),
+            ));
         };
         let index = match &track.indexes {
-            None => return Err(EdlError::TypeError("Cannot read properties of null (reading '0')".into())),
+            None => {
+                return Err(EdlError::TypeError(
+                    "Cannot read properties of null (reading '0')".into(),
+                ))
+            }
             Some(indexes) => indexes.first(),
         };
-        let Some(time) = index.and_then(|i| i.time.as_ref()) else { return Ok(None) };
+        let Some(time) = index.and_then(|i| i.time.as_ref()) else {
+            return Ok(None);
+        };
         Ok(Some((time.min * 60.0) + time.sec + time.frame / 75.0))
     }
     let Some(file) = cuesheet.files.as_ref().and_then(|f| f.first()) else {
-        return Err(EdlError::TypeError("Cannot destructure property 'tracks' of 'cuesheet.files[0]' as it is undefined.".into()));
+        return Err(EdlError::TypeError(
+            "Cannot destructure property 'tracks' of 'cuesheet.files[0]' as it is undefined."
+                .into(),
+        ));
     };
     let Some(tracks) = &file.tracks else {
         // cue-parser leaves `tracks` null until an `INDEX 01` is seen.
-        return Err(EdlError::TypeError("Cannot read properties of null (reading 'map')".into()));
+        return Err(EdlError::TypeError(
+            "Cannot read properties of null (reading 'map')".into(),
+        ));
     };
     let mut out = Vec::new();
     for (i, track) in tracks.iter().enumerate() {
@@ -1304,8 +1600,16 @@ pub fn parse_cuesheet(cuesheet: &CueSheet) -> Result<Vec<Segment>, EdlError> {
             None => None,
         };
         // The library leaves title/performer `null` when absent: those tag entries are dropped.
-        let tags = [("performer", &track.performer), ("title", &track.title)].into_iter().filter_map(|(k, v)| v.clone().map(|v| (k.to_owned(), v))).collect::<BTreeMap<_, _>>();
-        out.push(segment(get_time(Some(track))?.unwrap_or(0.0), end, track.title.clone(), Some(tags)));
+        let tags = [("performer", &track.performer), ("title", &track.title)]
+            .into_iter()
+            .filter_map(|(k, v)| v.clone().map(|v| (k.to_owned(), v)))
+            .collect::<BTreeMap<_, _>>();
+        out.push(segment(
+            get_time(Some(track))?.unwrap_or(0.0),
+            end,
+            track.title.clone(),
+            Some(tags),
+        ));
     }
     Ok(out)
 }
@@ -1316,13 +1620,22 @@ pub fn parse_cuesheet(cuesheet: &CueSheet) -> Result<Vec<Segment>, EdlError> {
 
 /// `parsePbf`: UTF-16LE text with lines `id=milliseconds*name`; every bookmark becomes a marker.
 pub fn parse_pbf(buf: &[u8]) -> Vec<Segment> {
-    static PBF_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]+=([0-9]+)\*([^*]+)*([^*]+)?").expect("valid regex"));
-    let units: Vec<u16> = buf.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    static PBF_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[0-9]+=([0-9]+)\*([^*]+)*([^*]+)?").expect("valid regex"));
+    let units: Vec<u16> = buf
+        .chunks_exact(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .collect();
     let text = String::from_utf16_lossy(&units);
     text.split('\n')
         .filter_map(|line| {
             let m = PBF_RE.captures(line)?;
-            Some(segment(js_parse_int_10(&m[1]).unwrap_or(f64::NAN) / 1000.0, None, m.get(2).map(|g| g.as_str().to_owned()), None))
+            Some(segment(
+                js_parse_int_10(&m[1]).unwrap_or(f64::NAN) / 1000.0,
+                None,
+                m.get(2).map(|g| g.as_str().to_owned()),
+                None,
+            ))
         })
         .collect()
 }
@@ -1397,7 +1710,12 @@ struct XmlNode {
 }
 
 fn new_node(tagname: &str) -> XmlNode {
-    XmlNode { tagname: tagname.to_owned(), attrs: Vec::new(), text: XmlVal::Str(String::new()), children: Vec::new() }
+    XmlNode {
+        tagname: tagname.to_owned(),
+        attrs: Vec::new(),
+        text: XmlVal::Str(String::new()),
+        children: Vec::new(),
+    }
 }
 
 fn utf16_len(chars: &[char]) -> usize {
@@ -1440,9 +1758,13 @@ fn read_tag_exp(chars: &[char], from: usize, closing: &str) -> Option<(String, u
 /// `strnum`'s `toNumber` with fast-xml-parser's options: hex integers, leading zeros and e-notation are
 /// numbers; anything else is left as the string it was.
 fn strnum(s: &str) -> XmlVal {
-    static HEX_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[-+]?0x[a-fA-F0-9]+$").expect("valid regex"));
-    static E_NOTATION_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([-+])?(0*)([0-9]*(\.[0-9]*)?[eE][-+]?[0-9]+)$").expect("valid regex"));
-    static NUM_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([-+])?(0*)([0-9]*(\.[0-9]*)?)$").expect("valid regex"));
+    static HEX_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[-+]?0x[a-fA-F0-9]+$").expect("valid regex"));
+    static E_NOTATION_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^([-+])?(0*)([0-9]*(\.[0-9]*)?[eE][-+]?[0-9]+)$").expect("valid regex")
+    });
+    static NUM_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^([-+])?(0*)([0-9]*(\.[0-9]*)?)$").expect("valid regex"));
     let t = js_trim(s);
     let as_string = || XmlVal::Str(s.to_owned());
     if t.is_empty() {
@@ -1469,7 +1791,9 @@ fn strnum(s: &str) -> XmlVal {
         if leading_zeros > 1 && adjacent {
             return as_string();
         }
-        if leading_zeros == 1 && (body.starts_with(&format!(".{e_char}")) || body.starts_with(e_char)) {
+        if leading_zeros == 1
+            && (body.starts_with(&format!(".{e_char}")) || body.starts_with(e_char))
+        {
             return as_number();
         }
         if leading_zeros > 0 && adjacent {
@@ -1477,7 +1801,9 @@ fn strnum(s: &str) -> XmlVal {
         }
         return as_number();
     }
-    let Some(m) = NUM_RE.captures(t) else { return as_string() };
+    let Some(m) = NUM_RE.captures(t) else {
+        return as_string();
+    };
     let sign = m.get(1).map(|g| g.as_str()).unwrap_or("");
     let leading_zeros = &m[2];
     let trimmed_zeros = trim_zeros(&m[3]);
@@ -1485,14 +1811,27 @@ fn strnum(s: &str) -> XmlVal {
         return as_number();
     }
     let parsed = js_number_to_string(num);
-    if parsed.contains(['e', 'E']) || t.contains('.') && (parsed == "0" || parsed == trimmed_zeros || parsed == format!("{sign}{trimmed_zeros}")) {
+    if parsed.contains(['e', 'E'])
+        || t.contains('.')
+            && (parsed == "0"
+                || parsed == trimmed_zeros
+                || parsed == format!("{sign}{trimmed_zeros}"))
+    {
         return as_number();
     }
     if t.contains('.') {
         return as_string();
     }
-    let n = if leading_zeros.is_empty() { t.to_owned() } else { trimmed_zeros };
-    if n == parsed || n == format!("{sign}{parsed}") { as_number() } else { as_string() }
+    let n = if leading_zeros.is_empty() {
+        t.to_owned()
+    } else {
+        trimmed_zeros
+    };
+    if n == parsed || n == format!("{sign}{parsed}") {
+        as_number()
+    } else {
+        as_string()
+    }
 }
 
 fn trim_zeros(s: &str) -> String {
@@ -1517,11 +1856,15 @@ fn js_parse_int_radix(s: &str, radix: u32) -> Option<u32> {
         Some(b'+') => (1, &s[1..]),
         _ => (1, s),
     };
-    let end = digits.find(|c: char| !c.is_digit(radix)).unwrap_or(digits.len());
+    let end = digits
+        .find(|c: char| !c.is_digit(radix))
+        .unwrap_or(digits.len());
     if end == 0 {
         return None;
     }
-    let n = u64::from_str_radix(&digits[..end], radix).ok().map(|n| sign * n.min(i64::MAX as u64) as i64)?;
+    let n = u64::from_str_radix(&digits[..end], radix)
+        .ok()
+        .map(|n| sign * n.min(i64::MAX as u64) as i64)?;
     (0..=0x10FFFF).contains(&n).then_some(n as u32)
 }
 
@@ -1562,11 +1905,19 @@ fn decode_entities(s: &str, xml_1_1: bool, declared: &[(String, String)]) -> Str
                 };
                 match js_parse_int_radix(digits, radix) {
                     Some(0 | 0xD800..=0xDFFF) => Some(String::new()),
-                    Some(1..=0x1F) if !matches!(js_parse_int_radix(digits, radix), Some(9 | 10 | 13)) && !xml_1_1 => Some(String::new()),
+                    Some(1..=0x1F)
+                        if !matches!(js_parse_int_radix(digits, radix), Some(9 | 10 | 13))
+                            && !xml_1_1 =>
+                    {
+                        Some(String::new())
+                    }
                     _ => None,
                 }
             }
-            _ => declared.iter().find(|(name, _)| *name == token).map(|(_, value)| value.clone()),
+            _ => declared
+                .iter()
+                .find(|(name, _)| *name == token)
+                .map(|(_, value)| value.clone()),
         };
         if let Some(replacement) = replacement {
             out.extend(chars[last..i].iter());
@@ -1582,12 +1933,22 @@ fn decode_entities(s: &str, xml_1_1: bool, declared: &[(String, String)]) -> Str
 }
 
 /// `parseTextData`: trimmed, entity-decoded, then `true`/`false`/number/string; empty text gives `None`.
-fn parse_text_data(text: &str, trim: bool, decode: bool, xml_1_1: bool, declared: &[(String, String)]) -> Option<XmlVal> {
+fn parse_text_data(
+    text: &str,
+    trim: bool,
+    decode: bool,
+    xml_1_1: bool,
+    declared: &[(String, String)],
+) -> Option<XmlVal> {
     let val = if trim { js_trim(text) } else { text };
     if val.is_empty() {
         return None;
     }
-    let val = if decode { decode_entities(val, xml_1_1, declared) } else { val.to_owned() };
+    let val = if decode {
+        decode_entities(val, xml_1_1, declared)
+    } else {
+        val.to_owned()
+    };
     Some(match val.as_str() {
         "true" => XmlVal::Bool(true),
         "false" => XmlVal::Bool(false),
@@ -1597,7 +1958,11 @@ fn parse_text_data(text: &str, trim: bool, decode: bool, xml_1_1: bool, declared
 
 /// `buildAttributesMap`: `name="value"` pairs (values trimmed and decoded). The `version` of an `<?xml>`
 /// declaration is returned so the entity decoder knows the XML version.
-fn parse_attributes(tag_exp: &str, xml_1_1: &mut bool, declared: &[(String, String)]) -> Vec<(String, String)> {
+fn parse_attributes(
+    tag_exp: &str,
+    xml_1_1: &mut bool,
+    declared: &[(String, String)],
+) -> Vec<(String, String)> {
     let chars: Vec<char> = tag_exp.chars().collect();
     let mut attrs = Vec::new();
     let mut i = 0;
@@ -1627,7 +1992,9 @@ fn parse_attributes(tag_exp: &str, xml_1_1: &mut bool, declared: &[(String, Stri
         while i < chars.len() && is_js_ws(chars[i]) {
             i += 1;
         }
-        let Some(quote) = chars.get(i).copied() else { break };
+        let Some(quote) = chars.get(i).copied() else {
+            break;
+        };
         if quote != '"' && quote != '\'' {
             continue;
         }
@@ -1677,7 +2044,8 @@ fn read_doctype(chars: &[char], i: usize) -> Result<(usize, Vec<(String, String)
                     i += 1;
                 }
                 let name_start = i;
-                while i < chars.len() && !is_js_ws(chars[i]) && chars[i] != '"' && chars[i] != '\'' {
+                while i < chars.len() && !is_js_ws(chars[i]) && chars[i] != '"' && chars[i] != '\''
+                {
                     i += 1;
                 }
                 let name: String = chars[name_start..i].iter().collect();
@@ -1686,10 +2054,14 @@ fn read_doctype(chars: &[char], i: usize) -> Result<(usize, Vec<(String, String)
                 }
                 let following: String = chars[i..(i + 6).min(chars.len())].iter().collect();
                 if following.to_uppercase() == "SYSTEM" {
-                    return Err(EdlError::Message("External entities are not supported".into()));
+                    return Err(EdlError::Message(
+                        "External entities are not supported".into(),
+                    ));
                 }
                 if chars.get(i) == Some(&'%') {
-                    return Err(EdlError::Message("Parameter entities are not supported".into()));
+                    return Err(EdlError::Message(
+                        "Parameter entities are not supported".into(),
+                    ));
                 }
                 if let Some(q) = chars.get(i).copied() {
                     if q == '"' || q == '\'' {
@@ -1704,7 +2076,9 @@ fn read_doctype(chars: &[char], i: usize) -> Result<(usize, Vec<(String, String)
                         }
                     }
                 }
-            } else if has_body && (starts(i, "!ELEMENT") || starts(i, "!ATTLIST") || starts(i, "!NOTATION")) {
+            } else if has_body
+                && (starts(i, "!ELEMENT") || starts(i, "!ATTLIST") || starts(i, "!NOTATION"))
+            {
                 // not supported, skipped
             } else if starts(i, "!--") {
                 comment = true;
@@ -1714,7 +2088,9 @@ fn read_doctype(chars: &[char], i: usize) -> Result<(usize, Vec<(String, String)
             angle_brackets += 1;
         } else if c == '>' {
             if comment {
-                if chars.get(i.wrapping_sub(1)) == Some(&'-') && chars.get(i.wrapping_sub(2)) == Some(&'-') {
+                if chars.get(i.wrapping_sub(1)) == Some(&'-')
+                    && chars.get(i.wrapping_sub(2)) == Some(&'-')
+                {
                     comment = false;
                     angle_brackets -= 1;
                 }
@@ -1753,14 +2129,25 @@ fn compress(node: &XmlNode) -> XmlVal {
         if child.tagname == "#text" {
             text = Some(match text {
                 None => child.text.clone(),
-                Some(prev) => XmlVal::Str(format!("{}{}", xml_to_js_string(&prev), xml_to_js_string(&child.text))),
+                Some(prev) => XmlVal::Str(format!(
+                    "{}{}",
+                    xml_to_js_string(&prev),
+                    xml_to_js_string(&child.text)
+                )),
             });
             continue;
         }
         let mut val = compress(child);
-        let XmlVal::Obj(val_fields) = &mut val else { unreachable!("compress always builds an object") };
+        let XmlVal::Obj(val_fields) = &mut val else {
+            unreachable!("compress always builds an object")
+        };
         if !child.attrs.is_empty() {
-            val_fields.extend(child.attrs.iter().map(|(k, v)| (format!("@_{k}"), XmlVal::Str(v.clone()))));
+            val_fields.extend(
+                child
+                    .attrs
+                    .iter()
+                    .map(|(k, v)| (format!("@_{k}"), XmlVal::Str(v.clone()))),
+            );
         } else if val_fields.len() == 1 && val_fields[0].0 == "#text" {
             val = val_fields.swap_remove(0).1;
         } else if val_fields.is_empty() {
@@ -1778,20 +2165,32 @@ fn compress(node: &XmlNode) -> XmlVal {
 
 /// `new XMLParser({ ignoreAttributes }).parse(xmlStr)` for well-formed XML.
 fn xml_parse(xml_str: &str, ignore_attributes: bool) -> Result<XmlVal, EdlError> {
-    let chars: Vec<char> = xml_str.replace("\r\n", "\n").replace('\r', "\n").chars().collect();
+    let chars: Vec<char> = xml_str
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .chars()
+        .collect();
     let mut xml_1_1 = false;
     let mut doctype_found = false;
     let mut declared: Vec<(String, String)> = Vec::new();
     let mut stack: Vec<XmlNode> = Vec::new();
     let mut current = new_node("!xml");
     let mut text_data = String::new();
-    let save_text = |current: &mut XmlNode, text_data: &mut String, declared: &[(String, String)], xml_1_1: bool| {
+    let save_text = |current: &mut XmlNode,
+                     text_data: &mut String,
+                     declared: &[(String, String)],
+                     xml_1_1: bool| {
         if text_data.is_empty() {
             return;
         }
         if let Some(val) = parse_text_data(text_data, true, true, xml_1_1, declared) {
             if !matches!(&val, XmlVal::Str(s) if s.is_empty()) {
-                current.children.push(XmlNode { tagname: "#text".into(), attrs: Vec::new(), text: val, children: Vec::new() });
+                current.children.push(XmlNode {
+                    tagname: "#text".into(),
+                    attrs: Vec::new(),
+                    text: val,
+                    children: Vec::new(),
+                });
             }
         }
         text_data.clear();
@@ -1806,7 +2205,8 @@ fn xml_parse(xml_str: &str, ignore_attributes: bool) -> Result<XmlVal, EdlError>
         match chars.get(i + 1) {
             // Closing tag: the current node is completed (whatever its name).
             Some('/') => {
-                let close = find_seq(&chars, i, ">").ok_or_else(|| EdlError::Message("Closing Tag is not closed.".into()))?;
+                let close = find_seq(&chars, i, ">")
+                    .ok_or_else(|| EdlError::Message("Closing Tag is not closed.".into()))?;
                 save_text(&mut current, &mut text_data, &declared, xml_1_1);
                 let done = match stack.pop() {
                     Some(parent) => std::mem::replace(&mut current, parent),
@@ -1817,7 +2217,8 @@ fn xml_parse(xml_str: &str, ignore_attributes: bool) -> Result<XmlVal, EdlError>
             }
             // Processing instruction (the `<?xml … ?>` declaration included) becomes an element.
             Some('?') => {
-                let (tag_exp, close) = read_tag_exp(&chars, i + 1, "?>").ok_or_else(|| EdlError::Message("Pi Tag is not closed.".into()))?;
+                let (tag_exp, close) = read_tag_exp(&chars, i + 1, "?>")
+                    .ok_or_else(|| EdlError::Message("Pi Tag is not closed.".into()))?;
                 save_text(&mut current, &mut text_data, &declared, xml_1_1);
                 let mut attrs = parse_attributes(&tag_exp, &mut xml_1_1, &declared);
                 if ignore_attributes {
@@ -1828,17 +2229,25 @@ fn xml_parse(xml_str: &str, ignore_attributes: bool) -> Result<XmlVal, EdlError>
                 if tag_name != tag_exp {
                     child.attrs = attrs;
                 }
-                child.children.push(XmlNode { tagname: "#text".into(), attrs: Vec::new(), text: XmlVal::Str(String::new()), children: Vec::new() });
+                child.children.push(XmlNode {
+                    tagname: "#text".into(),
+                    attrs: Vec::new(),
+                    text: XmlVal::Str(String::new()),
+                    children: Vec::new(),
+                });
                 current.children.push(child);
                 i = close + 2;
             }
             Some('!') if chars.get(i + 2) == Some(&'-') && chars.get(i + 3) == Some(&'-') => {
-                let end = find_seq(&chars, i + 4, "-->").ok_or_else(|| EdlError::Message("Comment is not closed.".into()))?;
+                let end = find_seq(&chars, i + 4, "-->")
+                    .ok_or_else(|| EdlError::Message("Comment is not closed.".into()))?;
                 i = end + 3;
             }
             Some('!') if chars.get(i + 2) == Some(&'D') => {
                 if doctype_found {
-                    return Err(EdlError::Message("Multiple DOCTYPE declarations found.".into()));
+                    return Err(EdlError::Message(
+                        "Multiple DOCTYPE declarations found.".into(),
+                    ));
                 }
                 doctype_found = true;
                 let (end, entities) = read_doctype(&chars, i)?;
@@ -1846,21 +2255,37 @@ fn xml_parse(xml_str: &str, ignore_attributes: bool) -> Result<XmlVal, EdlError>
                 i = end + 1;
             }
             Some('!') if chars.get(i + 2) == Some(&'[') => {
-                let close = find_seq(&chars, i, "]]>").ok_or_else(|| EdlError::Message("CDATA is not closed.".into()))?;
+                let close = find_seq(&chars, i, "]]>")
+                    .ok_or_else(|| EdlError::Message("CDATA is not closed.".into()))?;
                 let content: String = chars[i + 9..close].iter().collect();
                 save_text(&mut current, &mut text_data, &declared, xml_1_1);
-                let val = parse_text_data(&content, false, false, xml_1_1, &declared).unwrap_or(XmlVal::Str(String::new()));
-                current.children.push(XmlNode { tagname: "#text".into(), attrs: Vec::new(), text: val, children: Vec::new() });
+                let val = parse_text_data(&content, false, false, xml_1_1, &declared)
+                    .unwrap_or(XmlVal::Str(String::new()));
+                current.children.push(XmlNode {
+                    tagname: "#text".into(),
+                    attrs: Vec::new(),
+                    text: val,
+                    children: Vec::new(),
+                });
                 i = close + 3;
             }
             // Opening tag.
             Some(_) => {
                 let (tag_exp, close) = read_tag_exp(&chars, i + 1, ">").ok_or_else(|| {
-                    let context: String = chars[i.saturating_sub(50)..(i + 50).min(chars.len())].iter().collect();
-                    EdlError::Message(format!("readTagExp returned undefined at position {}. Context: \"{}\"", utf16_len(&chars[..i]), context))
+                    let context: String = chars[i.saturating_sub(50)..(i + 50).min(chars.len())]
+                        .iter()
+                        .collect();
+                    EdlError::Message(format!(
+                        "readTagExp returned undefined at position {}. Context: \"{}\"",
+                        utf16_len(&chars[..i]),
+                        context
+                    ))
                 })?;
                 let (tag_name, rest) = match tag_exp.find(is_js_ws) {
-                    Some(sep) => (tag_exp[..sep].to_owned(), js_trim_start(&tag_exp[sep + 1..]).to_owned()),
+                    Some(sep) => (
+                        tag_exp[..sep].to_owned(),
+                        js_trim_start(&tag_exp[sep + 1..]).to_owned(),
+                    ),
                     None => (tag_exp.clone(), String::new()),
                 };
                 if tag_name == "#text" {
@@ -1912,7 +2337,10 @@ fn xml_parse(xml_str: &str, ignore_attributes: bool) -> Result<XmlVal, EdlError>
 /// `sequence`), `in`/`out` divided by the rate's `timebase`.
 pub fn parse_xmeml(xml_str: &str) -> Result<Vec<Segment>, EdlError> {
     let xml = xml_parse(xml_str, true)?;
-    let xmeml = xml.get("xmeml").filter(|x| x.truthy()).ok_or_else(|| EdlError::Message("Root element <xmeml> not found in file".into()))?;
+    let xmeml = xml
+        .get("xmeml")
+        .filter(|x| x.truthy())
+        .ok_or_else(|| EdlError::Message("Root element <xmeml> not found in file".into()))?;
     // `if (xmeml.project?.children?.sequence) … else if (xmeml.sequence) …`: an empty `<sequence/>` parses
     // to `""`, which is falsy.
     let sequence = xmeml
@@ -1922,7 +2350,12 @@ pub fn parse_xmeml(xml_str: &str) -> Result<Vec<Segment>, EdlError> {
         .filter(|s| s.truthy())
         .or_else(|| xmeml.get("sequence").filter(|s| s.truthy()))
         .ok_or_else(|| EdlError::Message("No <sequence> element found".into()))?;
-    let track = sequence.get("media").and_then(|m| m.get("video")).and_then(|v| v.get("track")).filter(|t| t.truthy()).ok_or_else(|| EdlError::Message("No <track> element found".into()))?;
+    let track = sequence
+        .get("media")
+        .and_then(|m| m.get("video"))
+        .and_then(|v| v.get("track"))
+        .filter(|t| t.truthy())
+        .ok_or_else(|| EdlError::Message("No <track> element found".into()))?;
     let main_track = match track {
         XmlVal::Arr(tracks) => tracks.first(),
         other => Some(other),
@@ -1930,9 +2363,14 @@ pub fn parse_xmeml(xml_str: &str) -> Result<Vec<Segment>, EdlError> {
     let mut out = Vec::new();
     for item in XmlVal::list(main_track.and_then(|t| t.get("clipitem"))) {
         let Some(rate) = item.get("rate") else {
-            return Err(EdlError::TypeError("Cannot read properties of undefined (reading 'timebase')".into()));
+            return Err(EdlError::TypeError(
+                "Cannot read properties of undefined (reading 'timebase')".into(),
+            ));
         };
-        let timebase = rate.get("timebase").map(XmlVal::to_number).unwrap_or(f64::NAN);
+        let timebase = rate
+            .get("timebase")
+            .map(XmlVal::to_number)
+            .unwrap_or(f64::NAN);
         let start = item.get("in").map(XmlVal::to_number).unwrap_or(f64::NAN) / timebase;
         let end = item.get("out").map(XmlVal::to_number).unwrap_or(f64::NAN) / timebase;
         out.push(segment(start, Some(end), None, None));
@@ -1942,10 +2380,14 @@ pub fn parse_xmeml(xml_str: &str) -> Result<Vec<Segment>, EdlError> {
 
 /// FCPXML time attribute: `num/dens` or `decimal` seconds.
 fn fcpxml_get_time(s: &str) -> Result<f64, EdlError> {
-    static RATIONAL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]+)/([0-9]+)s$").expect("valid regex"));
-    static SECONDS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]+(?:\.[0-9]+)?)s$").expect("valid regex"));
+    static RATIONAL_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^([0-9]+)/([0-9]+)s$").expect("valid regex"));
+    static SECONDS_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^([0-9]+(?:\.[0-9]+)?)s$").expect("valid regex"));
     if let Some(m) = RATIONAL_RE.captures(s) {
-        return Ok(js_parse_int_10(&m[1]).unwrap_or(f64::NAN) / js_parse_int_10(&m[2]).unwrap_or(f64::NAN));
+        return Ok(
+            js_parse_int_10(&m[1]).unwrap_or(f64::NAN) / js_parse_int_10(&m[2]).unwrap_or(f64::NAN)
+        );
     }
     if let Some(m) = SECONDS_RE.captures(s) {
         return Ok(js_parse_float(&m[1]).unwrap_or(f64::NAN));
@@ -1957,8 +2399,17 @@ fn fcpxml_get_time(s: &str) -> Result<f64, EdlError> {
 /// `start + duration` from their attributes.
 pub fn parse_fcpxml(xml_str: &str) -> Result<Vec<Segment>, EdlError> {
     let xml = xml_parse(xml_str, false)?;
-    let fcpxml = xml.get("fcpxml").filter(|x| x.truthy()).ok_or_else(|| EdlError::Message("Root element <fcpxml> not found in file".into()))?;
-    let clips = fcpxml.get("library").and_then(|l| l.get("event")).and_then(|e| e.get("project")).and_then(|p| p.get("sequence")).and_then(|s| s.get("spine")).and_then(|s| s.get("asset-clip"));
+    let fcpxml = xml
+        .get("fcpxml")
+        .filter(|x| x.truthy())
+        .ok_or_else(|| EdlError::Message("Root element <fcpxml> not found in file".into()))?;
+    let clips = fcpxml
+        .get("library")
+        .and_then(|l| l.get("event"))
+        .and_then(|e| e.get("project"))
+        .and_then(|p| p.get("sequence"))
+        .and_then(|s| s.get("spine"))
+        .and_then(|s| s.get("asset-clip"));
     let mut out = Vec::new();
     for clip in XmlVal::list(clips) {
         let attribute = |name: &str| match clip.get(name) {
@@ -1969,7 +2420,9 @@ pub fn parse_fcpxml(xml_str: &str) -> Result<Vec<Segment>, EdlError> {
             Some(s) => fcpxml_get_time(s)?,
             None => 0.0,
         };
-        let duration = fcpxml_get_time(attribute("@_duration").ok_or_else(|| EdlError::Message("Missing attribute".into()))?)?;
+        let duration = fcpxml_get_time(
+            attribute("@_duration").ok_or_else(|| EdlError::Message("Missing attribute".into()))?,
+        )?;
         out.push(segment(start, Some(start + duration), None, None));
     }
     Ok(out)
@@ -1979,17 +2432,26 @@ pub fn parse_fcpxml(xml_str: &str) -> Result<Vec<Segment>, EdlError> {
 // YouTube chapters, SRT, DV Analyzer
 // ---------------------------------------------------------------------------------------------
 
-static YOUTUBE_NAME_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^[{JS_WS}-]+([^\n]*)$")).expect("valid regex"));
-static CRLF_SPLIT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\r?\n").expect("valid regex"));
+static YOUTUBE_NAME_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!(r"^[{JS_WS}-]+([^\n]*)$")).expect("valid regex"));
+static CRLF_SPLIT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\r?\n").expect("valid regex"));
 
 /// `parseYouTube`: lines of `time name` sorted by time; each chapter ends at the next one (the last is a
 /// marker) and zero-length chapters are dropped.
 pub fn parse_youtube(s: &str) -> Vec<Segment> {
     let mut lines: Vec<(f64, String)> = Vec::new();
     for line in CRLF_SPLIT_RE.split(s) {
-        let Some((time, rest)) = parse_time(line) else { continue };
-        let Some(m) = YOUTUBE_NAME_RE.captures(rest) else { continue };
-        lines.push((time, m.get(1).map(|g| g.as_str().to_owned()).unwrap_or_default()));
+        let Some((time, rest)) = parse_time(line) else {
+            continue;
+        };
+        let Some(m) = YOUTUBE_NAME_RE.captures(rest) else {
+            continue;
+        };
+        lines.push((
+            time,
+            m.get(1).map(|g| g.as_str().to_owned()).unwrap_or_default(),
+        ));
     }
     // lodash sortBy is stable.
     lines.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(Ordering::Equal));
@@ -1997,7 +2459,14 @@ pub fn parse_youtube(s: &str) -> Vec<Segment> {
         .iter()
         .enumerate()
         .filter(|(i, (time, _))| lines.get(i + 1).map(|l| l.0) != Some(*time))
-        .map(|(i, (time, name))| segment(*time, lines.get(i + 1).map(|l| l.0), Some(name.clone()), None))
+        .map(|(i, (time, name))| {
+            segment(
+                *time,
+                lines.get(i + 1).map(|l| l.0),
+                Some(name.clone()),
+                None,
+            )
+        })
         .collect()
 }
 
@@ -2013,14 +2482,31 @@ pub struct SrtCue {
 /// `parseSrt`: numbered `HH:MM:SS,mmm --> HH:MM:SS,mmm` blocks separated by blank lines (text lines may
 /// span several lines); blocks without a number are ignored.
 pub fn parse_srt(text: &str) -> Vec<SrtCue> {
-    static ARROW_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]+:[0-9]+:[0-9]+[,.][0-9]+\s+)-->(\s+[0-9]+:[0-9]+:[0-9]+[,.][0-9]+)$").expect("valid regex"));
-    static NUMBER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]+$").expect("valid regex"));
+    static ARROW_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^([0-9]+:[0-9]+:[0-9]+[,.][0-9]+\s+)-->(\s+[0-9]+:[0-9]+:[0-9]+[,.][0-9]+)$")
+            .expect("valid regex")
+    });
+    static NUMBER_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[0-9]+$").expect("valid regex"));
     let mut ret = Vec::new();
-    let mut cue = SrtCue { start: 0.0, end: 0.0, lines: Vec::new(), index: None };
+    let mut cue = SrtCue {
+        start: 0.0,
+        end: 0.0,
+        lines: Vec::new(),
+        index: None,
+    };
     let mut open = false;
     let flush = |cue: &mut SrtCue, open: &mut bool, ret: &mut Vec<SrtCue>| {
         if *open && !cue.lines.is_empty() {
-            ret.push(std::mem::replace(cue, SrtCue { start: 0.0, end: 0.0, lines: Vec::new(), index: None }));
+            ret.push(std::mem::replace(
+                cue,
+                SrtCue {
+                    start: 0.0,
+                    end: 0.0,
+                    lines: Vec::new(),
+                    index: None,
+                },
+            ));
         }
         cue.lines.clear();
         cue.index = None;
@@ -2052,7 +2538,18 @@ pub fn parse_srt(text: &str) -> Vec<SrtCue> {
 pub fn parse_srt_to_segments(text: &str) -> Vec<Segment> {
     parse_srt(text)
         .into_iter()
-        .map(|cue| segment(cue.start, Some(cue.end), Some(cue.lines.join("\r\n")), Some(cue.index.map(|i| BTreeMap::from([("index".to_owned(), js_number_to_string(i))])).unwrap_or_default())))
+        .map(|cue| {
+            segment(
+                cue.start,
+                Some(cue.end),
+                Some(cue.lines.join("\r\n")),
+                Some(
+                    cue.index
+                        .map(|i| BTreeMap::from([("index".to_owned(), js_number_to_string(i))]))
+                        .unwrap_or_default(),
+                ),
+            )
+        })
         .collect()
 }
 
@@ -2062,11 +2559,22 @@ pub fn format_srt(segments: &[Segment]) -> String {
     segments
         .iter()
         .enumerate()
-        .map(|(i, seg)| format!("{}{}\r\n{} --> {}\r\n{}\r\n", if i > 0 { "\r\n" } else { "" }, i + 1, time(Some(seg.start)), time(seg.end), if seg.name.is_empty() { "-" } else { &seg.name }))
+        .map(|(i, seg)| {
+            format!(
+                "{}{}\r\n{} --> {}\r\n{}\r\n",
+                if i > 0 { "\r\n" } else { "" },
+                i + 1,
+                time(Some(seg.start)),
+                time(seg.end),
+                if seg.name.is_empty() { "-" } else { &seg.name }
+            )
+        })
         .collect()
 }
 
-static DV_HEADER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^Absolute time[{JS_WS}]+DV timecode range[{JS_WS}]+Recorded date/time range[{JS_WS}]+Frame range[{JS_WS}]*$")).expect("valid regex"));
+static DV_HEADER_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(r"^Absolute time[{JS_WS}]+DV timecode range[{JS_WS}]+Recorded date/time range[{JS_WS}]+Frame range[{JS_WS}]*$")).expect("valid regex")
+});
 static DV_ROW_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(r"^([0-9]{{2}}):([0-9]{{2}}):([0-9]{{2}}).([0-9]{{3}})[{JS_WS}]+([^{JS_WS}]+)[{JS_WS}]+-[{JS_WS}]+([^{JS_WS}]+)[{JS_WS}]+([^{JS_WS}]+[{JS_WS}]+[^{JS_WS}]+)[{JS_WS}]+-[{JS_WS}]+([^{JS_WS}]+[{JS_WS}]+[^{JS_WS}]+)")).expect("valid regex")
 });
@@ -2078,10 +2586,19 @@ pub fn parse_dv_analyzer_summary_txt(txt: &str) -> Vec<Segment> {
     let mut times: Vec<(f64, String, String)> = Vec::new();
     for line in CRLF_SPLIT_RE.split(txt) {
         if header_found {
-            let Some(m) = DV_ROW_RE.captures(line) else { break };
-            let (h, mins, s, ms) = (js_parse_int_10(&m[1]), js_parse_int_10(&m[2]), js_parse_int_10(&m[3]), js_parse_int_10(&m[4]));
+            let Some(m) = DV_ROW_RE.captures(line) else {
+                break;
+            };
+            let (h, mins, s, ms) = (
+                js_parse_int_10(&m[1]),
+                js_parse_int_10(&m[2]),
+                js_parse_int_10(&m[3]),
+                js_parse_int_10(&m[4]),
+            );
             let total = match (h, mins, s, ms) {
-                (Some(h), Some(mins), Some(s), Some(ms)) => s + ((mins + (h * 60.0)) * 60.0) + (ms / 1000.0),
+                (Some(h), Some(mins), Some(s), Some(ms)) => {
+                    s + ((mins + (h * 60.0)) * 60.0) + (ms / 1000.0)
+                }
                 _ => f64::NAN,
             };
             times.push((total, m[7].to_owned(), m[8].to_owned()));
@@ -2098,7 +2615,10 @@ pub fn parse_dv_analyzer_summary_txt(txt: &str) -> Vec<Segment> {
                 *time,
                 times.get(i + 1).map(|t| t.0),
                 Some(recorded_start.clone()),
-                Some(BTreeMap::from([("recordedStart".to_owned(), recorded_start.clone()), ("recordedEnd".to_owned(), recorded_end.clone())])),
+                Some(BTreeMap::from([
+                    ("recordedStart".to_owned(), recorded_start.clone()),
+                    ("recordedEnd".to_owned(), recorded_end.clone()),
+                ])),
             )
         })
         .collect()
@@ -2113,42 +2633,97 @@ pub fn parse_dv_analyzer_summary_txt(txt: &str) -> Vec<Segment> {
 pub fn parse_otio(data: &Value) -> Result<Vec<Segment>, EdlError> {
     let data = js_val_from_json(data);
     let mut issues = Vec::new();
-    let key = |path: &[&str]| path.iter().map(|p| Value::String((*p).into())).collect::<Vec<_>>();
+    let key = |path: &[&str]| {
+        path.iter()
+            .map(|p| Value::String((*p).into()))
+            .collect::<Vec<_>>()
+    };
     if z_object(&data, &[], &mut issues) {
-        z_string_prefix(data.get_or_undefined("OTIO_SCHEMA"), "Timeline.", "Invalid OTIO schema", key(&["OTIO_SCHEMA"]), &mut issues);
+        z_string_prefix(
+            data.get_or_undefined("OTIO_SCHEMA"),
+            "Timeline.",
+            "Invalid OTIO schema",
+            key(&["OTIO_SCHEMA"]),
+            &mut issues,
+        );
         z_string(data.get_or_undefined("name"), &key(&["name"]), &mut issues);
         let tracks = data.get_or_undefined("tracks");
         if z_object(tracks, &key(&["tracks"]), &mut issues) {
-            z_string_prefix(tracks.get_or_undefined("OTIO_SCHEMA"), "Stack.", "Invalid OTIO schema for tracks", key(&["tracks", "OTIO_SCHEMA"]), &mut issues);
-            if let Some(track_list) = z_array(tracks.get_or_undefined("children"), &key(&["tracks", "children"]), &mut issues) {
+            z_string_prefix(
+                tracks.get_or_undefined("OTIO_SCHEMA"),
+                "Stack.",
+                "Invalid OTIO schema for tracks",
+                key(&["tracks", "OTIO_SCHEMA"]),
+                &mut issues,
+            );
+            if let Some(track_list) = z_array(
+                tracks.get_or_undefined("children"),
+                &key(&["tracks", "children"]),
+                &mut issues,
+            ) {
                 for (track_index, track) in track_list.iter().enumerate() {
                     let track_path = key(&["tracks", "children"]);
                     let track_path = path_with(&track_path, Value::Number(track_index.into()));
                     if !z_object(track, &track_path, &mut issues) {
                         continue;
                     }
-                    z_string_prefix(track.get_or_undefined("OTIO_SCHEMA"), "Track.", "Invalid OTIO schema for track", path_with(&track_path, Value::String("OTIO_SCHEMA".into())), &mut issues);
-                    let Some(clip_list) = z_array(track.get_or_undefined("children"), &path_with(&track_path, Value::String("children".into())), &mut issues) else { continue };
+                    z_string_prefix(
+                        track.get_or_undefined("OTIO_SCHEMA"),
+                        "Track.",
+                        "Invalid OTIO schema for track",
+                        path_with(&track_path, Value::String("OTIO_SCHEMA".into())),
+                        &mut issues,
+                    );
+                    let Some(clip_list) = z_array(
+                        track.get_or_undefined("children"),
+                        &path_with(&track_path, Value::String("children".into())),
+                        &mut issues,
+                    ) else {
+                        continue;
+                    };
                     for (clip_index, clip) in clip_list.iter().enumerate() {
-                        let clip_path = path_with(&path_with(&track_path, Value::String("children".into())), Value::Number(clip_index.into()));
+                        let clip_path = path_with(
+                            &path_with(&track_path, Value::String("children".into())),
+                            Value::Number(clip_index.into()),
+                        );
                         if !z_object(clip, &clip_path, &mut issues) {
                             continue;
                         }
-                        z_string_prefix(clip.get_or_undefined("OTIO_SCHEMA"), "Clip.", "Invalid OTIO schema for clip", path_with(&clip_path, Value::String("OTIO_SCHEMA".into())), &mut issues);
-                        z_string(clip.get_or_undefined("name"), &path_with(&clip_path, Value::String("name".into())), &mut issues);
-                        let source_range_path = path_with(&clip_path, Value::String("source_range".into()));
+                        z_string_prefix(
+                            clip.get_or_undefined("OTIO_SCHEMA"),
+                            "Clip.",
+                            "Invalid OTIO schema for clip",
+                            path_with(&clip_path, Value::String("OTIO_SCHEMA".into())),
+                            &mut issues,
+                        );
+                        z_string(
+                            clip.get_or_undefined("name"),
+                            &path_with(&clip_path, Value::String("name".into())),
+                            &mut issues,
+                        );
+                        let source_range_path =
+                            path_with(&clip_path, Value::String("source_range".into()));
                         let source_range = clip.get_or_undefined("source_range");
                         if !z_object(source_range, &source_range_path, &mut issues) {
                             continue;
                         }
                         for part in ["start_time", "duration"] {
-                            let part_path = path_with(&source_range_path, Value::String(part.into()));
+                            let part_path =
+                                path_with(&source_range_path, Value::String(part.into()));
                             let part_value = source_range.get_or_undefined(part);
                             if !z_object(part_value, &part_path, &mut issues) {
                                 continue;
                             }
-                            z_number(part_value.get_or_undefined("value"), &path_with(&part_path, Value::String("value".into())), &mut issues);
-                            z_number(part_value.get_or_undefined("rate"), &path_with(&part_path, Value::String("rate".into())), &mut issues);
+                            z_number(
+                                part_value.get_or_undefined("value"),
+                                &path_with(&part_path, Value::String("value".into())),
+                                &mut issues,
+                            );
+                            z_number(
+                                part_value.get_or_undefined("rate"),
+                                &path_with(&part_path, Value::String("rate".into())),
+                                &mut issues,
+                            );
                         }
                     }
                 }
@@ -2158,21 +2733,58 @@ pub fn parse_otio(data: &Value) -> Result<Vec<Segment>, EdlError> {
     if !issues.is_empty() {
         return Err(EdlError::Zod(issues));
     }
-    let strip_prefix = |schema: &str, prefix: &str| schema.strip_prefix(prefix).unwrap_or(schema).to_owned();
-    let ratio = |v: &JsVal| v.get_or_undefined("value").as_f64().unwrap_or(f64::NAN) / v.get_or_undefined("rate").as_f64().unwrap_or(f64::NAN);
+    let strip_prefix =
+        |schema: &str, prefix: &str| schema.strip_prefix(prefix).unwrap_or(schema).to_owned();
+    let ratio = |v: &JsVal| {
+        v.get_or_undefined("value").as_f64().unwrap_or(f64::NAN)
+            / v.get_or_undefined("rate").as_f64().unwrap_or(f64::NAN)
+    };
     let mut out = Vec::new();
-    for track in data.get_or_undefined("tracks").get_or_undefined("children").as_arr().into_iter().flatten() {
-        let track_schema = track.get_or_undefined("OTIO_SCHEMA").as_str().unwrap_or_default();
-        for clip in track.get_or_undefined("children").as_arr().into_iter().flatten() {
-            let start = ratio(clip.get_or_undefined("source_range").get_or_undefined("start_time"));
-            let duration = ratio(clip.get_or_undefined("source_range").get_or_undefined("duration"));
+    for track in data
+        .get_or_undefined("tracks")
+        .get_or_undefined("children")
+        .as_arr()
+        .into_iter()
+        .flatten()
+    {
+        let track_schema = track
+            .get_or_undefined("OTIO_SCHEMA")
+            .as_str()
+            .unwrap_or_default();
+        for clip in track
+            .get_or_undefined("children")
+            .as_arr()
+            .into_iter()
+            .flatten()
+        {
+            let start = ratio(
+                clip.get_or_undefined("source_range")
+                    .get_or_undefined("start_time"),
+            );
+            let duration = ratio(
+                clip.get_or_undefined("source_range")
+                    .get_or_undefined("duration"),
+            );
             out.push(segment(
                 start,
                 Some(start + duration),
-                Some(clip.get_or_undefined("name").as_str().unwrap_or_default().to_owned()),
+                Some(
+                    clip.get_or_undefined("name")
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned(),
+                ),
                 Some(BTreeMap::from([
                     ("otioTrack".to_owned(), strip_prefix(track_schema, "Track.")),
-                    ("otioClip".to_owned(), strip_prefix(clip.get_or_undefined("OTIO_SCHEMA").as_str().unwrap_or_default(), "Clip.")),
+                    (
+                        "otioClip".to_owned(),
+                        strip_prefix(
+                            clip.get_or_undefined("OTIO_SCHEMA")
+                                .as_str()
+                                .unwrap_or_default(),
+                            "Clip.",
+                        ),
+                    ),
                 ])),
             ));
         }
@@ -2219,7 +2831,9 @@ pub fn parse_dji_gps1(lines: &[String]) -> Option<DjiGps1> {
         ss: float(2),
         iso: js_parse_int_10(&m[3]).unwrap_or(f64::NAN),
         ev: float(4),
-        dzoom: m.get(5).map(|g| js_parse_float(g.as_str()).unwrap_or(f64::NAN)),
+        dzoom: m
+            .get(5)
+            .map(|g| js_parse_float(g.as_str()).unwrap_or(f64::NAN)),
         lng: float(6),
         lat: float(7),
         alt: float(8),
@@ -2240,7 +2854,8 @@ pub struct DjiGps2 {
     pub lng: f64,
 }
 
-static DJI2_PAIRS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([^\s:\[\]]+\s*:\s*[^\s\]]+)+").expect("valid regex"));
+static DJI2_PAIRS_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"([^\s:\[\]]+\s*:\s*[^\s\]]+)+").expect("valid regex"));
 
 /// `parseDjiGps2`: the third line of a DJI Air 3 subtitle (`<font>` HTML block) holds `latitude`,
 /// `longitude` and `abs_alt` pairs. `Ok(None)` when the line has no pairs.
@@ -2264,14 +2879,23 @@ pub fn parse_dji_gps2(lines: &[String]) -> Result<Option<DjiGps2>, EdlError> {
         }
         records.insert(js_trim(parts[0]).to_owned(), js_trim(parts[1]).to_owned());
     }
-    let record = |name: &str| records.get(name).map(|v| js_parse_float(v).unwrap_or(f64::NAN)).unwrap_or(f64::NAN);
+    let record = |name: &str| {
+        records
+            .get(name)
+            .map(|v| js_parse_float(v).unwrap_or(f64::NAN))
+            .unwrap_or(f64::NAN)
+    };
     let altitude = record("abs_alt");
     let lat = record("latitude");
     let lng = record("longitude");
     if lat.is_nan() || lng.is_nan() {
         return Err(EdlError::Invariant(String::new()));
     }
-    Ok(Some(DjiGps2 { altitude: (!altitude.is_nan()).then_some(altitude), lat, lng }))
+    Ok(Some(DjiGps2 {
+        altitude: (!altitude.is_nan()).then_some(altitude),
+        lat,
+        lng,
+    }))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2301,8 +2925,13 @@ pub fn csv_stringify(rows: &[Vec<String>], delimiter: &str) -> String {
     for row in rows {
         for (i, value) in row.iter().enumerate() {
             if !value.is_empty() {
-                let should_quote = value.contains(delimiter) || value.contains('"') || value.contains('\n');
-                let quoted_value = if value.contains('"') { value.replace('"', "\"\"") } else { value.clone() };
+                let should_quote =
+                    value.contains(delimiter) || value.contains('"') || value.contains('\n');
+                let quoted_value = if value.contains('"') {
+                    value.replace('"', "\"\"")
+                } else {
+                    value.clone()
+                };
                 if should_quote {
                     out.push('"');
                     out.push_str(&quoted_value);
@@ -2321,26 +2950,54 @@ pub fn csv_stringify(rows: &[Vec<String>], delimiter: &str) -> String {
 }
 
 /// `segmentToColumns`: `Start,End,Name` plus one column per tag name (sorted), every segment a row.
-fn segment_to_columns(segments: &[Segment], format_time: &dyn Fn(Option<f64>) -> String) -> Vec<Vec<String>> {
+fn segment_to_columns(
+    segments: &[Segment],
+    format_time: &dyn Fn(Option<f64>) -> String,
+) -> Vec<Vec<String>> {
     let tag_names = tags_column_names(segments);
-    let mut rows = vec![["Start", "End", "Name"].into_iter().map(str::to_owned).chain(tag_names.iter().cloned()).collect::<Vec<_>>()];
+    let mut rows = vec![["Start", "End", "Name"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain(tag_names.iter().cloned())
+        .collect::<Vec<_>>()];
     for seg in segments {
-        let mut row = vec![format_time(Some(seg.start)), format_time(seg.end), seg.name.clone()];
+        let mut row = vec![
+            format_time(Some(seg.start)),
+            format_time(seg.end),
+            seg.name.clone(),
+        ];
         for key in &tag_names {
-            row.push(seg.tags.as_ref().and_then(|t| t.get(key)).cloned().unwrap_or_default());
+            row.push(
+                seg.tags
+                    .as_ref()
+                    .and_then(|t| t.get(key))
+                    .cloned()
+                    .unwrap_or_default(),
+            );
         }
         rows.push(row);
     }
     rows
 }
 
-fn format_csv(segments: &[Segment], format_time: &dyn Fn(Option<f64>) -> String, delimiter: &str) -> String {
+fn format_csv(
+    segments: &[Segment],
+    format_time: &dyn Fn(Option<f64>) -> String,
+    delimiter: &str,
+) -> String {
     csv_stringify(&segment_to_columns(segments, format_time), delimiter)
 }
 
 /// `formatCsvSeconds`: seconds as JavaScript prints them; a marker's end is the literal `undefined`.
 pub fn format_csv_seconds(cut_segments: &[Segment]) -> String {
-    format_csv(cut_segments, &|t| t.map(js_number_to_string).unwrap_or_else(|| "undefined".into()), ",")
+    format_csv(
+        cut_segments,
+        &|t| {
+            t.map(js_number_to_string)
+                .unwrap_or_else(|| "undefined".into())
+        },
+        ",",
+    )
 }
 
 /// `formatCsvHuman`: `HH:MM:SS.mmm`, empty for a marker's end.
@@ -2354,13 +3011,26 @@ pub fn format_tsv_human(cut_segments: &[Segment]) -> String {
 }
 
 /// `formatCsvFrames`: frame numbers from `get_frame_count` (empty for markers or without a frame rate).
-pub fn format_csv_frames(cut_segments: &[Segment], get_frame_count: &dyn Fn(f64) -> Option<f64>) -> String {
-    format_csv(cut_segments, &|t| t.and_then(get_frame_count).map(js_number_to_string).unwrap_or_default(), ",")
+pub fn format_csv_frames(
+    cut_segments: &[Segment],
+    get_frame_count: &dyn Fn(f64) -> Option<f64>,
+) -> String {
+    format_csv(
+        cut_segments,
+        &|t| {
+            t.and_then(get_frame_count)
+                .map(js_number_to_string)
+                .unwrap_or_default()
+        },
+        ",",
+    )
 }
 
 /// `safeFormatDuration`: `formatDuration` with `undefined` meaning empty.
 fn safe_format_duration(seconds: Option<f64>) -> String {
-    seconds.map(|s| format_duration(Some(s), true, false, false, None)).unwrap_or_default()
+    seconds
+        .map(|s| format_duration(Some(s), true, false, false, None))
+        .unwrap_or_default()
 }
 
 /// `formatYouTube`: `M:SS name` lines (hours only when needed, no fraction).
@@ -2369,7 +3039,11 @@ pub fn format_youtube(segments: &[Segment]) -> String {
         .iter()
         .map(|segment| {
             let time_str = format_duration(Some(segment.start), false, true, false, None);
-            if segment.name.is_empty() { time_str } else { format!("{time_str} {}", segment.name) }
+            if segment.name.is_empty() {
+                time_str
+            } else {
+                format!("{time_str} {}", segment.name)
+            }
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -2394,23 +3068,34 @@ pub fn get_import_project_type(file_path: &str) -> Option<EdlFileType> {
         ("fcpxml", EdlFileType::Fcpxml),
         ("otio", EdlFileType::Otio),
     ];
-    types.iter().find(|(ext, _)| lower.ends_with(&format!(".{ext}"))).map(|(_, t)| *t)
+    types
+        .iter()
+        .find(|(ext, _)| lower.ends_with(&format!(".{ext}")))
+        .map(|(_, t)| *t)
 }
 
 /// `readEdlFile` on file contents instead of a path: the bytes of a project/EDL file are parsed according
 /// to `file_type` (`fps`, the detected frame rate, is required by the frame-number based formats). Text
 /// formats that LosslessCut trims (`csv`, `csv-frames`, `cutlist`, `edl`, `dv-analyzer-summary-txt`) are
 /// trimmed here too.
-pub fn read_edl_file_bytes(file_type: EdlFileType, bytes: &[u8], fps: Option<f64>) -> Result<Vec<Segment>, EdlError> {
+pub fn read_edl_file_bytes(
+    file_type: EdlFileType,
+    bytes: &[u8],
+    fps: Option<f64>,
+) -> Result<Vec<Segment>, EdlError> {
     let text = String::from_utf8_lossy(bytes);
     match file_type {
         EdlFileType::Csv => parse_csv(js_trim(&text), parse_csv_time),
         EdlFileType::CsvFrames => {
-            let fps = fps.ok_or_else(|| EdlError::Invariant("The loaded media has an unknown framerate".into()))?;
+            let fps = fps.ok_or_else(|| {
+                EdlError::Invariant("The loaded media has an unknown framerate".into())
+            })?;
             parse_csv(js_trim(&text), |s| get_frame_val_parser(fps, s))
         }
         EdlFileType::Edl => {
-            let fps = fps.ok_or_else(|| EdlError::Invariant("The loaded media has an unknown framerate".into()))?;
+            let fps = fps.ok_or_else(|| {
+                EdlError::Invariant("The loaded media has an unknown framerate".into())
+            })?;
             parse_edl(js_trim(&text), fps)
         }
         EdlFileType::Cutlist => parse_cutlist(js_trim(&text)),
@@ -2421,7 +3106,8 @@ pub fn read_edl_file_bytes(file_type: EdlFileType, bytes: &[u8], fps: Option<f64
         EdlFileType::Pbf => Ok(parse_pbf(bytes)),
         EdlFileType::Srt => Ok(parse_srt_to_segments(&text)),
         EdlFileType::Otio => {
-            let data: Value = serde_json::from_str(&text).map_err(|e| EdlError::Syntax(e.to_string()))?;
+            let data: Value =
+                serde_json::from_str(&text).map_err(|e| EdlError::Syntax(e.to_string()))?;
             parse_otio(&data)
         }
         EdlFileType::Llc => crate::project::read_llc_segments(&text),

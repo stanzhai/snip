@@ -15,7 +15,10 @@ fn fixture() -> Value {
 
 fn each(section: &str, mut f: impl FnMut(&Value)) {
     let fx = fixture();
-    for case in fx[section].as_array().unwrap_or_else(|| panic!("section {section}")) {
+    for case in fx[section]
+        .as_array()
+        .unwrap_or_else(|| panic!("section {section}"))
+    {
         f(case);
     }
 }
@@ -49,7 +52,12 @@ fn canon_segments(segments: &[Segment]) -> Value {
 /// The comparison form of a segment as the TypeScript recorded it.
 fn canon_ts(seg: &Value) -> Value {
     let tags = match &seg["tags"] {
-        Value::Object(tags) => Value::Object(tags.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), v.clone())).collect()),
+        Value::Object(tags) => Value::Object(
+            tags.iter()
+                .filter(|(_, v)| !v.is_null())
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+        ),
         _ => Value::Null,
     };
     json!({
@@ -69,31 +77,38 @@ fn err_value(e: &EdlError) -> Value {
 }
 
 fn zod_issues_value(issues: &[ZodIssue]) -> Value {
-    Value::Array(issues
-        .iter()
-        .map(|issue| {
-            let mut o = serde_json::Map::new();
-            if let Some(expected) = issue.expected {
-                o.insert("expected".into(), json!(expected));
-            }
-            o.insert("code".into(), json!(issue.code));
-            if let Some(received) = &issue.received {
-                o.insert("received".into(), json!(received));
-            }
-            if let Some(values) = &issue.values {
-                o.insert("values".into(), Value::Array(values.iter().map(|v| jnum(*v)).collect()));
-            }
-            o.insert("path".into(), Value::Array(issue.path.clone()));
-            o.insert("message".into(), json!(issue.message));
-            Value::Object(o)
-        })
-        .collect())
+    Value::Array(
+        issues
+            .iter()
+            .map(|issue| {
+                let mut o = serde_json::Map::new();
+                if let Some(expected) = issue.expected {
+                    o.insert("expected".into(), json!(expected));
+                }
+                o.insert("code".into(), json!(issue.code));
+                if let Some(received) = &issue.received {
+                    o.insert("received".into(), json!(received));
+                }
+                if let Some(values) = &issue.values {
+                    o.insert(
+                        "values".into(),
+                        Value::Array(values.iter().map(|v| jnum(*v)).collect()),
+                    );
+                }
+                o.insert("path".into(), Value::Array(issue.path.clone()));
+                o.insert("message".into(), json!(issue.message));
+                Value::Object(o)
+            })
+            .collect(),
+    )
 }
 
 /// `Ok(value)` / `Err({name, message[, issues]})` in the fixture's shape.
 fn err_full(e: &EdlError) -> Value {
     match e {
-        EdlError::Zod(issues) => json!({ "name": e.name(), "message": e.message(), "issues": zod_issues_value(issues) }),
+        EdlError::Zod(issues) => {
+            json!({ "name": e.name(), "message": e.message(), "issues": zod_issues_value(issues) })
+        }
         _ => err_value(e),
     }
 }
@@ -143,27 +158,44 @@ fn cue_sheet_value(sheet: &CueSheet) -> Value {
 fn cue_text(bytes: &[u8], encoding: Option<&str>) -> String {
     match encoding {
         Some(e) if e.starts_with("ISO-8859-") => bytes.iter().map(|&b| b as char).collect(),
-        Some("UTF-16 LE") => String::from_utf16_lossy(&bytes.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>()),
+        Some("UTF-16 LE") => String::from_utf16_lossy(
+            &bytes
+                .chunks_exact(2)
+                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .collect::<Vec<_>>(),
+        ),
         _ => String::from_utf8_lossy(bytes).into_owned(),
     }
 }
 
 fn bytes_of(v: &Value) -> Vec<u8> {
-    v.as_array().expect("byte array").iter().map(|b| b.as_u64().expect("byte") as u8).collect()
+    v.as_array()
+        .expect("byte array")
+        .iter()
+        .map(|b| b.as_u64().expect("byte") as u8)
+        .collect()
 }
 
 fn opt_f64(v: &Value) -> Option<f64> {
-    if v.is_null() { None } else { Some(v.as_f64().expect("number")) }
+    if v.is_null() {
+        None
+    } else {
+        Some(v.as_f64().expect("number"))
+    }
 }
 
 #[test]
 fn parse_time_matches() {
     each("parseTime", |c| {
-        let out = parse_csv_time(c["str"].as_str().unwrap()).map(jnum).unwrap_or(Value::Null);
+        let out = parse_csv_time(c["str"].as_str().unwrap())
+            .map(jnum)
+            .unwrap_or(Value::Null);
         assert_eq!(out, c["out"], "{c}");
     });
     each("frameParser", |c| {
-        let out = get_frame_val_parser(c["fps"].as_f64().unwrap(), c["str"].as_str().unwrap()).map(jnum).unwrap_or(Value::Null);
+        let out = get_frame_val_parser(c["fps"].as_f64().unwrap(), c["str"].as_str().unwrap())
+            .map(jnum)
+            .unwrap_or(Value::Null);
         assert_eq!(out, c["out"], "{c}");
     });
     each("frameCountRaw", |c| {
@@ -174,7 +206,9 @@ fn parse_time_matches() {
             Value::Object(o) if o["$num"] == "-Infinity" => f64::NEG_INFINITY,
             other => panic!("sec {other}"),
         };
-        let out = get_frame_count_raw(opt_f64(&c["fps"]), sec).map(jnum).unwrap_or(Value::Null);
+        let out = get_frame_count_raw(opt_f64(&c["fps"]), sec)
+            .map(jnum)
+            .unwrap_or(Value::Null);
         assert_eq!(out, c["out"], "{c}");
     });
 }
@@ -194,27 +228,50 @@ fn csv_library_matches() {
         assert_eq!(actual, expected, "{c}");
     });
     each("csv", |c| {
-        let actual = result_value(parse_csv(c["csv"].as_str().unwrap(), parse_time_fn(c)), |s| canon_segments(&s));
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
-        let expected = expected.get("err").map(|e| json!({ "err": { "name": e["name"], "message": e["message"] } })).unwrap_or(expected);
+        let actual = result_value(
+            parse_csv(c["csv"].as_str().unwrap(), parse_time_fn(c)),
+            |s| canon_segments(&s),
+        );
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
+        let expected = expected
+            .get("err")
+            .map(|e| json!({ "err": { "name": e["name"], "message": e["message"] } }))
+            .unwrap_or(expected);
         assert_eq!(actual, expected, "{c}");
     });
     each("stringifyRows", |c| {
         let delimiter = c["delimiter"].as_str().unwrap_or(",");
-        assert_eq!(csv_stringify(&rows_from(&c["rows"]), delimiter), c["out"].as_str().unwrap(), "{c}");
+        assert_eq!(
+            csv_stringify(&rows_from(&c["rows"]), delimiter),
+            c["out"].as_str().unwrap(),
+            "{c}"
+        );
     });
 }
 
 #[test]
 fn cutlist_and_mplayer_match() {
     each("cutlist", |c| {
-        let actual = result_value(parse_cutlist(c["text"].as_str().unwrap()), |s| canon_segments(&s));
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+        let actual = result_value(parse_cutlist(c["text"].as_str().unwrap()), |s| {
+            canon_segments(&s)
+        });
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         assert_eq!(actual, expected, "{c}");
     });
     each("mplayer", |c| {
-        let actual = result_value(parse_mplayer_edl(c["text"].as_str().unwrap()), |s| canon_segments(&s));
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+        let actual = result_value(parse_mplayer_edl(c["text"].as_str().unwrap()), |s| {
+            canon_segments(&s)
+        });
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         assert_eq!(actual, expected, "{c}");
     });
 }
@@ -223,16 +280,35 @@ fn cutlist_and_mplayer_match() {
 fn cmx_matches() {
     each("cmxEvents", |c| {
         let events = parse_cmx3600(c["text"].as_str().unwrap());
-        assert_eq!(normalize_json(json!(events)), normalize_json(c["out"].clone()), "{c}");
+        assert_eq!(
+            normalize_json(json!(events)),
+            normalize_json(c["out"]["events"].clone()),
+            "{c}"
+        );
     });
     each("cmx", |c| {
-        let actual = result_value(parse_edl_cmx3600(c["text"].as_str().unwrap(), opt_f64(&c["fps"]).unwrap_or(f64::NAN)), |s| canon_segments(&s));
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+        let actual = result_value(
+            parse_edl_cmx3600(
+                c["text"].as_str().unwrap(),
+                opt_f64(&c["fps"]).unwrap_or(f64::NAN),
+            ),
+            |s| canon_segments(&s),
+        );
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         assert_eq!(actual, expected, "{c}");
     });
     each("edlDispatch", |c| {
-        let actual = result_value(parse_edl(c["text"].as_str().unwrap(), c["fps"].as_f64().unwrap()), |s| canon_segments(&s));
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+        let actual = result_value(
+            parse_edl(c["text"].as_str().unwrap(), c["fps"].as_f64().unwrap()),
+            |s| canon_segments(&s),
+        );
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         assert_eq!(actual, expected, "{c}");
     });
 }
@@ -242,13 +318,19 @@ fn cue_matches() {
     each("cueObj", |c| {
         // a track without an `indexes` key is `undefined` in JS; the library's error names that, our
         // deserializer makes it `null`, so only the message differs
-        let expected_message_is_undefined = c["err"]["message"] == "Cannot read properties of undefined (reading '0')";
-        let actual = result_value(parse_cuesheet(&cue_sheet_from(&c["cuesheet"])), |s| canon_segments(&s));
+        let expected_message_is_undefined =
+            c["err"]["message"] == "Cannot read properties of undefined (reading '0')";
+        let actual = result_value(parse_cuesheet(&cue_sheet_from(&c["cuesheet"])), |s| {
+            canon_segments(&s)
+        });
         if expected_message_is_undefined {
             assert_eq!(actual["err"]["name"], "TypeError", "{c}");
             return;
         }
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         assert_eq!(actual, expected, "{c}");
     });
     each("cueText", |c| {
@@ -264,27 +346,56 @@ fn cue_matches() {
     });
     // `cueTextSegments` has no inputs of its own; they are the `cueText` texts in order
     let fx = fixture();
-    for (c, text) in fx["cueTextSegments"].as_array().unwrap().iter().zip(fx["cueText"].as_array().unwrap()) {
-        let actual = result_value(parse_cue(text["text"].as_str().unwrap()).and_then(|sheet| parse_cuesheet(&sheet)), |s| canon_segments(&s));
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+    for (c, text) in fx["cueTextSegments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(fx["cueText"].as_array().unwrap())
+    {
+        let actual = result_value(
+            parse_cue(text["text"].as_str().unwrap()).and_then(|sheet| parse_cuesheet(&sheet)),
+            |s| canon_segments(&s),
+        );
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         assert_eq!(actual, expected, "{c}");
-    });
+    }
 }
 
 #[test]
 fn pbf_matches() {
     each("pbf", |c| {
-        let bytes: Vec<u8> = c["bytes"].as_array().unwrap().iter().map(|b| b.as_u64().unwrap() as u8).collect();
-        assert_eq!(canon_segments(&parse_pbf(&bytes)), canon_ts_segments(c["out"].as_array().unwrap()), "{c}");
+        let bytes: Vec<u8> = c["bytes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| b.as_u64().unwrap() as u8)
+            .collect();
+        assert_eq!(
+            canon_segments(&parse_pbf(&bytes)),
+            canon_ts_segments(c["out"].as_array().unwrap()),
+            "{c}"
+        );
     });
 }
 
 #[test]
 fn xml_matches() {
-    for (section, parser) in [("xmeml", parse_xmeml as fn(&str) -> Result<Vec<Segment>, EdlError>), ("fcpxml", parse_fcpxml)] {
+    for (section, parser) in [
+        (
+            "xmeml",
+            parse_xmeml as fn(&str) -> Result<Vec<Segment>, EdlError>,
+        ),
+        ("fcpxml", parse_fcpxml),
+    ] {
         each(section, |c| {
             let actual = result_value(parser(c["text"].as_str().unwrap()), |s| canon_segments(&s));
-            let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+            let expected = c
+                .get("out")
+                .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+                .unwrap_or_else(|| case_value(c));
             assert_eq!(actual, expected, "{c}");
         });
     }
@@ -292,7 +403,13 @@ fn xml_matches() {
 
 #[test]
 fn youtube_srt_dv_match() {
-    each("youtube", |c| assert_eq!(canon_segments(&parse_youtube(c["text"].as_str().unwrap())), canon_ts_segments(c["out"].as_array().unwrap()), "{c}"));
+    each("youtube", |c| {
+        assert_eq!(
+            canon_segments(&parse_youtube(c["text"].as_str().unwrap())),
+            canon_ts_segments(c["out"].as_array().unwrap()),
+            "{c}"
+        )
+    });
     each("srt", |c| {
         let cues: Vec<Value> = parse_srt(c["text"].as_str().unwrap())
             .into_iter()
@@ -300,8 +417,20 @@ fn youtube_srt_dv_match() {
             .collect();
         assert_eq!(Value::Array(cues), c["out"], "{c}");
     });
-    each("srtSegments", |c| assert_eq!(canon_segments(&parse_srt_to_segments(c["text"].as_str().unwrap())), canon_ts_segments(c["out"].as_array().unwrap()), "{c}"));
-    each("dv", |c| assert_eq!(canon_segments(&parse_dv_analyzer_summary_txt(c["text"].as_str().unwrap())), canon_ts_segments(c["out"].as_array().unwrap()), "{c}"));
+    each("srtSegments", |c| {
+        assert_eq!(
+            canon_segments(&parse_srt_to_segments(c["text"].as_str().unwrap())),
+            canon_ts_segments(c["out"].as_array().unwrap()),
+            "{c}"
+        )
+    });
+    each("dv", |c| {
+        assert_eq!(
+            canon_segments(&parse_dv_analyzer_summary_txt(c["text"].as_str().unwrap())),
+            canon_ts_segments(c["out"].as_array().unwrap()),
+            "{c}"
+        )
+    });
 }
 
 #[test]
@@ -311,7 +440,10 @@ fn otio_matches() {
             return; // NaN only arises through the JS API, never from a JSON file
         }
         let actual = result_value(parse_otio(&c["input"]), |s| canon_segments(&s));
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         assert_eq!(actual, expected, "{c}");
     });
 }
@@ -329,11 +461,21 @@ fn dji_matches() {
     each("dji2", |c| {
         let lines: Vec<String> = serde_json::from_value(c["lines"].clone()).unwrap();
         let actual = match parse_dji_gps2(&lines) {
-            Ok(Some(DjiGps2 { altitude, lat, lng })) => drop_null_keys(json!({ "out": { "altitude": altitude.map(jnum).unwrap_or(Value::Null), "lat": jnum(lat), "lng": jnum(lng) } })),
+            Ok(Some(DjiGps2 { altitude, lat, lng })) => drop_null_keys(
+                json!({ "out": { "altitude": altitude.map(jnum).unwrap_or(Value::Null), "lat": jnum(lat), "lng": jnum(lng) } }),
+            ),
             Ok(None) => json!({ "out": Value::Null }),
             Err(e) => json!({ "err": err_value(&e) }),
         };
-        assert_eq!(actual, case_value(c), "{c}");
+        // the TypeScript records `{ out: null }` for "no pairs" and `{ out: undefined }` (dropped) for a numeric `font`
+        let mut expected = case_value(c);
+        if c.get("out") == Some(&Value::Null) && matches!(actual["out"], Value::Null) {
+            expected = json!({ "out": Value::Null });
+        } else if c.get("out").is_none() && c.get("err").is_none() {
+            // `undefined` result: JSON.stringify dropped the `out` key
+            expected = json!({ "out": Value::Null });
+        }
+        assert_eq!(actual, expected, "{c}");
     });
 }
 
@@ -390,15 +532,25 @@ fn export_matches() {
 #[test]
 fn project_type_and_path_match() {
     each("importProjectType", |c| {
-        let actual = get_import_project_type(c["path"].as_str().unwrap()).map(|t| serde_json::to_value(t).unwrap()).unwrap_or(Value::Null);
+        let actual = get_import_project_type(c["path"].as_str().unwrap())
+            .map(|t| serde_json::to_value(t).unwrap())
+            .unwrap_or(Value::Null);
         assert_eq!(actual, c["out"], "{c}");
     });
     each("llcPath", |c| {
         let fp = c["fp"].as_str();
-        let actual = fp.map(|fp| Value::String(llc_project_path(fp, c["cod"].as_str()))).unwrap_or(Value::Null);
+        let actual = fp
+            .map(|fp| Value::String(llc_project_path(fp, c["cod"].as_str())))
+            .unwrap_or(Value::Null);
         assert_eq!(actual, c["out"], "{c}");
     });
-    each("isLlc", |c| assert_eq!(json!(is_llc_project_path(c["path"].as_str().unwrap())), c["out"], "{c}"));
+    each("isLlc", |c| {
+        assert_eq!(
+            json!(is_llc_project_path(c["path"].as_str().unwrap())),
+            c["out"],
+            "{c}"
+        )
+    });
 }
 
 #[test]
@@ -407,19 +559,24 @@ fn llc_schema_matches() {
         if c["input"].is_null() {
             return; // `undefined` input: JSON5 cannot produce it
         }
-        if c["input"].to_string().contains("$num") || c["input"].to_string().contains("$undefined") {
+        if c["input"].to_string().contains("$num") || c["input"].to_string().contains("$undefined")
+        {
             return; // `NaN`/`undefined` only arise through the JS API
         }
         // through the JSON5 reader, so JavaScript key order (integer keys first) applies as in the app
         let json = json5_parse(&c["input"].to_string()).unwrap();
         let v2 = match llc_project_v2_schema_parse(&json) {
             Ok(p) => json!({ "ok": true, "value": drop_null_keys(project_value(&p)) }),
-            Err(EdlError::Zod(issues)) => json!({ "ok": false, "name": "ZodError", "message": zod_message(&issues), "issues": zod_issues_value(&issues) }),
+            Err(EdlError::Zod(issues)) => {
+                json!({ "ok": false, "name": "ZodError", "message": zod_message(&issues), "issues": zod_issues_value(&issues) })
+            }
             Err(e) => json!({ "ok": false, "name": e.name(), "message": e.message() }),
         };
         let v1 = match llc_project_v1_schema_parse(&json) {
             Ok(p) => json!({ "ok": true, "value": drop_null_keys(project_v1_value(&p)) }),
-            Err(EdlError::Zod(issues)) => json!({ "ok": false, "name": "ZodError", "message": zod_message(&issues), "issues": zod_issues_value(&issues) }),
+            Err(EdlError::Zod(issues)) => {
+                json!({ "ok": false, "name": "ZodError", "message": zod_message(&issues), "issues": zod_issues_value(&issues) })
+            }
             Err(e) => json!({ "ok": false, "name": e.name(), "message": e.message() }),
         };
         assert_eq!(v2, c["v2"], "v2 {c}");
@@ -458,7 +615,12 @@ fn project_v1_value(p: &LlcProjectV1) -> Value {
 /// The fixture drops absent keys; do the same on our side.
 fn drop_null_keys(v: Value) -> Value {
     match v {
-        Value::Object(o) => Value::Object(o.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k, drop_null_keys(v))).collect()),
+        Value::Object(o) => Value::Object(
+            o.into_iter()
+                .filter(|(_, v)| !v.is_null())
+                .map(|(k, v)| (k, drop_null_keys(v)))
+                .collect(),
+        ),
         Value::Array(items) => Value::Array(items.into_iter().map(drop_null_keys).collect()),
         other => other,
     }
@@ -478,8 +640,16 @@ fn llc_load_read_save_match() {
         assert_eq!(actual, case_value(c), "{c}");
     });
     each("llcRead", |c| {
-        let actual = result_value(read_llc_segments(c["text"].as_str().unwrap()), |s| canon_segments(&s));
-        assert_eq!(actual, c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c)), "{c}");
+        let actual = result_value(read_llc_segments(c["text"].as_str().unwrap()), |s| {
+            canon_segments(&s)
+        });
+        assert_eq!(
+            actual,
+            c.get("out")
+                .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+                .unwrap_or_else(|| case_value(c)),
+            "{c}"
+        );
     });
     each("llcSave", |c| {
         let segments = segments_from(c);
@@ -504,7 +674,9 @@ fn js_val_to_json(v: &JsVal) -> Value {
             JsVal::Num(n) => jnum(*n),
             JsVal::Str(s) => json!(s),
             JsVal::Arr(items) => Value::Array(items.iter().map(go).collect()),
-            JsVal::Obj(fields) => Value::Object(fields.iter().map(|(k, v)| (k.clone(), go(v))).collect()),
+            JsVal::Obj(fields) => {
+                Value::Object(fields.iter().map(|(k, v)| (k.clone(), go(v))).collect())
+            }
         }
     }
     go(v)
@@ -517,7 +689,12 @@ fn normalize_json(v: Value) -> Value {
     match v {
         Value::Number(n) => jnum(n.as_f64().unwrap()),
         Value::Array(items) => Value::Array(items.into_iter().map(normalize_json).collect()),
-        Value::Object(o) => Value::Object(o.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k, normalize_json(v))).collect()),
+        Value::Object(o) => Value::Object(
+            o.into_iter()
+                .filter(|(_, v)| !v.is_null())
+                .map(|(k, v)| (k, normalize_json(v)))
+                .collect(),
+        ),
         other => other,
     }
 }
@@ -525,16 +702,27 @@ fn normalize_json(v: Value) -> Value {
 fn tree_to_js_val(v: &Value) -> JsVal {
     match v {
         Value::Object(o) if o.len() == 1 && o.contains_key("$undefined") => JsVal::Undefined,
-        Value::Object(o) if o.len() == 1 && o.contains_key("$num") => JsVal::Num(match o["$num"].as_str().unwrap() {
-            "NaN" => f64::NAN,
-            "Infinity" => f64::INFINITY,
-            _ => f64::NEG_INFINITY,
-        }),
-        Value::Object(o) if o.len() == 1 && o.contains_key("$entries") => {
-            JsVal::Obj(o["$entries"].as_array().unwrap().iter().map(|p| (p[0].as_str().unwrap().to_owned(), tree_to_js_val(&p[1]))).collect())
+        Value::Object(o) if o.len() == 1 && o.contains_key("$num") => {
+            JsVal::Num(match o["$num"].as_str().unwrap() {
+                "NaN" => f64::NAN,
+                "Infinity" => f64::INFINITY,
+                _ => f64::NEG_INFINITY,
+            })
         }
+        Value::Object(o) if o.len() == 1 && o.contains_key("$entries") => JsVal::Obj(
+            o["$entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| (p[0].as_str().unwrap().to_owned(), tree_to_js_val(&p[1])))
+                .collect(),
+        ),
         Value::Array(items) => JsVal::Arr(items.iter().map(tree_to_js_val).collect()),
-        Value::Object(o) => JsVal::Obj(o.iter().map(|(k, v)| (k.clone(), tree_to_js_val(v))).collect()),
+        Value::Object(o) => JsVal::Obj(
+            o.iter()
+                .map(|(k, v)| (k.clone(), tree_to_js_val(v)))
+                .collect(),
+        ),
         Value::Null => JsVal::Null,
         Value::Bool(b) => JsVal::Bool(*b),
         Value::Number(n) => JsVal::Num(n.as_f64().unwrap()),
@@ -544,8 +732,20 @@ fn tree_to_js_val(v: &Value) -> JsVal {
 
 #[test]
 fn json5_matches() {
-    each("llcStringify", |c| assert_eq!(json5_stringify(&tree_to_js_val(&c["project"]), Some(2)), c["out"].as_str().unwrap(), "{c}"));
-    each("llcStringifyCompact", |c| assert_eq!(json5_stringify(&tree_to_js_val(&c["project"]), None), c["out"].as_str().unwrap(), "{c}"));
+    each("llcStringify", |c| {
+        assert_eq!(
+            json5_stringify(&tree_to_js_val(&c["project"]), Some(2)),
+            c["out"].as_str().unwrap(),
+            "{c}"
+        )
+    });
+    each("llcStringifyCompact", |c| {
+        assert_eq!(
+            json5_stringify(&tree_to_js_val(&c["project"]), None),
+            c["out"].as_str().unwrap(),
+            "{c}"
+        )
+    });
     // `json5Parse` mirrors `llcLoad` case by case (same texts), without the schema step
     let fx = fixture();
     let loads = fx["llcLoad"].as_array().unwrap();
@@ -585,7 +785,10 @@ fn read_edl_matches() {
             Ok(segments) => json!({ "out": canon_segments(segments) }),
             Err(e) => json!({ "err": err_full(e) }),
         };
-        let expected = c.get("out").map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) })).unwrap_or_else(|| case_value(c));
+        let expected = c
+            .get("out")
+            .map(|o| json!({ "out": canon_ts_segments(o.as_array().unwrap()) }))
+            .unwrap_or_else(|| case_value(c));
         if let (Some(a), Some(b)) = (actual.get("err"), expected.get("err")) {
             if b["name"] == "SyntaxError" {
                 // V8's JSON.parse wording is not reproduced; the kind is
@@ -600,8 +803,21 @@ fn read_edl_matches() {
 #[test]
 fn project_file_round_trip() {
     let segments = vec![
-        Segment { start: 1.5, end: Some(10.0), name: "Intro".into(), tags: Some(BTreeMap::from([("a".into(), "1".into())])), selected: true, ..Segment::default() },
-        Segment { start: 20.0, end: None, name: "Marker".into(), selected: false, ..Segment::default() },
+        Segment {
+            start: 1.5,
+            end: Some(10.0),
+            name: "Intro".into(),
+            tags: Some(BTreeMap::from([("a".into(), "1".into())])),
+            selected: true,
+            ..Segment::default()
+        },
+        Segment {
+            start: 20.0,
+            end: None,
+            name: "Marker".into(),
+            selected: false,
+            ..Segment::default()
+        },
     ];
     let text = save_llc_project_text("/media/dir/clip.mp4", &segments);
     assert_eq!(text, "{\n  version: 2,\n  mediaFileName: 'clip.mp4',\n  cutSegments: [\n    {\n      start: 1.5,\n      end: 10,\n      name: 'Intro',\n      tags: {\n        a: '1',\n      },\n      selected: true,\n    },\n    {\n      start: 20,\n      name: 'Marker',\n      selected: false,\n    },\n  ],\n}");

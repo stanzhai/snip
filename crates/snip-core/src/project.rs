@@ -11,8 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::edl::{
-    js_obj_set, js_to_number_str, js_number_to_string, z_array, z_boolean, z_literal, z_number, z_object, z_record_strings, z_string, EdlError, JsVal,
-    ZodIssue,
+    js_number_to_string, js_obj_set, js_to_number_str, z_array, z_boolean, z_literal, z_number,
+    z_object, z_record_strings, z_string, EdlError, JsVal, ZodIssue,
 };
 use crate::segments::{map_saveable_segments, Segment};
 use crate::util::{basename, dirname, file_name_without_ext, path_join};
@@ -85,12 +85,15 @@ fn is_space_separator(c: char) -> bool {
 }
 
 fn is_id_start(c: char) -> bool {
-    static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\p{ID_Start}$_]$").expect("valid regex"));
+    static RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[\p{ID_Start}$_]$").expect("valid regex"));
     c.is_ascii_alphabetic() || RE.is_match(c.encode_utf8(&mut [0u8; 4]))
 }
 
 fn is_id_continue(c: char) -> bool {
-    static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\p{ID_Continue}$_\u{200C}\u{200D}]$").expect("valid regex"));
+    static RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^[\p{ID_Continue}$_\u{200C}\u{200D}]$").expect("valid regex")
+    });
     c.is_ascii_alphanumeric() || RE.is_match(c.encode_utf8(&mut [0u8; 4]))
 }
 
@@ -196,8 +199,16 @@ impl<'a> Json5Parser<'a> {
 
     fn invalid_char(&self, c: Option<char>) -> EdlError {
         EdlError::Syntax(match c {
-            None => format!("JSON5: invalid end of input at {}:{}", self.line, self.column),
-            Some(c) => format!("JSON5: invalid character '{}' at {}:{}", format_char(c), self.line, self.column),
+            None => format!(
+                "JSON5: invalid end of input at {}:{}",
+                self.line, self.column
+            ),
+            Some(c) => format!(
+                "JSON5: invalid character '{}' at {}:{}",
+                format_char(c),
+                self.line,
+                self.column
+            ),
         })
     }
 
@@ -208,11 +219,18 @@ impl<'a> Json5Parser<'a> {
     }
 
     fn invalid_eof(&self) -> EdlError {
-        EdlError::Syntax(format!("JSON5: invalid end of input at {}:{}", self.line, self.column))
+        EdlError::Syntax(format!(
+            "JSON5: invalid end of input at {}:{}",
+            self.line, self.column
+        ))
     }
 
     fn invalid_identifier(&self) -> EdlError {
-        EdlError::Syntax(format!("JSON5: invalid identifier character at {}:{}", self.line, self.column.saturating_sub(5)))
+        EdlError::Syntax(format!(
+            "JSON5: invalid identifier character at {}:{}",
+            self.line,
+            self.column.saturating_sub(5)
+        ))
     }
 
     fn literal(&mut self, s: &str) -> Result<(), EdlError> {
@@ -234,7 +252,8 @@ impl<'a> Json5Parser<'a> {
                 _ => return Err(self.bad_read()),
             }
         }
-        char::from_u32(u32::from_str_radix(&buffer, 16).expect("hex digits")).ok_or_else(|| self.invalid_char(self.peek()))
+        char::from_u32(u32::from_str_radix(&buffer, 16).expect("hex digits"))
+            .ok_or_else(|| self.invalid_char(self.peek()))
     }
 
     /// `escape()`: the escape sequence after a backslash, as text (line continuations are empty).
@@ -280,7 +299,9 @@ impl<'a> Json5Parser<'a> {
                         _ => return Err(self.bad_read()),
                     }
                 }
-                char::from_u32(u32::from_str_radix(&hex, 16).expect("hex digits")).expect("two hex digits").to_string()
+                char::from_u32(u32::from_str_radix(&hex, 16).expect("hex digits"))
+                    .expect("two hex digits")
+                    .to_string()
             }
             Some('u') => {
                 self.read();
@@ -316,7 +337,10 @@ impl<'a> Json5Parser<'a> {
             let c = self.peek();
             lex_state = match lex_state {
                 Lex::Default => match c {
-                    Some('\t' | '\u{0B}' | '\u{0C}' | ' ' | '\u{00A0}' | '\u{FEFF}' | '\n' | '\r' | '\u{2028}' | '\u{2029}') => {
+                    Some(
+                        '\t' | '\u{0B}' | '\u{0C}' | ' ' | '\u{00A0}' | '\u{FEFF}' | '\n' | '\r'
+                        | '\u{2028}' | '\u{2029}',
+                    ) => {
                         self.read();
                         continue;
                     }
@@ -337,7 +361,12 @@ impl<'a> Json5Parser<'a> {
                         Parse::Start => Lex::Value,
                         Parse::BeforePropertyName => return self.before_property_name(),
                         Parse::AfterPropertyName => {
-                            return if c == Some(':') { self.read(); Ok(Token::Punct(':')) } else { Err(self.bad_read()) }
+                            return if c == Some(':') {
+                                self.read();
+                                Ok(Token::Punct(':'))
+                            } else {
+                                Err(self.bad_read())
+                            }
                         }
                         Parse::BeforePropertyValue => Lex::Value,
                         Parse::AfterPropertyValue => return self.after_value('}'),
@@ -690,7 +719,9 @@ impl<'a> Json5Parser<'a> {
     fn identifier_name(&mut self, mut buffer: String) -> Result<Token, EdlError> {
         loop {
             match self.peek() {
-                Some('$' | '_' | '\u{200C}' | '\u{200D}') => buffer.push(self.read().expect("checked")),
+                Some('$' | '_' | '\u{200C}' | '\u{200D}') => {
+                    buffer.push(self.read().expect("checked"))
+                }
                 Some('\\') => {
                     self.read();
                     if self.peek() != Some('u') {
@@ -773,7 +804,11 @@ impl<'a> Json5Parser<'a> {
         let is_array = matches!(value, JsVal::Arr(_));
         if matches!(value, JsVal::Obj(_) | JsVal::Arr(_)) {
             self.stack.push((value, std::mem::take(&mut self.key)));
-            self.parse_state = if is_array { Parse::BeforeArrayValue } else { Parse::BeforePropertyName };
+            self.parse_state = if is_array {
+                Parse::BeforeArrayValue
+            } else {
+                Parse::BeforePropertyName
+            };
         } else {
             let key = std::mem::take(&mut self.key);
             self.attach(key, value);
@@ -783,7 +818,10 @@ impl<'a> Json5Parser<'a> {
 
     /// `pop()`: the current container is closed and attached to its parent.
     fn pop(&mut self) {
-        let (container, key) = self.stack.pop().expect("a closing bracket closes a container");
+        let (container, key) = self
+            .stack
+            .pop()
+            .expect("a closing bracket closes a container");
         self.attach(key, container);
         self.parse_state = self.current_state();
     }
@@ -801,7 +839,16 @@ impl<'a> Json5Parser<'a> {
 /// and leading-dot numbers are accepted; errors carry the `JSON5: … at line:column` text of the package.
 pub fn json5_parse(text: &str) -> Result<JsVal, EdlError> {
     let chars: Vec<char> = text.chars().collect();
-    let mut p = Json5Parser { chars: &chars, i: 0, line: 1, column: 0, parse_state: Parse::Start, root: None, stack: Vec::new(), key: String::new() };
+    let mut p = Json5Parser {
+        chars: &chars,
+        i: 0,
+        line: 1,
+        column: 0,
+        parse_state: Parse::Start,
+        root: None,
+        stack: Vec::new(),
+        key: String::new(),
+    };
     loop {
         let token = p.lex()?;
         let is_eof = matches!(token, Token::Eof);
@@ -877,7 +924,11 @@ fn quote_string(value: &str) -> String {
         match c {
             '\'' => single += 1.0,
             '"' => double += 1.0,
-            '\0' if value.chars().nth(index + 1).is_some_and(|c| c.is_ascii_digit()) => {
+            '\0' if value
+                .chars()
+                .nth(index + 1)
+                .is_some_and(|c| c.is_ascii_digit()) =>
+            {
                 product.push_str("\\x00");
                 continue;
             }
@@ -907,8 +958,15 @@ fn quote_string(value: &str) -> String {
         }
         product.push(c);
     }
-    let (quote_char, escaped) = if single < double { ('\'', "\\'") } else { ('"', "\\\"") };
-    format!("{quote_char}{}{quote_char}", product.replace(quote_char, escaped))
+    let (quote_char, escaped) = if single < double {
+        ('\'', "\\'")
+    } else {
+        ('"', "\\\"")
+    };
+    format!(
+        "{quote_char}{}{quote_char}",
+        product.replace(quote_char, escaped)
+    )
 }
 
 fn is_identifier_key(key: &str) -> bool {
@@ -947,8 +1005,15 @@ pub fn json5_stringify(value: &JsVal, space: Option<usize>) -> String {
                     .filter_map(|(key, val)| {
                         let mut buffer = String::new();
                         write(val, gap, &format!("{indent}{gap}"), &mut buffer).then(|| {
-                            let key_text = if is_identifier_key(key) { key.clone() } else { quote_string(key) };
-                            format!("{key_text}:{}{buffer}", if gap.is_empty() { "" } else { " " })
+                            let key_text = if is_identifier_key(key) {
+                                key.clone()
+                            } else {
+                                quote_string(key)
+                            };
+                            format!(
+                                "{key_text}:{}{buffer}",
+                                if gap.is_empty() { "" } else { " " }
+                            )
                         })
                     })
                     .collect();
@@ -957,7 +1022,14 @@ pub fn json5_stringify(value: &JsVal, space: Option<usize>) -> String {
         }
         true
     }
-    fn write_container(out: &mut String, open: char, close: char, parts: &[String], gap: &str, indent: &str) {
+    fn write_container(
+        out: &mut String,
+        open: char,
+        close: char,
+        parts: &[String],
+        gap: &str,
+        indent: &str,
+    ) {
         if parts.is_empty() {
             out.push(open);
             out.push(close);
@@ -967,7 +1039,10 @@ pub fn json5_stringify(value: &JsVal, space: Option<usize>) -> String {
             out.push(close);
         } else {
             // JSON5 writes a trailing comma after the last member of a multi-line container.
-            out.push_str(&format!("{open}\n{indent}{gap}{},\n{indent}{close}", parts.join(&format!(",\n{indent}{gap}"))));
+            out.push_str(&format!(
+                "{open}\n{indent}{gap}{},\n{indent}{close}",
+                parts.join(&format!(",\n{indent}{gap}"))
+            ));
         }
     }
     let mut out = String::new();
@@ -991,7 +1066,13 @@ fn with(path: &[Value], key: Value) -> Vec<Value> {
 
 fn tags_from_record(value: &JsVal) -> Option<BTreeMap<String, String>> {
     match value {
-        JsVal::Obj(fields) => Some(fields.iter().filter(|(k, _)| k != "__proto__").map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_owned())).collect()),
+        JsVal::Obj(fields) => Some(
+            fields
+                .iter()
+                .filter(|(k, _)| k != "__proto__")
+                .map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_owned()))
+                .collect(),
+        ),
         _ => None,
     }
 }
@@ -1002,7 +1083,10 @@ pub fn llc_project_v2_schema_parse(json: &JsVal) -> Result<LlcProject, EdlError>
         Err(issues) => Err(EdlError::Zod(issues)),
         Ok(segments) => Ok(LlcProject {
             version: 2,
-            media_file_name: json.get("mediaFileName").and_then(JsVal::as_str).map(str::to_owned),
+            media_file_name: json
+                .get("mediaFileName")
+                .and_then(JsVal::as_str)
+                .map(str::to_owned),
             cut_segments: segments.iter().map(llc_segment_from_v2).collect(),
         }),
     }
@@ -1014,7 +1098,10 @@ pub fn llc_project_v1_schema_parse(json: &JsVal) -> Result<LlcProjectV1, EdlErro
         Err(issues) => Err(EdlError::Zod(issues)),
         Ok(segments) => Ok(LlcProjectV1 {
             version: 1,
-            media_file_name: json.get("mediaFileName").and_then(JsVal::as_str).map(str::to_owned),
+            media_file_name: json
+                .get("mediaFileName")
+                .and_then(JsVal::as_str)
+                .map(str::to_owned),
             cut_segments: segments.iter().map(llc_segment_from_v1).collect(),
         }),
     }
@@ -1024,7 +1111,11 @@ fn llc_segment_from_v2(seg: &JsVal) -> LlcSegment {
     LlcSegment {
         start: seg.get_or_undefined("start").as_f64().unwrap_or(f64::NAN),
         end: seg.get("end").and_then(JsVal::as_f64),
-        name: seg.get_or_undefined("name").as_str().unwrap_or_default().to_owned(),
+        name: seg
+            .get_or_undefined("name")
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
         tags: seg.get("tags").and_then(tags_from_record),
         selected: seg.get("selected").and_then(|v| match v {
             JsVal::Bool(b) => Some(*b),
@@ -1037,7 +1128,11 @@ fn llc_segment_from_v1(seg: &JsVal) -> LlcSegmentV1 {
     LlcSegmentV1 {
         start: seg.get("start").and_then(JsVal::as_f64),
         end: seg.get("end").and_then(JsVal::as_f64),
-        name: seg.get_or_undefined("name").as_str().unwrap_or_default().to_owned(),
+        name: seg
+            .get_or_undefined("name")
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
         tags: seg.get("tags").and_then(tags_from_record),
     }
 }
@@ -1048,12 +1143,21 @@ fn validate_llc(json: &JsVal, schema_version: u32) -> Result<Vec<JsVal>, Vec<Zod
     let mut issues = Vec::new();
     let mut segments: Option<Vec<JsVal>> = None;
     if z_object(json, &[], &mut issues) {
-        z_literal(json.get_or_undefined("version"), &path(&["version"]), &mut issues, schema_version as f64);
+        z_literal(
+            json.get_or_undefined("version"),
+            &path(&["version"]),
+            &mut issues,
+            schema_version as f64,
+        );
         let media_file_name = json.get_or_undefined("mediaFileName");
         if !matches!(media_file_name, JsVal::Undefined) {
             z_string(media_file_name, &path(&["mediaFileName"]), &mut issues);
         }
-        if let Some(list) = z_array(json.get_or_undefined("cutSegments"), &path(&["cutSegments"]), &mut issues) {
+        if let Some(list) = z_array(
+            json.get_or_undefined("cutSegments"),
+            &path(&["cutSegments"]),
+            &mut issues,
+        ) {
             for (index, segment) in list.iter().enumerate() {
                 let segment_path = with(&path(&["cutSegments"]), index.into());
                 if !z_object(segment, &segment_path, &mut issues) {
@@ -1067,7 +1171,11 @@ fn validate_llc(json: &JsVal, schema_version: u32) -> Result<Vec<JsVal>, Vec<Zod
                 if !matches!(end, JsVal::Undefined) {
                     z_number(end, &with(&segment_path, "end".into()), &mut issues);
                 }
-                z_string(segment.get_or_undefined("name"), &with(&segment_path, "name".into()), &mut issues);
+                z_string(
+                    segment.get_or_undefined("name"),
+                    &with(&segment_path, "name".into()),
+                    &mut issues,
+                );
                 let tags = segment.get_or_undefined("tags");
                 if !matches!(tags, JsVal::Undefined) {
                     z_record_strings(tags, &with(&segment_path, "tags".into()), &mut issues);
@@ -1075,14 +1183,22 @@ fn validate_llc(json: &JsVal, schema_version: u32) -> Result<Vec<JsVal>, Vec<Zod
                 if schema_version == 2 {
                     let selected = segment.get_or_undefined("selected");
                     if !matches!(selected, JsVal::Undefined) {
-                        z_boolean(selected, &with(&segment_path, "selected".into()), &mut issues);
+                        z_boolean(
+                            selected,
+                            &with(&segment_path, "selected".into()),
+                            &mut issues,
+                        );
                     }
                 }
             }
             segments = Some(list.clone());
         }
     }
-    if issues.is_empty() { Ok(segments.unwrap_or_default()) } else { Err(issues) }
+    if issues.is_empty() {
+        Ok(segments.unwrap_or_default())
+    } else {
+        Err(issues)
+    }
 }
 
 /// The `doLoad` of `loadLlcProject`: the v2 schema first; on a validation error the v1 schema, whose
@@ -1095,7 +1211,17 @@ pub fn load_llc_project(json: &JsVal) -> Result<LlcProject, EdlError> {
             Ok(LlcProject {
                 version: 2,
                 media_file_name: v1.media_file_name,
-                cut_segments: v1.cut_segments.into_iter().map(|seg| LlcSegment { start: seg.start.unwrap_or(0.0), end: seg.end, name: seg.name, tags: seg.tags, selected: None }).collect(),
+                cut_segments: v1
+                    .cut_segments
+                    .into_iter()
+                    .map(|seg| LlcSegment {
+                        start: seg.start.unwrap_or(0.0),
+                        end: seg.end,
+                        name: seg.name,
+                        tags: seg.tags,
+                        selected: None,
+                    })
+                    .collect(),
             })
         }
         Err(other) => Err(other),
@@ -1114,7 +1240,14 @@ fn llc_segment_to_js_val(seg: &LlcSegment) -> JsVal {
     }
     fields.push(("name".into(), JsVal::Str(seg.name.clone())));
     if let Some(tags) = &seg.tags {
-        fields.push(("tags".into(), JsVal::Obj(tags.iter().map(|(k, v)| (k.clone(), JsVal::Str(v.clone()))).collect())));
+        fields.push((
+            "tags".into(),
+            JsVal::Obj(
+                tags.iter()
+                    .map(|(k, v)| (k.clone(), JsVal::Str(v.clone())))
+                    .collect(),
+            ),
+        ));
     }
     if let Some(selected) = seg.selected {
         fields.push(("selected".into(), JsVal::Bool(selected)));
@@ -1123,11 +1256,21 @@ fn llc_segment_to_js_val(seg: &LlcSegment) -> JsVal {
 }
 
 fn llc_project_to_js_val(project: &LlcProject) -> JsVal {
-    let mut fields: Vec<(String, JsVal)> = vec![("version".into(), JsVal::Num(project.version as f64))];
+    let mut fields: Vec<(String, JsVal)> =
+        vec![("version".into(), JsVal::Num(project.version as f64))];
     if let Some(name) = &project.media_file_name {
         fields.push(("mediaFileName".into(), JsVal::Str(name.clone())));
     }
-    fields.push(("cutSegments".into(), JsVal::Arr(project.cut_segments.iter().map(llc_segment_to_js_val).collect())));
+    fields.push((
+        "cutSegments".into(),
+        JsVal::Arr(
+            project
+                .cut_segments
+                .iter()
+                .map(llc_segment_to_js_val)
+                .collect(),
+        ),
+    ));
     JsVal::Obj(fields)
 }
 
@@ -1137,7 +1280,16 @@ pub fn save_llc_project_text(media_file_path: &str, cut_segments: &[Segment]) ->
     LlcProject {
         version: 2,
         media_file_name: Some(basename(media_file_path)),
-        cut_segments: map_saveable_segments(cut_segments).into_iter().map(|seg| LlcSegment { start: seg.start, end: seg.end, name: seg.name, tags: seg.tags, selected: Some(seg.selected) }).collect(),
+        cut_segments: map_saveable_segments(cut_segments)
+            .into_iter()
+            .map(|seg| LlcSegment {
+                start: seg.start,
+                end: seg.end,
+                name: seg.name,
+                tags: seg.tags,
+                selected: Some(seg.selected),
+            })
+            .collect(),
     }
     .to_text()
 }
@@ -1150,13 +1302,29 @@ pub fn is_llc_project_path(path: &str) -> bool {
 /// `getEdlFilePath(fp, cod)` of `useSegmentsAutoSave`: `<dir>/<media name>-proj.llc` where `<dir>` is the
 /// custom working directory when given, else the media file's directory.
 pub fn llc_project_path(media_path: &str, custom_out_dir: Option<&str>) -> String {
-    let dir = custom_out_dir.map(str::to_owned).unwrap_or_else(|| dirname(media_path));
-    path_join(&dir, &format!("{}-{PROJECT_SUFFIX}", file_name_without_ext(media_path)))
+    let dir = custom_out_dir
+        .map(str::to_owned)
+        .unwrap_or_else(|| dirname(media_path));
+    path_join(
+        &dir,
+        &format!("{}-{PROJECT_SUFFIX}", file_name_without_ext(media_path)),
+    )
 }
 
 /// The `llc` branch of `readEdlFile`: the stored segments (`selected` defaults to `true` as
 /// `createSegment` does when the file predates it).
 pub fn read_llc_segments(text: &str) -> Result<Vec<Segment>, EdlError> {
     let project = deserialize_llc_project(text)?;
-    Ok(project.cut_segments.into_iter().map(|seg| Segment { start: seg.start, end: seg.end, name: seg.name, tags: seg.tags, selected: seg.selected.unwrap_or(true), ..Segment::default() }).collect())
+    Ok(project
+        .cut_segments
+        .into_iter()
+        .map(|seg| Segment {
+            start: seg.start,
+            end: seg.end,
+            name: seg.name,
+            tags: seg.tags,
+            selected: seg.selected.unwrap_or(true),
+            ..Segment::default()
+        })
+        .collect())
 }
