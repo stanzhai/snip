@@ -188,7 +188,7 @@ fn play_advances_the_clock_and_delivers_frames() {
 fn plays_the_real_video_and_dumps_a_frame() {
     let Ok(video) = std::env::var("SNIP_VIDEO") else { return };
     let ff = snip_media::FfPaths::discover(None).expect("ffmpeg on PATH");
-    let cli = snip_core::cli::parse_cli(&[video]);
+    let cli = snip_core::cli::parse_cli(&[video.clone()]);
     let (_, mut app) = snip::testing::build_for_test(&cli);
     app.state.ff = ff;
     if let Ok(v) = std::env::var("SNIP_SIMPLE") { app.state.cfg.simple_mode = v != "0"; }
@@ -220,6 +220,18 @@ fn plays_the_real_video_and_dumps_a_frame() {
             let path = app.state.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).expect("file");
             app.state.view.tracks_open = true;
             app.state.dialog = Some(snip::dialogs::Dialog::StreamEdit { path, stream_id: 0, tab: snip::dialogs::StreamEditTab::Metadata, editing_tag: None, tag_value: String::new(), new_key: String::new(), add_error: None });
+        } else if cmd == "file-edit" {
+            let path = app.state.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).expect("file");
+            app.state.view.tracks_open = true;
+            ctx.frame(&mut target, &mut app);
+            app.state.dialog = Some(snip::dialogs::Dialog::FileEdit { path, tab: snip::dialogs::FileEditTab::Metadata, editing_tag: None, tag_value: String::new(), new_key: String::new(), add_error: None, offset_text: String::new(), offset_valid: true });
+        } else if cmd == "concat" {
+            app.state.cfg.simple_mode = true;
+            app.state.batch_files = vec![
+                snip::BatchFile { path: video.clone(), name: "NotebookLM使用分享.mp4".into() },
+                snip::BatchFile { path: video.clone(), name: "second.mp4".into() },
+            ];
+            app.state.dialog = Some(snip::dialogs::Dialog::Concat { files: vec![video.clone(), video.clone()], enable_read_file_meta: true, include_all: true, clear_batch_after: false, always_concat: false, file_metas: Vec::new(), show_problems: None, show_options: false, error: None });
         } else {
         assert!(snip::testing::press(&mut app, &cmd), "pressed {cmd}"); }
         for _ in 0..40 { ctx.frame(&mut target, &mut app); std::thread::sleep(std::time::Duration::from_millis(25)); }

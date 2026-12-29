@@ -588,12 +588,15 @@ pub fn draw_concat(app: &mut Snip, ui: &mut Ui<'_>) {
 
     ui.dialog("concat").title(crate::tr!("Merge/concatenate files")).children(|ui| {
         ui.column().w(520.0).gap(8).children(|ui| {
-            ui.text(crate::tr!("This dialog can be used to concatenate files in series, e.g. one after the other:\n[file1][file2][file3]\nIt can NOT be used for merging tracks in parallell (like adding an audio track to a video).\nMake sure all files are of the exact same codecs & codec parameters (fps, resolution etc).")).muted();
+            // `whiteSpace: 'pre-wrap'`: the description's line breaks are kept.
+            for line in crate::tr!("This dialog can be used to concatenate files in series, e.g. one after the other:\n[file1][file2][file3]\nIt can NOT be used for merging tracks in parallell (like adding an audio track to a video).\nMake sure all files are of the exact same codecs & codec parameters (fps, resolution etc).").split('\n') {
+                ui.text(line).muted();
+            }
             // The files, each with its compatibility indicator: ✓ probed and fine, ⚠ problems, ❓ not probed.
             ui.column().gap(2).children(|ui| {
                 for (i, file) in files.iter().enumerate() {
                     ui.row().items_center().gap(6).children(|ui| {
-                        ui.text(format!("{}. {}", i + 1, snip_core::util::basename(file))).w(cpui::Sizing::Percent(0.7));
+                        ui.text(format!("{}. {}", i + 1, snip_core::util::basename(file)));
                         match matching.iter().find(|(p, _)| p == file) {
                             Some((_, _)) if problems.iter().any(|(p, _)| p == file) => {
                                 if crate::bottom_bar::icon_click(ui, IconName::Warning, crate::tr!("Mismatches detected"), 14.0, Some(palette.warning)).clicked() {
