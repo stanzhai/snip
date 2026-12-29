@@ -38,9 +38,10 @@ pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
             crate::actions::run(app, *action, ui);
         }
     }
-    // Keys that reset the seek acceleration when released.
-    if ui.key_pressed(cpui::Key::Backspace) && false {
-        unreachable!();
+    // Full screen video has no menu or controls; Escape leaves it, as Escape leaves the browser's
+    // full screen in LosslessCut. Without this the user could not get back out.
+    if app.view.fullscreen_video && ui.key_pressed(cpui::Key::Escape) && app.dialog.is_none() {
+        app.view.fullscreen_video = false;
     }
 
     let palette = app.palette();
@@ -369,5 +370,11 @@ pub fn set_appearance(app: &mut Snip, ui: &mut Ui<'_>) {
         });
         app.theme_applied = Some(app.cfg.theme);
     }
-    app.dark_mode = ui.theme().is_dark();
+    // An explicit Light/Dark choice is what the user picked, so that is what the palette is; only
+    // `System` is read back from the framework, which knows the OS appearance.
+    app.dark_mode = match app.cfg.theme {
+        ThemeSetting::Dark => true,
+        ThemeSetting::Light => false,
+        ThemeSetting::System => ui.theme().is_dark(),
+    };
 }

@@ -56,6 +56,15 @@ fn harness_with_video(tag: &str) -> Harness<snip::SnipApp> {
     harness
 }
 
+/// Answers the file dialog `key` that the last frame opened, as the OS picker would: the next
+/// frame delivers `paths` through `poll_file_dialogs` (`FrameOutput::file_dialog` → `Input::file_dialog`).
+fn answer_file_dialog(h: &mut Harness<snip::SnipApp>, output: &cpui::FrameOutput, key: &str, paths: Vec<std::path::PathBuf>) {
+    let (id, _dialog) = output.file_dialog.clone().unwrap_or_else(|| panic!("no file dialog opened for {key}"));
+    assert!(h.app.state.pending_file_dialogs.contains(&key), "{key} is pending: {:?}", h.app.state.pending_file_dialogs);
+    h.ctx.input.file_dialog = Some((id, paths));
+    h.frame();
+}
+
 #[test]
 fn clicking_play_starts_playback() {
     let mut h = harness_with_video("play");
@@ -371,5 +380,171 @@ mod menu_1to1 {
             println!("OK {menu} > {label} -> {}", dialog_key(&h));
             assert_eq!(dialog_key(&h), key, "{menu} > {label} opens the right dialog");
         }
+    }
+}
+
+/// The menu items that change state directly, each clicked through the real menu bar and checked
+/// by what it did to the segments or the view.
+mod menu_state_1to1 {
+    use super::*;
+    use snip_core::segments::Segment;
+
+    fn segs(h: &Harness<snip::SnipApp>) -> Vec<(f64, Option<f64>)> {
+        h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect()
+    }
+
+    /// Three segments in the 4 s sample, deliberately out of order and overlapping:
+    /// [2.5,3.5] [0.5,1.5] [3.0,3.8], added the way a user adds them (so on the undo history).
+    fn seeded(tag: &str) -> Harness<snip::SnipApp> {
+        let mut h = harness_with_video(tag);
+        let d = h.app.state.file_duration();
+        {
+            let segs = &mut h.app.state.segments;
+            segs.cut_segments.clear();
+            for (start, end) in [(2.5, 3.5), (0.5, 1.5), (3.0, 3.8)] {
+                segs.add_segment(start, d, false);
+                segs.set_cut_end(end, d).expect("set end");
+            }
+        }
+        h.app.state.segments.current_seg_index = 0;
+        // Selected, as segments the user keeps are.
+        for seg in &mut h.app.state.segments.cut_segments {
+            seg.selected = true;
+        }
+        h.frame();
+        assert_eq!(segs(&h), vec![(2.5, Some(3.5)), (0.5, Some(1.5)), (3.0, Some(3.8))], "seeded");
+        h
+    }
+
+    /// Two disjoint selected segments [0.5,1.5] [2.5,3.5] in the 4 s sample (invert refuses overlaps).
+    fn seeded_disjoint(tag: &str) -> Harness<snip::SnipApp> {
+        let mut h = harness_with_video(tag);
+        let d = h.app.state.file_duration();
+        {
+            let segs = &mut h.app.state.segments;
+            segs.cut_segments.clear();
+            for (start, end) in [(0.5, 1.5), (2.5, 3.5)] {
+                segs.add_segment(start, d, false);
+                segs.set_cut_end(end, d).expect("set end");
+            }
+            for seg in &mut segs.cut_segments {
+                seg.selected = true;
+            }
+        }
+        h.frame();
+        h
+    }
+
+    fn click(h: &mut Harness<snip::SnipApp>, menu: &str, label: &str) -> cpui::FrameOutput {
+        h.click(Role::MenuItem, menu);
+        let out = h.click(Role::MenuItem, label);
+        out
+    }
+
+    #[test]
+    fn view_menu_toggles_the_view() {
+        let mut h = seeded("menu-view");
+        let (bar, full, dark) = (h.app.state.view.show_right_bar, h.app.state.view.fullscreen_video, h.app.state.dark_mode);
+        click(&mut h, "View", "Toggle segments list");
+        assert_eq!(h.app.state.view.show_right_bar, !bar, "segments list toggled");
+        let theme = h.app.state.cfg.theme;
+        click(&mut h, "View", "Toggle dark mode");
+        assert_eq!(h.app.state.dark_mode, !dark, "dark mode toggled");
+        assert_ne!(h.app.state.cfg.theme, theme, "and the setting with it");
+        // Full screen video: no menu, no controls — as LosslessCut's full screen. Escape leaves it.
+        click(&mut h, "View", "Toggle Full Screen");
+        assert_eq!(h.app.state.view.fullscreen_video, !full, "full screen toggled");
+        assert!(h.all(Role::MenuItem).is_empty(), "no menu bar in full screen video");
+        h.key(cpui::Key::Escape);
+        h.frame();
+        assert!(!h.app.state.view.fullscreen_video, "Escape leaves full screen");
+        assert_eq!(h.all(Role::MenuItem).len(), 6, "the menu bar is back");
+    }
+
+    #[test]
+    fn segment_menu_operations_change_the_segments() {
+        // Reorder by start time: [0.5,1.5] [2.5,3.5] [3.0,3.8].
+        let mut h = seeded("menu-reorder");
+        click(&mut h, "Segments", "Reorder segments by start time");
+        assert_eq!(segs(&h), vec![(0.5, Some(1.5)), (2.5, Some(3.5)), (3.0, Some(3.8))], "reordered");
+        // Combine overlapping: [2.5,3.5]+[3.0,3.8] → [2.5,3.8].
+        let mut h = seeded("menu-overlap");
+        click(&mut h, "Segments", "Combine overlapping segments");
+        assert_eq!(segs(&h), vec![(0.5, Some(1.5)), (2.5, Some(3.8))], "overlapping combined");
+        // Combine selected: all three selected → one [0.5,3.8].
+        let mut h = seeded("menu-combine-sel");
+        click(&mut h, "Segments", "Combine selected segments");
+        assert_eq!(segs(&h), vec![(0.5, Some(3.8))], "selected combined");
+        // Invert all within the 4 s file: [0,0.5] [1.5,2.5] [3.5,4] (overlaps are refused).
+        let mut h = seeded_disjoint("menu-invert");
+        click(&mut h, "Segments", "Invert all segments on timeline");
+        assert_eq!(segs(&h), vec![(0.0, Some(0.5)), (1.5, Some(2.5)), (3.5, Some(4.0))], "inverted");
+        // Fill gaps between [0.5,1.5] [2.5,3.5]: adds the complement [0,0.5] [1.5,2.5] [3.5,4]
+        // (overlapping segments are refused).
+        let mut h = seeded_disjoint("menu-gaps");
+        click(&mut h, "Segments", "Fill gaps between segments");
+        let mut got = segs(&h);
+        got.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(got, vec![(0.0, Some(0.5)), (0.5, Some(1.5)), (1.5, Some(2.5)), (2.5, Some(3.5)), (3.5, Some(4.0))], "gaps filled");
+        // Clear all.
+        let mut h = seeded("menu-clear");
+        click(&mut h, "Segments", "Clear all segments");
+        assert_eq!(segs(&h), vec![], "cleared");
+    }
+
+    #[test]
+    fn edit_menu_undo_redo_round_trip() {
+        let mut h = seeded("menu-undo");
+        let before = segs(&h);
+        click(&mut h, "Segments", "Clear all segments");
+        assert!(segs(&h).is_empty(), "cleared");
+        click(&mut h, "Edit", "Undo");
+        assert_eq!(segs(&h), before, "undo restored the segments");
+        click(&mut h, "Edit", "Redo");
+        assert!(segs(&h).is_empty(), "redo cleared them again");
+    }
+
+    /// File > Export project asks where to save (`exportEdlFile`: a save picker defaulting to
+    /// `<video>.<ext>`), then writes the chosen format there. It used to write `cut-segments.csv`
+    /// next to the video without asking, and the save picker only ever wrote `.llc`.
+    #[test]
+    fn export_project_asks_where_to_save_then_writes_the_format() {
+        let mut h = seeded_disjoint("menu-edl");
+        let video = h.app.state.file.as_ref().expect("file").path.clone();
+        // Every format offered by the submenu, each written to the path the picker returns.
+        // `segmentToColumns`: a `Start,End,Name` header, then a row per selected segment.
+        for (label, kind, ext, expected) in [
+            ("Times in seconds (CSV)", "csv", "csv", "Start,End,Name\n0.5,1.5,\n2.5,3.5,\n"),
+            ("Timestamps (CSV)", "csv-human", "csv", "Start,End,Name\n00:00:00.500,00:00:01.500,\n00:00:02.500,00:00:03.500,\n"),
+            ("Frame numbers (CSV)", "csv-frames", "csv", "Start,End,Name\n13,38,\n63,88,\n"),
+            ("Timestamps (TSV/TXT)", "tsv-human", "tsv", "Start\tEnd\tName\n00:00:00.500\t00:00:01.500\t\n00:00:02.500\t00:00:03.500\t\n"),
+            // `subtitle.js` writes CRLF and a text line per cue.
+            ("Subtitles (SRT)", "srt", "srt", "1\r\n00:00:00,500 --> 00:00:01,500\r\n-\r\n\r\n2\r\n00:00:02,500 --> 00:00:03,500\r\n-\r\n"),
+        ] {
+            h.app.state.pending_file_dialogs.clear();
+            h.click(Role::MenuItem, "File");
+            h.hover(Role::MenuItem, "Export project");
+            let frame = h.click(Role::MenuItem, label);
+            assert!(h.app.state.pending_file_dialogs.contains(&"save-edl"), "{label}: the save picker was requested");
+            assert_eq!(h.app.state.pending_edl_export, Some(kind), "{label}: remembers the format");
+            // Answer the picker the way poll_file_dialogs does.
+            let out = video.with_file_name(format!("exported.{ext}"));
+            let _ = std::fs::remove_file(&out);
+            answer_file_dialog(&mut h, &frame, "save-edl", vec![out.clone()]);
+            let text = std::fs::read_to_string(&out).unwrap_or_else(|e| format!("{label}: nothing written to {out:?}: {e}"));
+            assert_eq!(text, expected, "{label}");
+            assert_eq!(h.app.state.pending_edl_export, None, "{label}: pending format cleared");
+        }
+        // File > Export project (LLC)... → `<video>.llc`, a project file.
+        h.app.state.pending_file_dialogs.clear();
+        h.click(Role::MenuItem, "File");
+        let frame = h.click(Role::MenuItem, "Export project (LLC)…");
+        assert!(h.app.state.pending_file_dialogs.contains(&"save-edl"), "LLC: the save picker was requested");
+        assert_eq!(h.app.state.pending_edl_export, Some("llc"), "LLC format");
+        let out = video.with_file_name("exported.llc");
+        let _ = std::fs::remove_file(&out);
+        answer_file_dialog(&mut h, &frame, "save-edl", vec![out.clone()]);
+        let llc = std::fs::read_to_string(&out).expect("llc written");
+        assert!(llc.contains("cutSegments") && llc.contains("2.5"), "a LosslessCut project: {llc}");
     }
 }

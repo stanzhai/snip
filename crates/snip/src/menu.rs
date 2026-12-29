@@ -28,7 +28,7 @@ fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
             crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")).filter("LosslessCut project", &["llc"]));
         }
         if ui.menu_item(tr!("Export project (LLC)...")).clicked() {
-            crate::top_menu::show_file_dialog(app, ui, "save-edl", cpui::FileDialog::save_file().title(tr!("Export project")).filter("LosslessCut project", &["llc"]).file_name("project.llc"));
+            crate::menu::export_edl(app, ui, "llc");
         }
         ui.submenu(tr!("Import project")).children(|ui| {
             for (label, _kind) in [
@@ -51,19 +51,19 @@ fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
         });
         ui.submenu(tr!("Export project")).children(|ui| {
             if ui.menu_item(tr!("Times in seconds (CSV)")).clicked() {
-                crate::menu::export_edl(app, "csv");
+                crate::menu::export_edl(app, ui, "csv");
             }
             if ui.menu_item(tr!("Timestamps (CSV)")).clicked() {
-                crate::menu::export_edl(app, "csv-human");
+                crate::menu::export_edl(app, ui, "csv-human");
             }
             if ui.menu_item(tr!("Frame numbers (CSV)")).clicked() {
-                crate::menu::export_edl(app, "csv-frames");
+                crate::menu::export_edl(app, ui, "csv-frames");
             }
             if ui.menu_item(tr!("Timestamps (TSV/TXT)")).clicked() {
-                crate::menu::export_edl(app, "tsv-human");
+                crate::menu::export_edl(app, ui, "tsv-human");
             }
             if ui.menu_item(tr!("Subtitles (SRT)")).clicked() {
-                crate::menu::export_edl(app, "srt");
+                crate::menu::export_edl(app, ui, "srt");
             }
             action(ui, "Start times as YouTube Chapters", Command::ExportYouTube);
         });
@@ -81,13 +81,35 @@ fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
     });
 }
 
-/// Exports the selected segments in the given EDL format to a file.
-pub fn export_edl(app: &mut Snip, kind: &str) {
-    let Some(path) = app.file.as_ref().map(|f| f.path.clone()) else { return };
-    let segments: Vec<snip_core::segments::Segment> = app.segments.selected_segments().iter().filter_map(|s| app.segments.cut_segments.get(s.original_index).cloned()).filter(|s| s.end.is_some()).collect();
-    if segments.is_empty() {
-        return;
+/// The EDL formats of File > Export project, and the file extension and picker filter of each
+/// (`exportEdlFile`). `llc` is the whole project (File > Export project (LLC)).
+pub fn edl_format(kind: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    match kind {
+        "csv" | "csv-human" | "csv-frames" => Some(("csv", "CSV files", "csv,txt")),
+        "tsv-human" => Some(("tsv", "TXT files", "tsv,txt")),
+        "srt" => Some(("srt", "Subtitles (SRT)", "srt,txt")),
+        "llc" => Some(("llc", "LosslessCut project", "llc")),
+        _ => None,
     }
+}
+
+/// `exportEdlFile`: asks where to save (default `<video>.<ext>`), then writes the selected segments
+/// in that format to the chosen path — see `write_edl_export`. It used to write `cut-segments.csv`
+/// next to the video without asking.
+pub fn export_edl(app: &mut Snip, ui: &mut Ui<'_>, kind: &'static str) {
+    let Some(path) = app.file.as_ref().map(|f| f.path.clone()) else { return };
+    let Some((ext, filter_name, exts)) = edl_format(kind) else { return };
+    let file_name = path.file_stem().map(|s| format!("{}.{ext}", s.to_string_lossy())).unwrap_or_else(|| format!("cut-segments.{ext}"));
+    app.pending_edl_export = Some(kind);
+    crate::top_menu::show_file_dialog(app, ui, "save-edl", cpui::FileDialog::save_file().title(tr!("Export project")).filter(filter_name, &exts.split(',').collect::<Vec<_>>()).file_name(file_name));
+}
+
+/// Writes the pending EDL export to `path` in the chosen format (`saveCsv`, `saveTsv`, `saveSrt`,
+/// `saveCsvHuman`, `saveCsvFrames`, `saveLlcProject`).
+pub fn write_edl_export(app: &mut Snip, path: &std::path::Path) {
+    let Some(kind) = app.pending_edl_export.take() else { return };
+    let media_path = app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).unwrap_or_default();
+    let segments: Vec<snip_core::segments::Segment> = app.segments.cut_segments.iter().filter(|s| s.selected).cloned().collect();
     let text = match kind {
         "csv" => snip_core::edl::format_csv_seconds(&segments),
         "csv-human" => snip_core::edl::format_csv_human(&segments),
@@ -96,16 +118,11 @@ pub fn export_edl(app: &mut Snip, kind: &str) {
             snip_core::edl::format_csv_frames(&segments, &move |t| fps.map(|f| snip_core::edl::get_frame_count_raw(Some(f), t)).flatten())
         }
         "tsv-human" => snip_core::edl::format_tsv_human(&segments),
+        "llc" => snip_core::project::save_llc_project_text(&media_path, &segments),
         _ => snip_core::edl::format_srt(&segments),
     };
-    let ext = match kind {
-        "srt" => "srt",
-        "tsv-human" => "tsv",
-        _ => "csv",
-    };
-    let out = snip_core::paths::get_suffixed_out_path(app.custom_out_dir(), Some(&path.to_string_lossy()), &format!("cut-segments.{ext}")).unwrap_or_default();
-    if std::fs::write(&out, text).is_ok() {
-        app.toast(crate::app::Toast::Info(tr!("Exported project to {{path}}", path = out)));
+    if let Err(e) = std::fs::write(path, text) {
+        app.toast(crate::app::Toast::Error(e.to_string()));
     }
 }
 

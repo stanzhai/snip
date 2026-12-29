@@ -903,9 +903,7 @@ pub fn file_dialog_result(app: &mut Snip, key: &'static str, paths: Vec<PathBuf>
         }
         "save-edl" => {
             if let Some(path) = paths.first() {
-                let segments: Vec<_> = app.segments.cut_segments.iter().filter(|s| s.selected).cloned().collect();
-                let text = snip_core::project::save_llc_project_text(&app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).unwrap_or_default(), &segments);
-                let _ = std::fs::write(path, text);
+                crate::menu::write_edl_export(app, path);
             }
         }
         _ => {}

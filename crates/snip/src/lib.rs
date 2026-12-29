@@ -197,7 +197,6 @@ pub mod testing {
     pub fn action_title(app: &Snip, action: crate::commands::Command) -> String {
         super::video_area::action_title(app, action)
     }
-
     pub fn build_for_test(cli: &snip_core::cli::CliArgs) -> (Options, super::SnipApp) {
         let mut cfg = Config::default();
         cfg.simple_mode = false;

@@ -236,6 +236,8 @@ pub struct Snip {
     pub batch_sort_descending: Option<bool>,
     pub tuner: Option<crate::tuner::Tuner>,
     pub pending_file_dialogs: Vec<&'static str>,
+    /// The EDL format chosen in File > Export project, waiting for the save picker's answer.
+    pub pending_edl_export: Option<&'static str>,
     pub preview_file_path: Option<PathBuf>,
     pub pending_clipboard_image: Option<(Arc<[u8]>, u32, u32)>,
     pub pending_cover_art: Option<(Arc<[u8]>, u32, u32)>,
@@ -383,6 +385,7 @@ impl Snip {
             batch_sort_descending: None,
             tuner: None,
             pending_file_dialogs: Vec::new(),
+            pending_edl_export: None,
             preview_file_path: None,
             pending_clipboard_image: None,
             pending_cover_art: None,
