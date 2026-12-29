@@ -495,9 +495,14 @@ pub fn capture_snapshot(app: &mut Snip, _to_clipboard: bool) {
     let waker = app.waker.clone().expect("waker");
     // `quality: captureFrameQuality` (the Settings slider), not a fixed value.
     let quality = app.cfg.capture_frame_quality;
+    // `captureFrameFromTag` then `transferTimestamps({ cutFrom: time, cutTo: time })`
+    let (in_path, duration, policy) = (file.path.clone(), app.file_duration(), snip_media::operations::TimestampPolicy::from_config(&app.cfg));
     app.working = Some(crate::jobs::Working::new("Exporting", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
         let result = encode_image(&ff, &rgba, width, height, capture_format(format), quality, &out_path, cancel);
+        if result.is_ok() {
+            snip_media::operations::transfer_timestamps(&in_path, std::path::Path::new(&out_path), time, Some(time), duration, policy);
+        }
         JobResult { kind: JobKind::Snapshot, outcome: result.map(|_| vec![out_path.clone()]) }
     }));
 }

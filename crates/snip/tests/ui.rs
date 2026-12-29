@@ -2818,3 +2818,121 @@ mod track_row_menu_1to1 {
         assert_eq!(copied(&h), vec![false, true], "video off, audio untouched");
     }
 }
+
+mod output_mtime_1to1 {
+    //! "Set file modification date/time of output files to:" (`transferTimestamps`), checked against the
+    //! file system: the exported file's mtime really follows the setting.
+
+    use super::*;
+
+    fn mtime_of(path: &std::path::Path) -> f64 {
+        let meta = std::fs::metadata(path).unwrap();
+        meta.modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64()
+    }
+
+    /// Export the segment `[1, 3]` of the sample and return (source mtime, output mtime).
+    fn export_and_read_mtimes(tag: &str, treat_output_as_start: Option<bool>, treat_input_as_start: bool) -> (f64, f64) {
+        let mut h = harness_with_video(tag);
+        let out_dir = std::env::temp_dir().join(format!("snip-mtime-{tag}-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&out_dir);
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        h.app.state.cfg.treat_output_file_modified_time_as_start = treat_output_as_start;
+        h.app.state.cfg.treat_input_file_modified_time_as_start = treat_input_as_start;
+        // a source mtime far in the past, so "current time" is distinguishable from any transfer
+        let path = h.app.state.file.as_ref().map(|f| f.path.clone()).unwrap();
+        let past = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        let file = std::fs::File::options().write(true).open(&path).unwrap();
+        file.set_times(std::fs::FileTimes::new().set_modified(past)).unwrap();
+
+        for (time, action) in [(1.0, "setCutStart"), (3.0, "setCutEnd")] {
+            h.app.state.seek_abs(Some(time));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, action), "{action}");
+            h.frame();
+        }
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        let export = h.all(Role::Button).into_iter().find(|b| b.name() == Some(&snip::tr!("Export"))).expect("Export button on the sheet");
+        h.click_at(export.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() {
+            h.frame();
+            assert!(std::time::Instant::now() < deadline, "export did not finish");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let out = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "mp4")).expect("an exported mp4");
+        (mtime_of(&path), mtime_of(&out))
+    }
+
+    #[test]
+    fn plus_segment_start_time() {
+        // `treatInputFileModifiedTimeAsStart && treatOutputFileModifiedTimeAsStart`: fileTime + cutFrom
+        let (source, out) = export_and_read_mtimes("plus-start", Some(true), true);
+        assert!((out - (source + 1.0)).abs() < 2.0, "output mtime {out} should be source {source} + 1 s");
+    }
+
+    #[test]
+    fn minus_segment_end_time() {
+        // `!treatInput && !treatOutput`: fileTime - duration + cutTo = source - 4 + 3
+        let (source, out) = export_and_read_mtimes("minus-end", Some(false), false);
+        assert!((out - (source - 1.0)).abs() < 2.0, "output mtime {out} should be source {source} - 1 s");
+    }
+
+    #[test]
+    fn current_time_leaves_the_file_alone() {
+        // null: transfer disabled, the file keeps the time ffmpeg gave it (now)
+        let (_, out) = export_and_read_mtimes("current", None, true);
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+        assert!((now - out).abs() < 120.0, "output mtime {out} should be the current time");
+    }
+}
+
+mod snapshot_mtime_1to1 {
+    //! `captureFrameFromTag` ends with `transferTimestamps({ cutFrom: time, cutTo: time })`.
+
+    use super::*;
+
+    #[test]
+    fn a_snapshot_gets_the_source_time_plus_the_seek_time() {
+        let mut h = harness_with_video("snap-mtime");
+        let out_dir = std::env::temp_dir().join(format!("snip-snap-mtime-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&out_dir);
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        let path = h.app.state.file.as_ref().map(|f| f.path.clone()).unwrap();
+        let past = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        std::fs::File::options().write(true).open(&path).unwrap().set_times(std::fs::FileTimes::new().set_modified(past)).unwrap();
+        // the default setting transfers (source time plus cut time)
+        assert_eq!(h.app.state.cfg.treat_output_file_modified_time_as_start, Some(true));
+
+        // a frame only arrives when the player runs: play until 2 s, then pause there
+        h.app.state.seek_abs(Some(1.8));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, "togglePlayResetSpeed"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(15);
+        while h.app.state.player.as_ref().and_then(|p| p.state.lock().ok()).map(|s| s.position).unwrap_or(0.0) < 2.0 && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(snip::testing::press(&mut h.app, "togglePlayResetSpeed"), "pause");
+        h.frame();
+        let frame_time = h.app.state.relevant_time();
+        assert!(frame_time >= 1.9 && frame_time < 3.5, "paused around 2 s: {frame_time}");
+        assert!(snip::testing::press(&mut h.app, "captureSnapshot"));
+        h.frame(); // the action runs on this frame and starts the job
+        assert!(h.app.state.working.is_some(), "the snapshot job started: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.working.is_none(), "snapshot finished: {:?}", h.app.state.error_dialog.as_ref().map(|e| e.message.clone()));
+        let entries: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect();
+        let image = entries.iter().find(|p| p.extension().is_some_and(|e| e == "jpeg" || e == "jpg" || e == "png" || e == "webp")).unwrap_or_else(|| panic!("a snapshot image, entries={entries:?}"));
+        let source = std::fs::metadata(&path).unwrap().modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+        let out = std::fs::metadata(&image).unwrap().modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+        // cutFrom = cutTo = the snapshot's time (`relevantTime()` where it was paused)
+        assert!((out - (source + frame_time)).abs() < 1.5, "snapshot mtime {out} should be source {source} + {frame_time}");
+    }
+}
