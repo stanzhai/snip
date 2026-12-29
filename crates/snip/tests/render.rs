@@ -179,3 +179,43 @@ fn play_advances_the_clock_and_delivers_frames() {
     assert!(frames_seen > 0, "a decoded frame reached the UI");
     let _ = std::fs::remove_file(app.state.file.as_ref().unwrap().path.clone());
 }
+
+/// The real test video, played for a moment, dumped to a PNG for visual review (SNIP_FRAME_DUMP).
+#[test]
+fn plays_the_real_video_and_dumps_a_frame() {
+    let Ok(video) = std::env::var("SNIP_VIDEO") else { return };
+    let ff = snip_media::FfPaths::discover(None).expect("ffmpeg on PATH");
+    let cli = snip_core::cli::parse_cli(&[video]);
+    let (_, mut app) = snip::testing::build_for_test(&cli);
+    app.state.ff = ff;
+    let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
+    let mut ctx = Context::new(Theme::light());
+    ctx.set_appearance(cpui::Appearance::Light);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        ctx.frame(&mut target, &mut app);
+        if app.state.file.is_some() || std::time::Instant::now() > deadline { break; }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(app.state.file.is_some(), "real video opened");
+    // Seek straight to the requested time, then play a little, so the dump shows real content.
+    let seek_to: f64 = std::env::var("SNIP_SEEK").ok().and_then(|v| v.parse().ok()).unwrap_or(3.0);
+    app.state.seek_abs(Some(seek_to));
+    assert!(snip::testing::press(&mut app, "togglePlayResetSpeed"));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    while app.state.player_time < seek_to + 0.5 && std::time::Instant::now() < deadline {
+        ctx.frame(&mut target, &mut app);
+        std::thread::sleep(std::time::Duration::from_millis(16));
+    }
+    eprintln!("REAL VIDEO: playing={} t={:.2} fps={:?}", app.state.playing, app.state.player_time, app.state.fps());
+    assert!(app.state.playing && app.state.player_time >= seek_to, "played past {seek_to} s");
+    if let Ok(path) = std::env::var("SNIP_FRAME_DUMP") {
+        let snap = target.snapshot();
+        let (w, h) = (snap.width as usize, snap.height as usize);
+        let mut buf = Vec::with_capacity(w * h * 3);
+        for &p in &snap.pixels { buf.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, p as u8]); }
+        let mut f = std::fs::File::create(&path).expect("dump");
+        std::io::Write::write_all(&mut f, format!("P6\n{w} {h}\n255\n").as_bytes()).unwrap();
+        std::io::Write::write_all(&mut f, &buf).unwrap();
+    }
+}
