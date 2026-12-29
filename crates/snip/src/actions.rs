@@ -2,13 +2,50 @@
 
 use std::path::{Path, PathBuf};
 
-use cpui::Ui;
+use cpui::{Action, Ui};
 use snip_core::segments::PlaybackMode;
 
 use crate::app::{JobKind, JobResult, OpenFile, Snip, Toast};
 use crate::batch;
 use crate::commands::Command;
 use crate::dialogs::{ConfirmAction, Dialog, DetectKind, ExprKind, FileOpenOption, PromptKind, TimecodeTarget};
+
+/// `tryApiAction` / the `--keyboard-action` CLI path: `allActionsMap[action](...args)`. `openFiles` takes
+/// `paths[]` (`openFilesActionArgsSchema`: exactly one argument, an array of strings), `goToTimecodeDirect`
+/// takes `{ time }`; every other action ignores its arguments.
+pub fn run_with_args(app: &mut Snip, name: &str, args: &[serde_json::Value], ui: &mut Ui<'_>) -> Result<(), String> {
+    let Some(action) = Command::from_name(name) else {
+        return Err(format!("Action not found: {name}"));
+    };
+    match action {
+        Command::OpenFiles => {
+            let [serde_json::Value::Array(paths)] = args else {
+                return Err("openFiles expects one argument: an array of paths".into());
+            };
+            let paths = paths
+                .iter()
+                .map(|p| p.as_str().map(PathBuf::from).ok_or_else(|| "openFiles: paths must be strings".to_string()))
+                .collect::<Result<Vec<_>, _>>()?;
+            open_paths(app, paths, ui);
+        }
+        Command::GoToTimecodeDirect => {
+            let Some(serde_json::Value::Object(arg)) = args.first() else {
+                return Err("goToTimecodeDirect expects { time }".into());
+            };
+            let Some(time) = arg.get("time").and_then(serde_json::Value::as_str) else {
+                return Err("goToTimecodeDirect expects { time }".into());
+            };
+            let Some(timecode) = app.parse_timecode(time) else {
+                return Err(format!("Invalid timecode: {time}"));
+            };
+            if app.check_file_opened() {
+                app.seek_abs(Some(timecode));
+            }
+        }
+        other => run(app, other, ui),
+    }
+    Ok(())
+}
 
 /// `userChangePlaybackRate(dir, rateMultiplier)`: paused, play; playing, adjust the rate.
 pub fn user_change_playback_rate(app: &mut Snip, dir: f64, rate_multiplier: Option<f64>) {
@@ -22,6 +59,10 @@ pub fn user_change_playback_rate(app: &mut Snip, dir: f64, rate_multiplier: Opti
 
 pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
     match action {
+        // Argument-taking actions are dispatched through `run_with_args` only (not keyboard actions).
+        Command::GoToTimecodeDirect | Command::OpenFiles => {
+            unreachable!("{} takes arguments; use run_with_args", action.name())
+        }
         // ------------------------------------------------------------ playback
         Command::TogglePlayResetSpeed => app.toggle_play_reset_speed(),
         Command::TogglePlayNoResetSpeed => app.toggle_play_no_reset_speed(),

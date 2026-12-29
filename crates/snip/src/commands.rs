@@ -29,6 +29,10 @@ cpui::actions! {
         SelectSegmentsAtCursor = "selectSegmentsAtCursor",
         IncreaseRotation = "increaseRotation",
         GoToTimecode = "goToTimecode",
+        /// `goToTimecodeDirect({ time })`: seek at once, no dialog. Not a keyboard action (CLI and HTTP API only).
+        GoToTimecodeDirect = "goToTimecodeDirect",
+        /// `openFiles(paths)`: open files. Not a keyboard action (CLI and HTTP API only).
+        OpenFiles = "openFiles",
         SeekBackwards = "seekBackwards",
         SeekBackwards2 = "seekBackwards2",
         SeekBackwards3 = "seekBackwards3",

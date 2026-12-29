@@ -1,6 +1,7 @@
 //! Snip: lossless video/audio cutting on cpui, a port of LosslessCut.
 
 mod actions;
+pub mod api_server;
 mod app;
 mod batch;
 mod bottom_bar;
@@ -50,10 +51,13 @@ fn platform() -> Platform {
 pub struct SnipApp {
     pub state: Snip,
     pending_open: Vec<PathBuf>,
-    pending_keyboard_action: Option<String>,
+    /// `--keyboard-action=<action>` with its positionals as JSON5 (`parseCliKeyboardActionArgs`).
+    pending_keyboard_action: Option<(String, Vec<serde_json::Value>)>,
     /// Set by `testing::press`; dispatched next frame without the CLI path's `quit`.
     pending_test_action: Option<String>,
     quit: bool,
+    /// The HTTP API's bridge to this thread; always present, served only with `--http-api`.
+    api: api_server::ApiBridge,
 }
 
 impl cpui::App for SnipApp {
@@ -66,20 +70,33 @@ impl cpui::App for SnipApp {
                 actions::run(&mut self.state, command, ui);
             }
         }
-        if let Some(action) = self.pending_keyboard_action.take() {
-            if let Some(command) = commands::Command::from_name(&action) {
-                actions::run(&mut self.state, command, ui);
-            } else {
-                eprintln!("Unknown keyboard action: {action}");
-            }
-            self.quit = true;
-            return;
-        }
-        if !self.pending_open.is_empty() {
+        let had_pending_open = !self.pending_open.is_empty();
+        if had_pending_open {
             let paths = std::mem::take(&mut self.pending_open);
             actions::open_paths(&mut self.state, paths, ui);
         }
         layout::frame(&mut self.state, ui);
+        // The files given on the command line open first (`openFiles(filesToOpen)`); the
+        // `--keyboard-action` follows once the file is loaded, as the second-instance handler sends it
+        // to the running app. It runs once, then the app quits.
+        // The action runs once the command-line file is loaded (`file.is_some()`), or at once when there was
+        // none to open; an open that fails outright must not leave it waiting forever.
+        // (`pending_open` was just consumed above, so its length tells whether a file was queued at all.)
+        let no_file_to_open = !had_pending_open;
+        let file_loaded_or_failed = self.state.file.is_some() || self.state.error_dialog.is_some();
+        if self.pending_keyboard_action.is_some() && self.state.working.is_none() && (no_file_to_open || file_loaded_or_failed) {
+            let (action, args) = self.pending_keyboard_action.take().expect("checked above");
+            if actions::run_with_args(&mut self.state, &action, &args, ui).is_err() {
+                eprintln!("Unknown keyboard action: {action}");
+            }
+            self.quit = true;
+        }
+        // `tryApiAction`: run each queued action to completion; errors never reach the client.
+        for api in self.api.take_actions() {
+            if let Err(message) = actions::run_with_args(&mut self.state, &api.action, api.body.as_slice(), ui) {
+                eprintln!("sendApiAction: {message}");
+            }
+        }
     }
 
     fn close_requested(&mut self, _window: cpui::Window) -> bool {
@@ -110,7 +127,14 @@ impl cpui::App for SnipApp {
 /// The startup sequence of LosslessCut's `main/index.ts`: parse the CLI, locate and load the config,
 /// discover FFmpeg, pick the language, then run the window loop. CLI file arguments open on the first frame.
 pub fn start() -> Result<(), String> {
-    let (options, app) = build(&parse_cli(&std::env::args().skip(1).collect::<Vec<_>>()))?;
+    let argv = std::env::args().skip(1).collect::<Vec<_>>();
+    let (options, mut app) = build(&parse_cli(&argv))?;
+    // `if (httpApi != null)`: `--http-api` or `--http-api=<port>`, 8080 by default. A port that cannot be
+    // bound is a startup error (`startHttpServer` rejects).
+    if let Some(port) = parse_cli(&argv).http_api_port() {
+        api_server::start(port as u16, app.api.clone())?;
+        eprintln!("HTTP API listening on http://{}:{port}/", snip_core::api::API_HOST);
+    }
     cpui::run(options, app).map_err(|e| e.to_string())
 }
 
@@ -152,7 +176,15 @@ fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
     let ff = FfPaths::discover(cfg.custom_ff_path.as_deref().map(Path::new)).map_err(|_| "FFmpeg not found".to_string())?;
     let ffmpeg_info = snip_media::probe::startup_check(&ff).ok();
     let files: Vec<PathBuf> = resolve_cli_file_args(&cli.files(), &cwd).into_iter().map(PathBuf::from).collect();
-    let keyboard_action = cli.keyboard_action().map(str::to_owned);
+    // The positionals are the action's arguments, as JSON5 (`parseCliKeyboardActionArgs`).
+    let keyboard_action = cli.keyboard_action().map(|action| {
+        let args = cli.parse_keyboard_action_args(&cwd).unwrap_or_else(|message| {
+            // The second-instance handler logs a rejected `--keyboard-action` and runs nothing.
+            eprintln!("Invalid --keyboard-action arguments: {message}");
+            Vec::new()
+        });
+        (action.to_owned(), args)
+    });
     let appearance = match cfg.theme {
         Theme::Dark => Appearance::Dark,
         Theme::Light => Appearance::Light,
@@ -175,7 +207,8 @@ fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
         Some(json) => Some(snip_core::cli::parse_lossy_mode(json)?),
         None => None,
     };
-    Ok((options, SnipApp { state, pending_open: files, pending_keyboard_action: keyboard_action, pending_test_action: None, quit: false }))
+    let api = state.api.clone();
+    Ok((options, SnipApp { state, pending_open: files, pending_keyboard_action: keyboard_action, pending_test_action: None, quit: false, api }))
 }
 
 /// Entry points for the offscreen render test (`tests/render.rs`); not part of the app's API.
@@ -192,6 +225,15 @@ pub mod testing {
         }
         app.pending_test_action = Some(name.to_owned());
         true
+    }
+
+    /// `build_for_test` plus a `--keyboard-action` with its arguments, as the second instance sends it to
+    /// the running app (tests only: the real `start` parses the arguments from the positionals).
+    #[doc(hidden)]
+    pub fn build_for_test_with_args(cli: &snip_core::cli::CliArgs, action: &str, args: Vec<serde_json::Value>) -> (Options, super::SnipApp) {
+        let (options, mut app) = build_for_test(cli);
+        app.pending_keyboard_action = Some((action.to_owned(), args));
+        (options, app)
     }
 
     /// The accessible name of a toolbar button: `action_title` is what the tooltip (and so the
@@ -219,9 +261,10 @@ pub mod testing {
             .themes(super::palette::light_theme(), super::palette::dark_theme());
         let state = Snip::new(cfg, PathBuf::from("config.json"), ff, None);
         let files = resolve_cli_file_args(&cli.files(), "").into_iter().map(PathBuf::from).collect();
+        let api = state.api.clone();
         (
             options,
-            super::SnipApp { state, pending_open: files, pending_keyboard_action: cli.keyboard_action().map(str::to_owned), pending_test_action: None, quit: false },
+            super::SnipApp { state, pending_open: files, pending_keyboard_action: cli.keyboard_action().map(|action| (action.to_owned(), cli.parse_keyboard_action_args("").unwrap_or_default())), pending_test_action: None, quit: false, api },
         )
     }
 }

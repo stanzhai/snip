@@ -227,6 +227,8 @@ pub fn export(app: &mut Snip, ui: &mut Ui<'_>) {
         notices,
         ffmpeg_info: app.ffmpeg_info.clone(),
     };
+    // `emitEvent({ eventName: 'export-start', path: filePath })` at the top of `onExportConfirm`.
+    app.api.emit(snip_core::api::AppEvent::ExportStart { path: file.path.to_string_lossy().into_owned() });
     app.export_count += 1;
     app.current_file_export_count += 1;
     let ff = app.ff.clone();
@@ -407,9 +409,17 @@ pub fn run_export(ff: &snip_media::FfPaths, job: &ExportJob, cancel: snip_media:
 pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, String>) {
     match (kind, outcome) {
         (JobKind::Export, Ok(paths)) => {
+            app.api.emit(snip_core::api::AppEvent::ExportComplete { paths: Some(paths.clone()) });
             app.dialog = Some(Dialog::Finished { kind: dialogs::FinishedKind::Cut, paths, warnings: Vec::new(), notices: Vec::new() });
         }
-        (JobKind::Export | JobKind::Concat, Err(message)) => {
+        (JobKind::Export, Err(message)) => {
+            // failure: `emitEvent({ eventName: 'export-complete' })`, no paths
+            app.api.emit(snip_core::api::AppEvent::ExportComplete { paths: None });
+            if !message.contains("cancelled") {
+                    app.error(Some(&crate::tr!("Unable to export this file")), message);
+            }
+        }
+        (JobKind::Concat, Err(message)) => {
             if !message.contains("cancelled") {
                     app.error(Some(&crate::tr!("Unable to export this file")), message);
             }

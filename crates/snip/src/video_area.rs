@@ -109,6 +109,8 @@ pub fn action_name(action: Action) -> String {
         Action::SelectSegmentsAtCursor => "Select segments at cursor",
         Action::IncreaseRotation => "Change rotation",
         Action::GoToTimecode => "Seek to timecode",
+        // Argument-taking actions are not keyboard actions, so they have no title
+        Action::GoToTimecodeDirect | Action::OpenFiles => return String::new(),
         Action::SeekBackwards => "Backward seek",
         Action::SeekBackwards2 => "Backward seek (longer)",
         Action::SeekBackwards3 => "Backward seek (longest)",

@@ -140,6 +140,8 @@ pub struct Snip {
     pub ffmpeg_info: Option<String>,
     /// `--lossyMode='{"videoEncoder":..}'` (the only way LosslessCut sets it): re-encode with this encoder.
     pub lossy_mode: Option<snip_core::cli::LossyMode>,
+    /// The HTTP API's bridge: the export flow's `appEvent`s are emitted through it.
+    pub api: crate::api_server::ApiBridge,
     pub waker: Option<Waker>,
     pub player: Option<Player>,
     pub ui_waker: Option<cpui::Waker>,
@@ -316,6 +318,7 @@ impl Snip {
             ff,
             ffmpeg_info,
             lossy_mode: None,
+            api: crate::api_server::ApiBridge::default(),
             waker: None,
             player: None,
             ui_waker: None,
