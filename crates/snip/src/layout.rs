@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use cpui::{Appearance, Place, Sizing, Ui};
+use cpui::{Appearance, Place, Ui};
 use snip_core::config::Theme as ThemeSetting;
 use snip_core::segments::PlaybackMode;
 
-use crate::app::{JobKind, JobResult, Snip, Toast, Thumbnail, WaveformSlice};
+use crate::app::{JobKind, JobResult, Snip, Toast, Thumbnail};
 use crate::commands::Command;
 use crate::dialogs;
 use crate::tr;

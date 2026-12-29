@@ -1,7 +1,7 @@
 //! Every keyboard action of LosslessCut (`keyboardActionSchema`) as a cpui action, and the conversion of
 //! its stored bindings (`KeyboardEvent.code` lists such as `ControlLeft+ShiftLeft+KeyZ`) to cpui keys.
 
-use cpui::{Action, Input, Key, Keymap, Shortcut};
+use cpui::{Action, Key, Keymap, Shortcut};
 use snip_core::keymap::{KeyboardAction, KeyBinding};
 
 cpui::actions! {

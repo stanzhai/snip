@@ -2,13 +2,12 @@
 //! (each detected segment is appended as soon as it is found) and the overview waveform.
 
 use std::sync::mpsc::channel;
-use std::sync::Arc;
 
 use indexmap::IndexMap;
 use snip_core::detect::{IntervalDetect, detect_interval_segments, scene_change_segments};
 use snip_media::process::{Cancel, FfPaths, RunOptions};
 
-use crate::app::{JobKind, JobResult, Snip, WaveformSlice};
+use crate::app::{JobResult, Snip, WaveformSlice};
 use crate::dialogs::DetectKind;
 use crate::jobs::Job;
 

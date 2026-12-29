@@ -7,7 +7,6 @@ use crate::app::Snip;
 use crate::commands::Command as Action;
 use crate::dialogs::Dialog;
 use crate::tr;
-use crate::video_area::action_title;
 
 /// `ExportMode`: what the export produces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

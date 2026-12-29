@@ -6,17 +6,16 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use cpui::{App, Bitmap, Ui};
+use cpui::{Bitmap, Ui};
 use indexmap::IndexMap;
 use snip_core::tracks::ExternalStreams;
-use serde_json::Value;
 use snip_core::config::{Config, Theme as ThemeSetting};
 use snip_core::keymap::KeyboardAction;
 use snip_core::params::{AllFilesMeta, FileMeta, ParamsByFile};
 use snip_core::segment_state::SegmentsState;
 use snip_core::segments::{PlaybackMode, Segment};
-use snip_media::player::{Player, PlayerConfig, PlayerState as PlayerSnapshot};
-use snip_media::{Cancel, FfPaths};
+use snip_media::player::{Player, PlayerConfig};
+use snip_media::FfPaths;
 
 use crate::commands::{Command, build_keymap};
 use crate::dialogs::Dialog;

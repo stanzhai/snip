@@ -4,7 +4,6 @@
 use cpui::{IconName, Ui};
 use snip_core::metadata as core;
 use snip_core::params::{BsfCropParams, StreamParams};
-use snip_core::util::basename;
 
 use crate::app::Snip;
 use crate::bottom_bar::icon_click;

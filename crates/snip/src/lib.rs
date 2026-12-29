@@ -34,7 +34,7 @@ use std::path::{Path, PathBuf};
 
 use cpui::{Appearance, Locale, Options, Ui};
 use snip_media::FfPaths;
-use snip_core::cli::{parse_cli, parse_lossy_mode, resolve_cli_file_args};
+use snip_core::cli::{parse_cli, resolve_cli_file_args};
 use snip_core::config::{Config, ConfigLocation, Platform, Theme};
 
 fn platform() -> Platform {

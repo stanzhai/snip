@@ -2,7 +2,6 @@
 
 use std::path::PathBuf;
 
-use snip_core::ffprobe::CodecType;
 use snip_core::tracks::{TrackFiles, TrackSelection, TrackType};
 
 use crate::app::Snip;

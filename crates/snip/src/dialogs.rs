@@ -3,7 +3,7 @@
 
 use cpui::{Sizing, Ui};
 
-use crate::app::{BatchFile, Snip};
+use crate::app::{Snip};
 use crate::tr;
 
 /// Which detection a parameter dialog configures.

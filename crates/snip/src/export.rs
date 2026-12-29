@@ -2,7 +2,6 @@
 //! and the merge dialog.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use cpui::{IconName, Ui};
 use snip_core::export::{CutMultipleInput, SmartCutProbes};
@@ -10,8 +9,7 @@ use snip_core::params::{AllFilesMeta, PreserveMetadata};
 use std::path::Path;
 
 use crate::app::{JobKind, JobResult, Snip, Toast};
-use crate::commands::Command as Action;
-use crate::dialogs::{self, ConfirmAction, Dialog};
+use crate::dialogs::{self, Dialog};
 use crate::jobs::Job;
 
 /// `ExportMode` effective for this export.
@@ -444,12 +442,10 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
                 crate::actions::load_media(app, PathBuf::from(path), None);
             }
         }
-        (JobKind::BatchConvert, Ok(paths)) => {
-            if let Some(path) = paths.first() {
-                crate::actions::load_media(app, PathBuf::from(path), None);
-            }
-        }
-        (JobKind::Html5ify | JobKind::BatchConvert | JobKind::FixDuration | JobKind::Decimate, Err(message)) => app.error(None, message),
+        // `convertFormatBatch` converts the files and opens nothing; failures are a toast.
+        (JobKind::BatchConvert, Ok(_paths)) => {}
+        (JobKind::BatchConvert, Err(message)) => app.toast(Toast::Error(message)),
+        (JobKind::Html5ify | JobKind::FixDuration | JobKind::Decimate, Err(message)) => app.error(None, message),
         (JobKind::Decimate, Ok(paths)) => {
             if let Some(path) = paths.first() {
                 crate::actions::load_media(app, PathBuf::from(path), None);
@@ -622,13 +618,16 @@ pub fn draw_concat(app: &mut Snip, ui: &mut Ui<'_>) {
                 app.dialog = Some(Dialog::OutDir);
             }
             // The merged file name template (`FileNameTemplateEditor mode="merge-files"`).
-            let mut template = app.cfg.merged_files_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_MERGED_FILE_TEMPLATE.to_owned());
-            ui.field(crate::tr!("File name template")).children(|ui| {
-                ui.text_input(&mut template);
-            });
-            if app.cfg.merged_files_template.as_deref() != Some(template.as_str()) {
-                app.cfg.merged_files_template = Some(template);
-                app.save_config_later();
+            // The template editor only when the output format is known (`fileFormat != null`).
+            if file_format.is_some() {
+                let mut template = app.cfg.merged_files_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_MERGED_FILE_TEMPLATE.to_owned());
+                ui.field(crate::tr!("File name template")).children(|ui| {
+                    ui.text_input(&mut template);
+                });
+                if app.cfg.merged_files_template.as_deref() != Some(template.as_str()) {
+                    app.cfg.merged_files_template = Some(template);
+                    app.save_config_later();
+                }
             }
             // The compatibility warnings.
             if enable_read_file_meta && mismatched {
@@ -701,17 +700,10 @@ pub fn draw_concat_sub_dialogs(app: &mut Snip, ui: &mut Ui<'_>) {
     let show_problems = show_problems.clone();
     let show_options = *show_options;
     let file_metas = file_metas.clone();
-    let palette = app.palette();
 
     if let Some(path) = show_problems {
-        let files = match app.dialog.as_ref() {
-            Some(Dialog::Concat { files, .. }) => files.clone(),
-            _ => return,
-        };
-        let matching: Vec<(String, snip_core::params::FileMeta)> = file_metas.clone();
-        let refs: Vec<(&str, &snip_core::params::FileMeta)> = matching.iter().map(|(p, m)| (p.as_str(), m)).collect();
+        let refs: Vec<(&str, &snip_core::params::FileMeta)> = file_metas.iter().map(|(p, m)| (p.as_str(), m)).collect();
         let problems = snip_core::tracks::find_merge_problems(&refs).into_iter().find(|(p, _)| *p == path).map(|(_, v)| v).unwrap_or_default();
-        let _ = files;
         ui.dialog("concat-problems").title(crate::tr!("Mismatches detected")).children(|ui| {
             ui.column().gap(6).children(|ui| {
                 ui.row().gap(8).children(|ui| {
@@ -794,7 +786,6 @@ pub fn concat_files_dialog(app: &mut Snip, paths: Vec<String>, chapters: bool, i
     let Some(first) = paths.first().cloned() else { return };
     let out_dir = app.custom_out_dir().map(str::to_owned).or_else(|| first.rsplit_once('/').map(|(d, _)| d.to_owned()));
     let name = if out_path.is_empty() {
-        let source = snip_core::template::SourceFile { path: first.clone(), stats: None };
         let params = snip_core::template::MergedFileNamesParams {
             template: &app.cfg.merged_files_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_MERGED_FILE_TEMPLATE.to_owned()),
             is_custom_format_selected: false,
@@ -946,11 +937,11 @@ pub fn html5ify_current(app: &mut Snip, ui: &mut Ui<'_>) {
     }
     let Some(file) = app.file.as_ref() else { return };
     let options: Vec<(String, String)> = if app.has_video() && app.has_audio() {
-        vec![("fastest", crate::tr!("Fastest: FFmpeg-assisted playback")), ("fast-audio-remux", crate::tr!("Fast: Full quality remux, likely to fail")), ("fast-audio", crate::tr!("Fast: Remux video, encode audio (fails if unsupported video codec)")), ("fast", crate::tr!("Fast: Full quality remux (no audio), likely to fail")), ("slow", crate::tr!("Slow: Encode video, copy audio")), ("slow-audio", crate::tr!("Slow: Encode video, encode audio")), ("slowest", crate::tr!("Slowest: High quality encode"))]
+        vec![("fastest", crate::tr!("Fastest: FFmpeg-assisted playback")), ("fast-audio-remux", crate::tr!("Fast: Full quality remux, likely to fail")), ("fast-audio", crate::tr!("Fast: Remux video, encode audio (fails if unsupported video codec)")), ("fast", crate::tr!("Fast: Full quality remux (no audio), likely to fail")), ("slow", crate::tr!("Slow: Low quality encode (no audio)")), ("slow-audio", crate::tr!("Slow: Low quality encode")), ("slowest", crate::tr!("Slowest: High quality encode"))]
     } else if app.has_audio() {
-        vec![("fast-audio-remux", crate::tr!("Fast: Full quality remux, likely to fail")), ("slow-audio", crate::tr!("Slow: Encode video, encode audio")), ("slowest", crate::tr!("Slowest: High quality encode"))]
+        vec![("fast-audio-remux", crate::tr!("Fast: Full quality remux, likely to fail")), ("slow-audio", crate::tr!("Slow: Low quality encode")), ("slowest", crate::tr!("Slowest: High quality encode"))]
     } else {
-        vec![("fastest", crate::tr!("Fastest: FFmpeg-assisted playback")), ("fast", crate::tr!("Fast: Full quality remux (no audio), likely to fail")), ("slow", crate::tr!("Slow: Encode video, copy audio")), ("slowest", crate::tr!("Slowest: High quality encode"))]
+        vec![("fastest", crate::tr!("Fastest: FFmpeg-assisted playback")), ("fast", crate::tr!("Fast: Full quality remux (no audio), likely to fail")), ("slow", crate::tr!("Slow: Low quality encode (no audio)")), ("slowest", crate::tr!("Slowest: High quality encode"))]
     }.into_iter().map(|(v, l)| (v.to_owned(), l)).collect();
     let _ = (file, ui);
     let remembered = app.remembered_html5ify.clone();
@@ -1022,7 +1013,8 @@ pub fn convert_format_batch(app: &mut Snip, ui: &mut Ui<'_>) {
         app.toast(Toast::Error(crate::tr!("No files in the batch list")));
         return;
     }
-    let options: Vec<(String, String)> = vec![("fast-audio-remux", crate::tr!("Fast: Full quality remux, likely to fail")), ("slow-audio", crate::tr!("Slow: Encode video, encode audio")), ("slowest", crate::tr!("Slowest: High quality encode"))].into_iter().map(|(v, l)| (v.to_owned(), l)).collect();
+    // `convertFormatBatch`: `allowedOptions` of LosslessCut, the six real modes (not `fastest`).
+    let options: Vec<(String, String)> = vec![("fast-audio-remux", crate::tr!("Fast: Full quality remux, likely to fail")), ("fast-audio", crate::tr!("Fast: Remux video, encode audio (fails if unsupported video codec)")), ("fast", crate::tr!("Fast: Full quality remux (no audio), likely to fail")), ("slow", crate::tr!("Slow: Low quality encode (no audio)")), ("slow-audio", crate::tr!("Slow: Low quality encode")), ("slowest", crate::tr!("Slowest: High quality encode"))].into_iter().map(|(v, l)| (v.to_owned(), l)).collect();
     app.dialog = Some(Dialog::Pick { title: crate::tr!("Convert to supported format"), description: Some(crate::tr!("Choose conversion speed")), options, on_pick: crate::dialogs::PickTarget::BatchConvert });
 }
 

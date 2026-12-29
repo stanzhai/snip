@@ -2129,7 +2129,7 @@ mod convert_1to1 {
         h.settle();
         assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Pick { .. })), "the speed picker");
         // LosslessCut's seven speeds.
-        for name in ["Fastest: FFmpeg-assisted playback", "Fast: Full quality remux, likely to fail", "Slow: Encode video, copy audio", "Slowest: High quality encode"] {
+        for name in ["Fastest: FFmpeg-assisted playback", "Fast: Full quality remux, likely to fail", "Slow: Low quality encode (no audio)", "Slowest: High quality encode"] {
             assert!(h.all(Role::Button).iter().any(|b| b.name() == Some(name)), "{name} offered");
         }
         let fastest = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Fastest: FFmpeg-assisted playback")).expect("Fastest");
@@ -2497,7 +2497,7 @@ mod concat_dialog_1to1 {
     use cpui::accesskit::Role;
 
     /// Puts `extra` files in the batch list, one picker at a time ("Add the file to the batch list").
-    fn add_to_batch(h: &mut Harness<snip::SnipApp>, files: &[std::path::PathBuf]) {
+    pub(super) fn add_to_batch(h: &mut Harness<snip::SnipApp>, files: &[std::path::PathBuf]) {
         for file in files {
             h.app.state.dialog = Some(snip::dialogs::Dialog::FileOpenAction { options: vec![snip::dialogs::FileOpenOption::AddToBatch], paths: vec![file.clone()] });
             h.frame();
@@ -2620,5 +2620,61 @@ mod concat_dialog_1to1 {
         h.click(Role::Button, "Close");
         h.frame();
         assert!(h.find(Role::Dialog, "Merge/concatenate files").is_some(), "back to the merge dialog");
+    }
+}
+
+mod batch_convert_1to1 {
+    //! `convertFormatBatch`: the batch list's "Convert to supported format...".
+
+    use super::*;
+    use cpui::accesskit::Role;
+    use super::concat_dialog_1to1::add_to_batch;
+
+    #[test]
+    fn the_batch_converts_without_touching_the_open_project() {
+        let mut h = harness_with_video("batch-convert");
+        let (a, _) = sample("batch-convert-a");
+        let (b, _) = sample("batch-convert-b");
+        add_to_batch(&mut h, &[a.clone(), b.clone()]);
+        assert_eq!(h.app.state.batch_files.len(), 2);
+        // A cut on the open file, which must survive the batch conversion.
+        h.app.state.segments.cut_segments = vec![snip_core::segments::Segment { start: 1.0, end: Some(3.0), ..Default::default() }];
+        let open_path = h.app.state.file.as_ref().unwrap().path.clone();
+
+        h.click(Role::Button, "Convert to supported format...");
+        h.settle();
+        let options: Vec<String> = h.all(Role::ListBoxOption).into_iter().filter_map(|o| o.name().map(str::to_owned)).collect();
+        if options.is_empty() {
+            // The pick dialog is a list of buttons.
+            let _ = h.all(Role::Button).into_iter().filter_map(|b| b.name().map(str::to_owned)).filter(|n| n.starts_with("Fast") || n.starts_with("Slow")).count();
+        }
+        let names: Vec<String> = h.all(Role::Button).into_iter().filter_map(|b| b.name().map(str::to_owned)).collect();
+        let speeds: Vec<&String> = names.iter().filter(|n| n.starts_with("Fast") || n.starts_with("Slow")).collect();
+        assert_eq!(speeds.len(), 6, "the six real modes (no `fastest`): {speeds:?}");
+        assert!(!speeds.iter().any(|n| n.starts_with("Fastest")), "no FFmpeg-assisted `fastest` in a batch");
+        assert!(speeds.iter().any(|n| n.contains("Slow: Low quality encode (no audio)") || n.contains(&snip::tr!("Slow: Low quality encode (no audio)"))), "LosslessCut's labels");
+
+        // "Fast: Full quality remux, likely to fail".
+        let fast = names.iter().find(|n| n.starts_with("Fast: Full quality remux, likely")).expect("the remux option").clone();
+        h.click(Role::Button, &fast);
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        h.frame();
+        h.frame();
+
+        // Nothing was opened: the open file and its cut are as they were.
+        assert_eq!(h.app.state.file.as_ref().unwrap().path, open_path, "the open file is unchanged");
+        assert_eq!(h.app.state.segments.cut_segments.len(), 1, "the cut survives");
+        assert!(h.app.state.dialog.is_none(), "no dialog after the batch: {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        // Each file was converted next to itself.
+        for src in [&a, &b] {
+            let dir = src.parent().unwrap();
+            let src_name = src.file_name().unwrap().to_string_lossy().into_owned();
+            let made: Vec<String> = std::fs::read_dir(dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n != &src_name).collect();
+            assert_eq!(made.len(), 1, "one converted file next to {}: {made:?}", src.display());
+        }
     }
 }

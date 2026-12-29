@@ -1,15 +1,14 @@
 //! The action table (`mainActions`): every keyboard/menu action and what it does.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use cpui::Ui;
 use snip_core::segments::PlaybackMode;
 
-use crate::app::{ErrorDialog, JobKind, JobResult, OpenFile, Snip, Toast};
+use crate::app::{JobKind, JobResult, OpenFile, Snip, Toast};
 use crate::batch;
 use crate::commands::Command;
-use crate::dialogs::{self, ConfirmAction, Dialog, DetectKind, ExprKind, FileOpenOption, PromptKind, TimecodeTarget};
+use crate::dialogs::{ConfirmAction, Dialog, DetectKind, ExprKind, FileOpenOption, PromptKind, TimecodeTarget};
 
 /// `userChangePlaybackRate(dir, rateMultiplier)`: paused, play; playing, adjust the rate.
 pub fn user_change_playback_rate(app: &mut Snip, dir: f64, rate_multiplier: Option<f64>) {
