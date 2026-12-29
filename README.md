@@ -69,8 +69,21 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
   - **dialogs** — every dialog variant is on screen from its state.
   - **the whole cut workflow** — two segments and a marker export two stream-copied MP4s of the
     right duration, probed with ffprobe, and the finished dialog lists them; a saved `.llc`
-    project reopens in a fresh app with its segments, labels and tags; CSV, SRT and MPlayer EDL
-    files imported through the menu become segments.
+    project reopens in a fresh app with its segments, labels and tags.
+  - **Import project** — every format through the menu, from LosslessCut's own test files: the
+    segments that appear are its parser's output for the same file (CSV seconds and frames,
+    cutlist, xmeml, fcpxml, cue — a latin1 one too —, pbf, DV Analyzer, OpenTimelineIO), the
+    picker has its filter and directory, and "Text chapters / YouTube" parses pasted text.
+  - **export sheet** — the file names it will make (`Output name(s):`, Preview), Shift all
+    start/end times, "Smart cut auto detect bitrate" with its field, and the tracks panel's
+    Shortest / Longest (`-shortest` on the command).
+  - **strings that are not plain text** — plurals and `<Trans>` markup on the no-file screen,
+    the expression dialogs, the problem report, the invert-mode warning, and the failed-export
+    dialog with its suggestions and Report button.
+  - **the value tuner** — writes as its slider moves (the waveform behind grows), Precise,
+    Default, Done and Escape.
+- `snip/tests/ui.rs`, ignored — the GPS map's tiles fetched for real from a tile server
+  (`SNIP_TILE_URL`); the other tests make no network request.
   - **bottom bar** — in simple and advanced mode the transport is centred and Export is on
     screen; the Set start / Set end buttons set cut points; keyframe-cut toggles the cut mode
     (not the invert setting); rotation cycles 360 → 0 → 90 → 180 → 270.
@@ -84,29 +97,20 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
   - **merge** — the dialog checks the files' compatibility (✓ / ⚠ with the mismatch table), and
     merging two files makes one stream-copied file.
 - `snip/tests/api.rs` — the HTTP API over a real socket (`curl`-like raw requests).
-- 215 tests, 0 failures (`cargo test --workspace`).
+- 231 tests, 0 failures, 1 ignored (`cargo test --workspace`).
 
 ## Known gaps
 
 These are **not** at parity. Everything else is covered by the differential fixtures.
 
-- **Alt as a wheel modifier.** cpui 0.4.3 exposes no held Alt/Option state, so an action bound to
-  `alt` + mouse wheel never fires. LosslessCut's default `mouseWheelFrameSeekModifierKey` is
-  `alt`, so frame-step-by-wheel is bound to something else until cpui adds the modifier. `ctrl`,
-  `shift` and `meta` work.
-- **Export-sheet toggles.** `encBitrate` (custom bitrate) and `-shortest` have state and are
-  passed to the builders, but the export-confirm sheet has no control for them yet. The core
-  builders are fixture-tested.
-- **cue-sheet encoding detection.** LosslessCut guesses `.cue` charset with `chardet`; Snip takes
-  the file as UTF-8.
-- **i18n `<n>` markup and plurals.** `tp` and `trans_parts` are ported and tested but no string
-  renders through them yet; the few LosslessCut strings that use `<1>…</1>` markup render as
-  plain text.
-- **Settings tuner.** Every `Control::Tuner` row opens the slider dialog and writes its key;
-  `captureFrameQuality` and `waveformHeight` have no preview in the dialog.
-- **GPS map without a basemap.** LosslessCut draws the GPS track on OpenStreetMap tiles (Leaflet,
-  network). Snip draws the same points, markers and popup on an offline canvas fitted to the
-  track's bounds; there are no tiles and it makes no network request.
+- **Alt as a wheel modifier.** cpui 0.4.3 (and its `main` at the time of writing) keeps the held
+  modifier state private and drops a lone Alt press, so an action bound to `alt` + mouse wheel
+  never fires. LosslessCut's default `mouseWheelFrameSeekModifierKey` is `alt`, so frame-step-by-
+  wheel is bound to something else until cpui exposes it. `ctrl`, `shift` and `meta` work.
+- **GPS map tiles come through `curl`.** The map is LosslessCut's (OpenStreetMap tiles, zoom 16 on
+  the first point, zoom and drag), but the tiles are fetched one at a time with the system `curl`
+  and kept in memory for the session only. Where `tile.openstreetmap.org` is unreachable the track
+  is drawn on the plain background; `SNIP_TILE_URL` points at another tile server.
 - **HTTP API.** Served on `127.0.0.1` with `--http-api[=<port>]` as in `docs/api.md`: the three
   routes, the browser guard, `export-start`/`export-complete` and client-disconnect abort are
   tested over a real socket. Express's exact error-page bytes are not reproduced (status and
