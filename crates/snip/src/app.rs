@@ -130,6 +130,8 @@ pub struct ViewFlags {
     pub fullscreen_video: bool,
     pub last_commands_visible: bool,
     pub tracks_open: bool,
+    /// `PlaybackStreamSelector`'s `controlVisible`: the video/audio/subtitle selects panel.
+    pub playback_streams_open: bool,
 }
 
 /// Everything the app remembers between frames.
@@ -169,6 +171,10 @@ pub struct Snip {
     pub active_video_stream_index: Option<u32>,
     pub active_audio_stream_indexes: BTreeSet<u32>,
     pub active_subtitle_stream_index: Option<u32>,
+    /// The cues of the selected subtitle track (`subtitlesByStreamId`), drawn over the video.
+    pub subtitles: Vec<snip_core::edl::SrtCue>,
+    /// The stream index `subtitles` were read from.
+    pub subtitles_for: Option<u32>,
     pub rotation: u16,
     pub start_time_offset: f64,
     /// The output format the user picked (and the one detected from the file).
@@ -290,6 +296,8 @@ pub enum JobKind {
     LoadSubtitleSegments,
     /// `GpsMap`: a GPS data track read as SRT, parsed into points (the outcome holds them as JSON).
     GpsMap,
+    /// `useSubtitles`' `loadSubtitle`: the selected subtitle track's cues (the outcome holds them as JSON).
+    LoadSubtitles,
 }
 
 impl JobKind {
@@ -311,7 +319,7 @@ impl JobKind {
             JobKind::Cleanup => "Cleaning up",
             JobKind::Load => "Loading file",
             JobKind::AddExternal => "Adding external track",
-            JobKind::LoadSubtitleSegments | JobKind::GpsMap => "Extracting subtitle track",
+            JobKind::LoadSubtitleSegments | JobKind::GpsMap | JobKind::LoadSubtitles => "Extracting subtitle track",
         }
     }
 }
@@ -347,6 +355,8 @@ impl Snip {
             active_video_stream_index: None,
             active_audio_stream_indexes: BTreeSet::new(),
             active_subtitle_stream_index: None,
+            subtitles: Vec::new(),
+            subtitles_for: None,
             rotation: 360,
             start_time_offset: 0.0,
             file_format: None,
@@ -367,7 +377,7 @@ impl Snip {
             last_saved_segments: None,
             last_saved_path: None,
             last_autosave: Instant::now(),
-            view: ViewFlags { show_right_bar: true, fullscreen_video: false, last_commands_visible: false, tracks_open: false },
+            view: ViewFlags { show_right_bar: true, fullscreen_video: false, last_commands_visible: false, tracks_open: false, playback_streams_open: false },
             simple_mode: true,
             dark_mode,
             thumbnails: Vec::new(),
@@ -906,6 +916,8 @@ pending_out_dir_after_sheet: false,
         self.active_video_stream_index = None;
         self.active_audio_stream_indexes.clear();
         self.active_subtitle_stream_index = None;
+        self.subtitles.clear();
+        self.subtitles_for = None;
         self.zoom_unrounded = 1.0;
         self.zoom_window_start_time = 0.0;
         self.thumbnails.clear();

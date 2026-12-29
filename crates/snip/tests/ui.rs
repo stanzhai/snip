@@ -3087,3 +3087,110 @@ mod implemented_untested_1to1 {
         assert_eq!(h.app.state.active_subtitle_stream_index, None);
     }
 }
+
+mod subtitles_1to1 {
+    //! "View subtitles": the selected subtitle track's cues are drawn over the video (`useSubtitles`).
+
+    use super::*;
+
+    /// An MP4 with a `mov_text` subtitle track: "Hello subtitle" at 0.5–2 s, "Second cue" at 2.5–3.5 s.
+    fn subtitled_sample(tag: &str) -> (std::path::PathBuf, snip_media::FfPaths) {
+        let ff = snip_media::FfPaths::discover(None).expect("ffmpeg on PATH");
+        let dir = std::env::temp_dir().join(format!("snip-sub-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let srt = dir.join("sub.srt");
+        std::fs::write(&srt, "1\n00:00:00,500 --> 00:00:02,000\nHello subtitle\n\n2\n00:00:02,500 --> 00:00:03,500\nSecond cue\n").unwrap();
+        let path = dir.join("in.mp4");
+        snip_media::process::run(
+            &ff.ffmpeg,
+            &[
+                "-hide_banner".into(), "-loglevel".into(), "error".into(),
+                "-f".into(), "lavfi".into(), "-i".into(), "testsrc=size=320x180:rate=25".into(),
+                "-f".into(), "lavfi".into(), "-i".into(), "sine=frequency=440:sample_rate=48000".into(),
+                "-i".into(), srt.to_string_lossy().into_owned(),
+                "-t".into(), "4".into(),
+                "-c:v".into(), "libx264".into(), "-preset".into(), "ultrafast".into(), "-g".into(), "25".into(),
+                "-pix_fmt".into(), "yuv420p".into(), "-c:a".into(), "aac".into(), "-c:s".into(), "mov_text".into(),
+                "-metadata:s:s:0".into(), "language=eng".into(), "-shortest".into(), "-y".into(),
+                path.to_string_lossy().into_owned(),
+            ],
+            snip_media::process::RunOptions::default(),
+        )
+        .expect("subtitled sample");
+        (path, ff)
+    }
+
+    /// Click the combobox, then the option. (The documented press-on-combobox, release-on-option gesture
+    /// closes the Tracks popover between the two, inside this popover.)
+    /// Pick an option of the subtitle select: click the combobox (the list opens), click the option.
+    fn choose(h: &mut Harness<snip::SnipApp>, option: &str) {
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some("Subtitle")).expect("the subtitle select (the Tracks panel is open)");
+        h.click_at(combo.center());
+        h.frame();
+        h.frame();
+        let item = h.all(Role::ListBoxOption).into_iter().find(|o| o.name() == Some(option)).unwrap_or_else(|| panic!("option {option}"));
+        h.click_at(item.center());
+        h.frame();
+        h.frame();
+    }
+
+    /// The Tracks button toggles the playback stream panel (`PlaybackStreamSelector`).
+    fn toggle_streams_panel(h: &mut Harness<snip::SnipApp>) {
+        let tracks = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Tracks")).expect("the Tracks button");
+        h.click_at(tracks.center());
+        h.frame();
+        h.frame();
+    }
+
+    #[test]
+    fn selecting_a_subtitle_track_shows_its_cues_over_the_video() {
+        let (path, ff) = subtitled_sample("show");
+        let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+        let (_, mut app) = snip::testing::build_for_test(&cli);
+        app.state.ff = ff;
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h.app.state.file.is_none() && h.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.file.is_some(), "opened: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        assert!(h.app.state.subtitles.is_empty(), "nothing loaded before a track is chosen");
+
+        // The subtitle select lives in the video area's Tracks panel (toggled by its button)
+        assert!(h.all(Role::ComboBox).iter().all(|c| c.name() != Some("Subtitle")), "hidden until toggled");
+        toggle_streams_panel(&mut h);
+        assert!(h.app.state.view.playback_streams_open);
+        choose(&mut h, "#3 (id 3) eng");
+        assert_eq!(h.app.state.active_subtitle_stream_index, Some(2), "the track is selected");
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h.app.state.subtitles.is_empty() && h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let cues = &h.app.state.subtitles;
+        assert_eq!(cues.len(), 2, "two cues: {cues:?}");
+        assert_eq!(cues[0].lines, vec!["Hello subtitle"]);
+        assert_eq!(cues[1].lines, vec!["Second cue"]);
+
+        // The current cue is on screen at its time, and no cue is shown in between
+        let shown = |h: &Harness<snip::SnipApp>| h.all(Role::Label).iter().filter_map(|l| l.name().map(str::to_owned)).find(|n| n == "Hello subtitle" || n == "Second cue");
+        h.app.state.commanded_time = 1.0;
+        h.frame();
+        assert_eq!(shown(&h).as_deref(), Some("Hello subtitle"), "the first cue at 1 s");
+        h.app.state.commanded_time = 2.2;
+        h.frame();
+        assert_eq!(shown(&h), None, "no cue in the gap at 2.2 s");
+        h.app.state.commanded_time = 3.0;
+        h.frame();
+        assert_eq!(shown(&h).as_deref(), Some("Second cue"), "the second cue at 3 s");
+
+        // "Default" forgets the track
+        choose(&mut h, "Default");
+        assert_eq!(h.app.state.active_subtitle_stream_index, None, "Default deselects the track");
+        assert!(h.app.state.subtitles.is_empty(), "the cues are forgotten");
+        h.app.state.commanded_time = 1.0;
+        h.frame();
+        assert_eq!(shown(&h), None);
+    }
+}

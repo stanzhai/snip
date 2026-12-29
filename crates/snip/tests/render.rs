@@ -232,6 +232,14 @@ fn plays_the_real_video_and_dumps_a_frame() {
                 snip::BatchFile { path: video.clone(), name: "second.mp4".into() },
             ];
             app.state.dialog = Some(snip::dialogs::Dialog::Concat { files: vec![video.clone(), video.clone()], enable_read_file_meta: true, include_all: true, clear_batch_after: false, always_concat: false, file_metas: Vec::new(), show_problems: None, show_options: false, error: None });
+        } else if cmd == "subtitles" {
+            // a cue on screen at 2 s, as a loaded subtitle track draws it
+            // a cue that covers the playing time, so the dump shows it
+            let t = app.state.relevant_time();
+            app.state.subtitles = vec![
+                snip_core::edl::SrtCue { start: t - 1.0, end: t + 30.0, lines: vec!["This is the subtitle line".into()], index: Some(1.0) },
+            ];
+            app.state.subtitles_for = Some(0);
         } else if cmd == "gps" {
             // a synthetic flight read through the real parser: a quarter circle of 30 DJI cues
             let t = |s: f64| format!("{:02}:{:02}:{:06.3}", (s / 3600.0) as u32, (s / 60.0) as u32 % 60, s % 60.0).replace('.', ",");

@@ -683,8 +683,8 @@ pub fn cleanup_files_dialog(app: &mut Snip) {
 
 pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, String>) {
     match kind {
-        // the result is read by the GPS map dialog (`layout::poll_jobs`)
-        JobKind::GpsMap => {}
+        // the result is read by the GPS map dialog / the subtitle overlay (`layout::poll_jobs`)
+        JobKind::GpsMap | JobKind::LoadSubtitles => {}
         JobKind::DetectBlack | JobKind::DetectSilence | JobKind::DetectScene => {
             let kind_of = match kind { JobKind::DetectBlack => DetectKind::Black, JobKind::DetectSilence => DetectKind::Silence, _ => DetectKind::Scene };
             match outcome {

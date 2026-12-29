@@ -956,6 +956,18 @@ pub fn load_subtitle_track_to_segments(app: &mut Snip, stream_id: u32) {
     });
 }
 
+/// `useSubtitles`' `loadSubtitle`: the selected subtitle track's cues, for drawing over the video.
+pub fn load_subtitles(app: &mut Snip, stream_id: u32) {
+    let Some(file) = app.file.as_ref() else { return };
+    if app.working.is_some() {
+        return;
+    }
+    let path = file.path.clone();
+    read_subtitle_track(app, path, stream_id, JobKind::LoadSubtitles, |srt| {
+        Ok(snip_core::edl::parse_srt(&srt).iter().map(|c| serde_json::to_string(c).expect("cue")).collect())
+    });
+}
+
 /// `getGpsTrack`: the GPS data track's points; "No GPS points found" when there are none.
 pub fn show_gps_map(app: &mut Snip, path: &str, stream_id: u32) {
     if app.working.is_some() {

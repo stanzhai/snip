@@ -341,6 +341,17 @@ fn poll_jobs(app: &mut Snip, ui: &mut Ui<'_>) {
                             crate::tracks::finish_add_external(app, &json);
                         }
                     }
+                    // `loadSubtitle`: the cues of the selected track
+                    JobKind::LoadSubtitles => match outcome {
+                        Ok(lines) => {
+                            let cues = lines.iter().filter_map(|l| serde_json::from_str(l).ok()).collect::<Vec<snip_core::edl::SrtCue>>();
+                            if let Some(selected) = app.active_subtitle_stream_index {
+                                app.subtitles = cues;
+                                app.subtitles_for = Some(selected);
+                            }
+                        }
+                        Err(message) => app.error(Some(&tr!("Failed to load subtitles")), message),
+                    },
                     // `GpsMap`: the parsed points, or "No GPS points found"
                     JobKind::GpsMap => {
                         if let Some(Dialog::GpsMap { points, error, .. }) = app.dialog.as_mut() {

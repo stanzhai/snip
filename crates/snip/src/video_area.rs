@@ -262,6 +262,20 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>, fullscreen: bool) {
                 ui.row().gap(8).justify_end().children(|ui| draw_controls(app, ui));
             });
         }
+        // The selected subtitle track's current cue, drawn over the video where a `<track>` shows it
+        // (`useSubtitles` + the video element's subtitle rendering).
+        let t = app.relevant_time();
+        if let Some(cue) = app.subtitles.iter().find(|c| c.start <= t && t < c.end) {
+            let text = cue.lines.join("\n");
+            ui.overlay_for(&stack.1, cpui::Place::At(rect.x, rect.y + rect.h - 56.0)).children(|ui| {
+                let width = rect.w;
+                ui.container(cpui::Style::column().w(width).items_center()).children(|ui| {
+                    ui.container(cpui::Style::column().px(12).py(4).rounded(4.0).bg(cpui::Color { a: 0.6, ..palette.gray[0] })).children(|ui| {
+                        ui.text(text.as_str()).text_color(palette.primary_text).text_size(16.0);
+                    });
+                });
+            });
+        }
     });
     let _ = area;
     // The wheel over the video seeks and zooms like the timeline.
@@ -368,11 +382,14 @@ fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
     if ui.slider(&mut v, 0.0..=1.0).w(100.0).changed() {
         app.set_volume(v as f64);
     }
-    // Stream selector.
+    // Stream selector: `PlaybackStreamSelector`, a panel toggled by its icon that stays up while used
+    // (LosslessCut hides it again after 10 s).
     let label = tr!("Tracks");
-    let selector = ui.button(label).small().outline().response();
-    ui.popover(&selector).children(|ui| {
-        ui.column().gap(6).w(260.0).children(|ui| {
+    if ui.button(label).small().outline().clicked() {
+        app.view.playback_streams_open = !app.view.playback_streams_open;
+    }
+    if app.view.playback_streams_open {
+        ui.column().gap(6).w(260.0).p(8).rounded(6.0).bg(palette.controls_background).children(|ui| {
             let Some(file) = app.file.as_ref() else { return };
             let videos: Vec<(Option<u32>, String)> = file.meta.streams.iter().filter(|s| s.is_real_video()).map(|s| (Some(s.index), format!("#{} (id {}) {}", s.index + 1, s.index + 1, s.codec_name.clone().unwrap_or_default()))).collect();
             let audios: Vec<(u32, String)> = file.meta.streams.iter().filter(|s| s.codec_type == CodecType::Audio).map(|s| (s.index, format!("#{} (id {}) {} {}", s.index + 1, s.index + 1, s.codec_name.clone().unwrap_or_default(), s.tag("language").unwrap_or("")))).collect();
@@ -382,7 +399,7 @@ fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
                 ui.text(tr!("Video track")).muted();
                 let mut value = app.active_video_stream_index;
                 let options: Vec<(Option<u32>, String)> = videos.clone();
-                if ui.select(&mut value, &options).changed() {
+                if ui.select(&mut value, &options).aria_label(tr!("Video track")).changed() {
                     changed = true;
                 }
                 app.active_video_stream_index = value;
@@ -391,7 +408,7 @@ fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
                 ui.text(tr!("Audio track")).muted();
                 let mut on: Vec<u32> = audios.iter().map(|(i, _)| *i).filter(|i| app.active_audio_stream_indexes.contains(i)).collect();
                 let mut on2 = on.clone();
-                if ui.multi_combobox(&mut on2, &audios).changed() {
+                if ui.multi_combobox(&mut on2, &audios).aria_label(tr!("Audio track")).changed() {
                     on = on2;
                     app.active_audio_stream_indexes = on.iter().copied().collect();
                     changed = true;
@@ -404,15 +421,28 @@ fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
                 let mut labels: Vec<(Option<u32>, String)> = vec![(None, tr!("Default"))];
                 labels.extend(subtitles.iter().map(|(i, l)| (Some(*i), l.clone())));
                 let mut value = app.active_subtitle_stream_index;
-                if ui.select(&mut value, &labels).changed() {
+                let before = value;
+                let changed = ui.select(&mut value, &labels).aria_label(tr!("Subtitle")).changed();
+                {
+                    use std::io::Write;
+                    let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/tmp/dbg_sub.txt").unwrap();
+                    writeln!(f, "before={before:?} after={value:?} changed={changed}").unwrap();
+                }
+                if changed {
                     app.active_subtitle_stream_index = value;
+                    // `loadSubtitle` for the chosen track; "Default" forgets the loaded cues
+                    app.subtitles.clear();
+                    app.subtitles_for = None;
+                    if let Some(index) = value {
+                        crate::export::load_subtitles(app, index);
+                    }
                 }
             }
             if changed {
                 app.send_player(Command::Load(app.player_config()));
             }
         });
-    });
+    }
     if !app.view.show_right_bar {
         if crate::bottom_bar::icon_click(ui, cpui::IconName::Menu, tr!("Show sidebar"), 16.0, None).clicked() {
             app.view.show_right_bar = true;
