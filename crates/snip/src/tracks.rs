@@ -91,7 +91,7 @@ pub fn add_external_file(app: &mut Snip, path: PathBuf) {
     let ff = app.ff.clone();
     let waker = app.waker.clone().expect("waker");
     app.pending_external = Some(path.clone());
-    app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| {
+    app.main_job = Some(crate::jobs::Job::spawn(waker, move |_cancel, _sender| {
         let outcome = match snip_media::probe::probe_file(&ff, &path, snip_media::probe::PROBE_TIMEOUT) {
             Ok(meta) => Ok(vec![serde_json::to_string(&snip_core::params::FileMeta { streams: meta.streams, format: meta.format, chapters: meta.chapters }).unwrap_or_default()]),
             Err(e) => Err(e.to_string()),
@@ -99,6 +99,10 @@ pub fn add_external_file(app: &mut Snip, path: PathBuf) {
         // Returned to `Job::spawn`, which delivers it (the same contract as the other probe jobs).
         crate::app::JobResult { kind: crate::app::JobKind::AddExternal, outcome }
     }));
+    // `addStreamSourceFile` runs with the app busy, as the other probe jobs do (so the job is also
+    // waited on, and can be cancelled from the busy overlay)
+    let cancel = app.main_job.as_ref().map(|job| job.cancel.clone()).expect("just spawned");
+    app.working = Some(crate::jobs::Working::new(crate::app::JobKind::AddExternal.working_text(), cancel));
 }
 
 /// Adds a probed external file to the tracks dialog.
@@ -110,5 +114,13 @@ pub fn finish_add_external(app: &mut Snip, meta_json: &str) {
     let main = app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned());
     snip_core::tracks::add_external_streams(&mut selection, &mut app.external_files, main.as_deref(), &path, meta.clone());
     app.set_track_selection(selection);
+    // `captureSnapshotAsCoverArt` ends with `updateStreamParams(path, firstIndex, p => { p.disposition = 'attached_pic' })`
+    if app.cover_art_pending_add {
+        app.cover_art_pending_add = false;
+        if let Some(first) = meta.streams.first() {
+            snip_core::metadata::set_stream_disposition(&mut app.params_by_file, &path, first.index, snip_core::tracks::ATTACHED_PIC_DISPOSITION);
+        }
+        app.toast(crate::app::Toast::Info(crate::tr!("Current frame has been set as cover art")));
+    }
 }
 

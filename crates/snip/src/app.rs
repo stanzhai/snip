@@ -249,7 +249,10 @@ pub struct Snip {
     pub timeline_rect: Option<(cpui::Rect, crate::timeline::Metrics)>,
     pub preview_file_path: Option<PathBuf>,
     pub pending_clipboard_image: Option<(Arc<[u8]>, u32, u32)>,
-    pub pending_cover_art: Option<(Arc<[u8]>, u32, u32)>,
+    /// `captureSnapshotAsCoverArt` in flight: the next written snapshot becomes a cover art track.
+    pub pending_cover_art: bool,
+    /// The cover art file was added as a track source; mark its first stream `attached_pic` once probed.
+    pub cover_art_pending_add: bool,
     pub os_is_dev: bool,
 }
 
@@ -408,7 +411,8 @@ pending_out_dir_after_sheet: false,
             timeline_rect: None,
             preview_file_path: None,
             pending_clipboard_image: None,
-            pending_cover_art: None,
+            pending_cover_art: false,
+            cover_art_pending_add: false,
             os_is_dev: cfg!(debug_assertions),
         }
     }

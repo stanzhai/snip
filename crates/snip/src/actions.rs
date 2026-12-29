@@ -270,26 +270,27 @@ pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
         Command::ToggleStripAll => crate::tracks::toggle_strip(app, None),
         Command::ToggleStripCurrentFilter => crate::tracks::toggle_strip_filter(app),
         Command::IncreaseRotation => {
-            app.rotation = ((app.rotation + 90) % 450) as u16;
-            if app.rotation == 0 {
-                app.rotation = 360;
-            }
-            let stream_rotation = app.first_video_stream().and_then(snip_core::ffprobe::get_rotation).unwrap_or(0.0) % 360.0;
-            let _ = stream_rotation;
+            // `setRotation((r) => (r + 90) % 450)`: 360 is "don't modify", so the cycle is
+            // 360 → 0 → 90 → 180 → 270 → 360 (0 is a real, explicit rotation)
+            app.rotation = snip_core::tracks::increase_rotation(f64::from(app.rotation)) as u16;
             if let Some(format) = &app.detected_file_format {
                 if snip_core::streams::is_matroska(Some(format)) {
                     app.toast(Toast::Warning(crate::tr!("Lossless rotation might not work with this file format. You may try changing to MP4"), 5000));
                 }
             }
         }
+        // `toggleKeyframeCut(true)`: a persisted user setting, with the explanation of the new mode.
+        // (`invertCutSegments` is a different setting, only toggled on the export sheet.)
         Command::ToggleKeyframeCutMode => {
-            app.cfg.invert_cut_segments = !app.cfg.invert_cut_segments;
+            app.cfg.keyframe_cut = !app.cfg.keyframe_cut;
             app.save_config();
-            app.toast(Toast::Info(if app.cfg.invert_cut_segments {
-                crate::tr!("When you export, selected segments on the timeline will be REMOVED - the surrounding areas will be KEPT")
+            // `showNotification({ title, text })`: the toast carries the title and the text
+            let (title, text) = if app.cfg.keyframe_cut {
+                (crate::tr!("Keyframe cut enabled"), crate::tr!("Will now cut at the nearest keyframe before the desired start cutpoint. This is recommended for most files."))
             } else {
-                crate::tr!("When you export, selected segments on the timeline will be KEPT - the surrounding areas will be REMOVED.")
-            }));
+                (crate::tr!("Keyframe cut disabled"), crate::tr!("Will now cut at the exact position, but may leave an empty portion at the beginning of the file. You may have to set the cutpoint a few frames before the next keyframe to achieve a precise cut"))
+            };
+            app.toast(Toast::Info(format!("{title}: {text}")));
         }
 
         // ------------------------------------------------------------ output actions

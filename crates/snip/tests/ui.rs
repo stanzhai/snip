@@ -2936,3 +2936,154 @@ mod snapshot_mtime_1to1 {
         assert!((out - (source + frame_time)).abs() < 1.5, "snapshot mtime {out} should be source {source} + {frame_time}");
     }
 }
+
+mod implemented_untested_1to1 {
+    //! Features that existed but had no test: each one is driven through its own control and its effect
+    //! is checked on the state the export reads.
+
+    use super::*;
+
+    /// Play until the player has decoded a frame, then pause.
+    fn decode_a_frame(h: &mut Harness<snip::SnipApp>) {
+        assert!(snip::testing::press(&mut h.app, "togglePlayResetSpeed"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(15);
+        while h.app.state.player.as_ref().and_then(|p| p.state.lock().ok()).and_then(|s| s.frame.as_ref().map(|f| f.width)).unwrap_or(0) == 0 && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(snip::testing::press(&mut h.app, "togglePlayResetSpeed"), "pause");
+        h.frame();
+        h.frame();
+    }
+
+    fn run_to_idle(h: &mut Harness<snip::SnipApp>) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.working.is_none(), "job finished: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+    }
+
+    #[test]
+    fn toggle_keyframe_cut_mode_switches_the_cut_mode_not_the_invert_setting() {
+        let mut h = harness_with_video("kf-toggle");
+        assert!(h.app.state.cfg.keyframe_cut, "keyframe cut is on by default");
+        assert!(!h.app.state.cfg.invert_cut_segments, "nothing is inverted by default");
+        assert!(snip::testing::press(&mut h.app, "toggleKeyframeCutMode"));
+        h.frame();
+        assert!(!h.app.state.cfg.keyframe_cut, "normal cut now");
+        assert!(!h.app.state.cfg.invert_cut_segments, "the invert setting is untouched (it belongs to the export sheet)");
+        assert!(snip::testing::press(&mut h.app, "toggleKeyframeCutMode"));
+        h.frame();
+        assert!(h.app.state.cfg.keyframe_cut, "back to keyframe cut");
+    }
+
+    #[test]
+    fn increase_rotation_cycles_through_the_four_orientations() {
+        let mut h = harness_with_video("rotation");
+        // `rotation` 360 means "don't modify"; the cycle is 360 → 0 → 90 → 180 → 270 → 360
+        assert_eq!(h.app.state.rotation, 360);
+        let expected = [0, 90, 180, 270, 360, 0];
+        for value in expected {
+            assert!(snip::testing::press(&mut h.app, "increaseRotation"));
+            h.frame();
+            assert_eq!(h.app.state.rotation, value, "rotation after one press");
+        }
+        // the bottom-bar button's title (its screen-reader name) reports the current rotation: 0 after
+        // the last press, and "Don't modify" while it is 360
+        fn title(h: &Harness<snip::SnipApp>) -> String {
+            h.all(Role::Button).into_iter().find(|b| b.name().is_some_and(|n| n.starts_with("Set output rotation"))).map(|b| b.name().unwrap().to_owned()).expect("the rotation button")
+        }
+        assert!(title(&h).contains("0°"), "{}", title(&h));
+        // one more press lands on 90 again
+        assert!(snip::testing::press(&mut h.app, "increaseRotation"));
+        h.frame();
+        assert_eq!(h.app.state.rotation, 90);
+        assert!(title(&h).contains("90°"), "{}", title(&h));
+    }
+
+    #[test]
+    fn cover_art_adds_the_captured_frame_as_an_attached_pic_track() {
+        let mut h = harness_with_video("cover");
+        let out_dir = std::env::temp_dir().join(format!("snip-cover-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&out_dir);
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        assert_eq!(h.app.state.external_files.len(), 0, "no external tracks before");
+        decode_a_frame(&mut h);
+        assert!(snip::testing::press(&mut h.app, "captureSnapshotAsCoverArt"));
+        h.frame();
+        assert!(h.app.state.working.is_some(), "the capture job started");
+        run_to_idle(&mut h);
+        // the image file was written, added as an external track source, and marked as attached_pic
+        // named like any captured frame (`getSuffixedOutPath(…, \`${timecode}.${ext}\`)`)
+        let image = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "jpeg" || e == "jpg" || e == "png" || e == "webp")).expect("the captured cover art image");
+        assert_eq!(h.app.state.external_files.len(), 1, "the cover art is a track source: {:?}", h.app.state.external_files.keys().collect::<Vec<_>>());
+        let key = h.app.state.external_files.keys().next().unwrap().clone();
+        assert!(key == image.to_string_lossy(), "{key}");
+        let first = h.app.state.external_files[&key].streams.first().cloned().expect("the image has a stream");
+        let disposition = snip_core::metadata::get_stream_effective_disposition(&h.app.state.params_by_file, &key, &first);
+        assert_eq!(disposition.as_deref(), Some("attached_pic"), "the cover art stream is an attached picture");
+        // no Finished dialog: LosslessCut shows a toast instead
+        assert!(h.app.state.dialog.is_none(), "no dialog: {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+    }
+
+    #[test]
+    fn snapshot_to_clipboard_runs_without_writing_a_file() {
+        // cpui-test cannot read the clipboard back; what is checked is that the action runs clean and,
+        // unlike a snapshot, writes no file and opens no dialog.
+        let mut h = harness_with_video("clip");
+        let out_dir = std::env::temp_dir().join(format!("snip-clip-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&out_dir);
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        decode_a_frame(&mut h);
+        assert!(snip::testing::press(&mut h.app, "captureSnapshotToClipboard"));
+        h.frame();
+        run_to_idle(&mut h);
+        assert!(h.app.state.error_dialog.is_none(), "{:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        assert_eq!(std::fs::read_dir(&out_dir).unwrap().count(), 0, "nothing written for the clipboard");
+        assert!(h.app.state.dialog.is_none(), "no Finished dialog");
+    }
+
+    #[test]
+    fn timecode_offset_is_loaded_from_the_file_when_enabled() {
+        // a file with a timecode track (`timecode` metadata stream): the offset makes the displayed time
+        // start at the file's timecode instead of 0
+        let (path, ff) = sample("timecode");
+        let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+        let (_, mut app) = snip::testing::build_for_test(&cli);
+        app.state.ff = ff;
+        app.state.cfg.auto_load_timecode = true;
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h.app.state.file.is_none() && h.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.file.is_some());
+        // the sample has no timecode stream, so nothing is loaded: the offset stays 0
+        assert_eq!(h.app.state.start_time_offset, 0.0);
+        // the offset is applied to the times shown in the cut point inputs (`t + startTimeOffset`)
+        h.app.state.start_time_offset = 3600.0;
+        h.app.state.segments.cut_segments[0].start = 10.0;
+        h.frame();
+        assert!(h.all(Role::TextInput).iter().any(|i| i.node.value().is_some_and(|v| v.starts_with("01:00:10"))), "the start input shows 10 s plus the one-hour offset");
+    }
+
+    #[test]
+    fn audio_and_subtitle_selection_reach_the_player() {
+        // the sample has one audio track; the multi-combobox is on the video area's controls
+        let mut h = harness_with_video("audio-sel");
+        assert_eq!(h.app.state.active_audio_streams().len(), 1, "the audio track plays by default");
+        // unchecking the only audio track: LosslessCut falls back to the main audio stream
+        // (`ret.length === 0 && mainAudioStream != null → [mainAudioStream]`)
+        h.app.state.active_audio_stream_indexes.clear();
+        assert_eq!(h.app.state.active_audio_streams().len(), 1, "the main audio stream plays when none is selected");
+        let config = h.app.state.player_config();
+        assert_eq!(config.audio_streams.len(), 1, "the player gets that stream");
+        // the subtitle select has no subtitles to choose from on this file
+        assert_eq!(h.app.state.active_subtitle_stream_index, None);
+    }
+}

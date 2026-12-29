@@ -435,6 +435,15 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
         }
         (JobKind::ExtractFrames | JobKind::ExtractStreams | JobKind::Snapshot, Err(message)) => app.error(None, message),
         (JobKind::Snapshot, Ok(paths)) => {
+            // `captureSnapshotAsCoverArt`: the captured file becomes a track source (no Finished dialog)
+            if app.pending_cover_art {
+                if let Some(path) = paths.first() {
+                    app.pending_cover_art = false;
+                    crate::tracks::add_external_file(app, std::path::PathBuf::from(path));
+                    app.cover_art_pending_add = true;
+                    return;
+                }
+            }
             app.dialog = Some(Dialog::Finished { kind: dialogs::FinishedKind::Snapshot, paths, warnings: Vec::new(), notices: Vec::new() });
         }
         // `html5ifyAndLoad`: the converted file becomes the preview (`setPreviewFilePath`), the
@@ -539,9 +548,35 @@ pub fn capture_snapshot_to_clipboard(app: &mut Snip) {
 
 /// `captureSnapshotAsCoverArt`.
 pub fn capture_snapshot_as_cover_art(app: &mut Snip) {
-    let Some(frame) = app.player.as_ref().and_then(|p| p.state.lock().ok()).and_then(|s| s.frame.clone()) else { return };
-    app.pending_cover_art = Some((frame.rgba.clone(), frame.width, frame.height));
-    app.toast(Toast::Info(crate::tr!("Current frame has been set as cover art")));
+    // `captureFrameFromFfmpeg({ time: currentTime })` into a file, which is then added as a track source
+    // (`addStreamSourceFile`) with its first stream's disposition set to `attached_pic` — see
+    // `tracks::finish_add_external`.
+    let Some(file) = app.file.as_ref() else { return };
+    if app.working.is_some() {
+        return;
+    }
+    let frame = app.player.as_ref().and_then(|p| p.state.lock().ok()).and_then(|s| s.frame.clone());
+    let Some(frame) = frame else { return };
+    let time = app.relevant_time();
+    let timecode = app.format_timecode(time, false, true);
+    let format = app.cfg.capture_format;
+    let ext = match format {
+        snip_core::config::CaptureFormat::Jpeg => "jpeg",
+        snip_core::config::CaptureFormat::Png => "png",
+        snip_core::config::CaptureFormat::Webp => "webp",
+    };
+    let out_path = std::path::PathBuf::from(snip_core::paths::get_suffixed_out_path(app.custom_out_dir(), Some(&file.path.to_string_lossy()), &format!("{timecode}.{ext}")).unwrap_or_default());
+    let (rgba, width, height) = (frame.rgba.clone(), frame.width, frame.height);
+    let ff = app.ff.clone();
+    let waker = app.waker.clone().expect("waker");
+    let quality = app.cfg.capture_frame_quality;
+    app.working = Some(crate::jobs::Working::new("Exporting", snip_media::Cancel::new()));
+    app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
+        let result = encode_image(&ff, &rgba, width, height, capture_format(format), quality, &out_path.to_string_lossy(), cancel);
+        JobResult { kind: JobKind::Snapshot, outcome: result.map(|_| vec![out_path.to_string_lossy().into_owned()]) }
+    }));
+    // once the file exists, the snapshot's completion adds it as the cover art track
+    app.pending_cover_art = true;
 }
 
 /// `openConcatDialog` / `concatBatch`.
