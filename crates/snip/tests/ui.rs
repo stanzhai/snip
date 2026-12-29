@@ -156,3 +156,50 @@ fn every_dialog_is_drawn() {
     }
     assert!(missing.is_empty(), "dialogs never drawn: {missing:?}");
 }
+
+/// The whole cut workflow as a user does it: seek, set start, seek, set end, export, and the
+/// output file is verified with ffprobe — stream-copied, the right duration, in the chosen dir.
+#[test]
+fn cut_workflow_exports_a_verified_file() {
+    let mut h = harness_with_video("cut");
+    let out_dir = std::env::temp_dir().join(format!("snip-cut-out-{}", std::process::id()));
+    std::fs::create_dir_all(&out_dir).unwrap();
+    h.app.state.cfg.enable_custom_out_dir = true;
+    h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+    h.app.state.cfg.export_confirm_enabled = true;
+
+    for (time, action) in [(1.0, "setCutStart"), (3.0, "setCutEnd")] {
+        h.app.state.seek_abs(Some(time));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, action), "{action}");
+        h.frame();
+    }
+    assert_eq!(h.app.state.segments.cut_segments.len(), 1, "one segment 1..3 s");
+    let seg = &h.app.state.segments.cut_segments[0];
+    assert_eq!((seg.start, seg.end), (1.0, Some(3.0)), "cut points at the seeked times");
+
+    assert!(snip::testing::press(&mut h.app, "export"));
+    h.frame();
+    assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)), "export sheet opens");
+    // The primary button of the sheet, as the user clicks it.
+    let export = h.all(Role::Button).into_iter().find(|b| b.name() == Some(&snip::tr!("Export"))).expect("Export button on the sheet");
+    h.click_at(export.center());
+
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while h.app.state.working.is_some() {
+        h.frame();
+        assert!(std::time::Instant::now() < deadline, "export did not finish: working={:?} error={:?}", h.app.state.working.as_ref().map(|w| &w.text), h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    assert!(h.app.state.error_dialog.is_none(), "export error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+    let files: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mp4")).collect();
+    assert_eq!(files.len(), 1, "one exported file: {files:?}");
+    let out = files[0].to_string_lossy().into_owned();
+    let probe = snip_media::process::run(&h.app.state.ff.ffprobe, &["-v".into(), "error".into(), "-show_entries".into(), "format=duration:stream=codec_name,codec_type".into(), "-of".into(), "json".into(), out], snip_media::process::RunOptions::default()).expect("probe").stdout;
+    let v: serde_json::Value = serde_json::from_str(String::from_utf8_lossy(&probe).as_ref()).unwrap();
+    let duration = v["format"]["duration"].as_str().unwrap().parse::<f64>().unwrap();
+    assert!((duration - 2.0).abs() < 0.3, "exported ~2 s, got {duration}");
+    let codecs: Vec<&str> = v["streams"].as_array().unwrap().iter().map(|s| s["codec_name"].as_str().unwrap()).collect();
+    assert_eq!(codecs, vec!["h264", "aac"], "streams copied, not re-encoded: {codecs:?}");
+    let _ = std::fs::remove_dir_all(&out_dir);
+}
