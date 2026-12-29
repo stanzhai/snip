@@ -1425,3 +1425,101 @@ mod stream_edit_1to1 {
         assert!(params(&h, 0).is_none() || params(&h, 0) == Some(&snip_core::params::StreamParams::default()), "reset: {:?}", params(&h, 0));
     }
 }
+
+mod export_sheet_1to1 {
+    //! The export sheet's options, and that each one reaches the ffmpeg command.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn click_button(h: &mut Harness<snip::SnipApp>, name: &str) -> cpui::FrameOutput {
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some(name)).unwrap_or_else(|| panic!("button {name:?}"));
+        h.click_at(b.center())
+    }
+
+    /// Export after setting the options; returns the ffmpeg command that ran.
+    fn export_and_get_command(h: &mut Harness<snip::SnipApp>) -> String {
+        h.app.state.last_commands.clear();
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)), "sheet opens");
+        click_button(h, &snip::tr!("Export"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "export error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        h.app.state.last_commands.iter().map(|(_, c)| c.clone()).find(|c| c.contains("-map") && !c.contains("ffprobe")).expect("the cut command ran")
+    }
+
+    #[test]
+    fn the_options_are_on_the_sheet() {
+        let mut h = harness_with_video("sheet-options");
+        h.app.state.cfg.export_confirm_enabled = true;
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        for name in [
+            "Keyframe cut (cut at keyframes only, faster)",
+            "Avoid negative timestamps",
+            "Preserve metadata",
+            "Move index to the start (MP4 faststart)",
+            "Smart cut (experimental)",
+            "Output file name template",
+            "Cancel",
+            "Export",
+        ] {
+            let found = h.all(Role::CheckBox).iter().any(|c| c.name() == Some(name))
+                || h.all(Role::Label).iter().any(|l| l.name() == Some(name))
+                || h.all(Role::Button).iter().any(|b| b.name() == Some(name))
+                || h.all(Role::ComboBox).iter().any(|c| c.name() == Some(name))
+                || h.all(Role::TextInput).iter().any(|t| t.name() == Some(name));
+            assert!(found, "{name} on the sheet");
+        }
+    }
+
+    /// A real cut (1–3 s of a 4 s file) with keyframe cut on: LosslessCut's conditions for the flags.
+    #[test]
+    fn faststart_avoid_negative_ts_and_preserve_metadata_reach_the_command() {
+        let out_dir = std::env::temp_dir().join(format!("snip-flags-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut h = harness_with_video("sheet-flags");
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        h.app.state.cfg.export_confirm_enabled = true;
+        h.app.state.cfg.simple_mode = false;
+        h.app.state.cfg.keyframe_cut = true;
+        h.app.state.cfg.mov_fast_start = true;
+        h.app.state.cfg.preserve_metadata = snip_core::params::PreserveMetadata::Default;
+        h.app.state.cfg.avoid_negative_ts = snip_core::params::AvoidNegativeTs::MakeNonNegative;
+        for (time, action) in [(1.0, "setCutStart"), (3.0, "setCutEnd")] {
+            h.app.state.seek_abs(Some(time));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, action));
+            h.frame();
+        }
+        let command = export_and_get_command(&mut h);
+        assert!(command.contains("+faststart"), "faststart: {command}");
+        assert!(command.contains("-map_metadata 0"), "preserve metadata: {command}");
+        assert!(command.contains("-avoid_negative_ts make_non_negative"), "avoid negative ts (keyframe cut): {command}");
+        // The options changed on the sheet change the command: turn them off there.
+        h.app.state.seek_abs(Some(1.0));
+        h.frame();
+        h.app.state.last_commands.clear();
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        let keyframe = h.all(Role::CheckBox).into_iter().find(|c| c.name() == Some("Keyframe cut (cut at keyframes only, faster)")).expect("the keyframe cut checkbox");
+        h.click_at(keyframe.center());
+        h.frame();
+        assert!(!h.app.state.cfg.keyframe_cut, "unchecked on the sheet");
+        click_button(&mut h, &snip::tr!("Export"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        let command = h.app.state.last_commands.iter().map(|(_, c)| c.clone()).find(|c| c.contains("-map") && !c.contains("ffprobe")).expect("the second cut ran");
+        assert!(!command.contains("-avoid_negative_ts"), "no avoid_negative_ts without keyframe cut: {command}");
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+}
