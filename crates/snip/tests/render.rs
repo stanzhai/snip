@@ -215,8 +215,9 @@ fn plays_the_real_video_and_dumps_a_frame() {
     eprintln!("REAL VIDEO: playing={} t={:.2} fps={:?}", app.state.playing, app.state.player_time, app.state.fps());
     assert!(app.state.playing && app.state.player_time >= seek_to, "played past {seek_to} s");
     if let Ok(cmd) = std::env::var("SNIP_DIALOG") {
-        assert!(snip::testing::press(&mut app, &cmd), "pressed {cmd}");
-        for _ in 0..3 { ctx.frame(&mut target, &mut app); std::thread::sleep(std::time::Duration::from_millis(20)); }
+        if cmd == "tracks" { app.state.view.tracks_open = true; } else {
+        assert!(snip::testing::press(&mut app, &cmd), "pressed {cmd}"); }
+        for _ in 0..40 { ctx.frame(&mut target, &mut app); std::thread::sleep(std::time::Duration::from_millis(25)); }
     }
     if let Ok(path) = std::env::var("SNIP_FRAME_DUMP") {
         let snap = target.snapshot();

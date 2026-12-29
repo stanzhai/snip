@@ -70,10 +70,12 @@ pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
         });
     }
 
-    dialogs::draw(app, ui);
+    // The tracks panel first, so a dialog opened from it (File info, Filter tracks) draws above it,
+    // as LosslessCut's nested dialogs do.
     if app.view.tracks_open {
         crate::tracks_ui::draw(app, ui);
     }
+    dialogs::draw(app, ui);
     draw_error(app, ui);
     draw_working(app, ui);
     draw_toasts(app, ui);

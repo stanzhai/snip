@@ -255,7 +255,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>, fullscreen: bool) {
         let rect = stack.1.rect();
         // A dialog is modal: the volume/tracks controls are inert behind it, so they are not drawn
         // (cpui lays overlays in one layer, and these showed through the dialog's scrim).
-        if app.dialog.is_none() && app.error_dialog.is_none() {
+        if app.dialog.is_none() && app.error_dialog.is_none() && !app.view.tracks_open {
             ui.overlay_for(&stack.1, cpui::Place::At(rect.x + rect.w - 300.0, rect.y + rect.h - 48.0)).children(|ui| {
                 ui.row().gap(8).justify_end().children(|ui| draw_controls(app, ui));
             });

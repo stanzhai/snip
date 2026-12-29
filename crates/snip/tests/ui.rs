@@ -1192,3 +1192,69 @@ mod format_select_1to1 {
         assert!(!options.iter().any(|o| o.contains("(MP4 (")), "no nested parentheses: {:?}", &options[..4]);
     }
 }
+
+mod tracks_1to1 {
+    //! The tracks panel, driven through its buttons.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn click_button(h: &mut Harness<snip::SnipApp>, name: &str) -> cpui::FrameOutput {
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some(name)).unwrap_or_else(|| panic!("button {name:?}: have {:?}", h.all(Role::Button).iter().filter_map(|b| b.name().map(str::to_owned)).collect::<Vec<_>>()));
+        h.click_at(b.center())
+    }
+
+    #[test]
+    fn toolbar_tracks_button_opens_the_panel() {
+        let mut h = harness_with_video("tracks-open");
+        let name = format!("{} (2/2)", snip::tr!("Tracks"));
+        click_button(&mut h, &name);
+        h.frame();
+        assert!(h.app.state.view.tracks_open);
+        assert!(h.find(Role::Dialog, &snip::tr!("Tracks")).is_some(), "the Tracks panel");
+        // The panel lists both tracks with LosslessCut's header buttons.
+        for name in ["File info", "Toggle all tracks", "Filter tracks", "Export each track as individual files", "Include more tracks from other file", "Done"] {
+            assert!(h.all(Role::Button).iter().any(|b| b.name() == Some(name)), "{name} on the panel");
+        }
+    }
+
+    #[test]
+    fn toggle_all_tracks_and_done() {
+        let mut h = harness_with_video("tracks-toggle");
+        h.app.state.view.tracks_open = true;
+        h.frame();
+        h.frame();
+        let path = h.app.state.file.as_ref().expect("file").path.to_string_lossy().into_owned();
+        // Both copied by default; the eye turns both off, then on again.
+        let copied = |h: &Harness<snip::SnipApp>| h.app.state.copied_stream_ids.get(&path).map(|m| m.values().copied().collect::<Vec<_>>()).unwrap_or_default();
+        assert!(copied(&h).iter().all(|c| *c), "both copied: {:?}", copied(&h));
+        click_button(&mut h, "Toggle all tracks");
+        h.frame();
+        assert!(copied(&h).iter().all(|c| !*c), "none copied: {:?}", copied(&h));
+        click_button(&mut h, "Toggle all tracks");
+        h.frame();
+        assert!(copied(&h).iter().all(|c| *c), "both again: {:?}", copied(&h));
+        click_button(&mut h, "Done");
+        h.frame();
+        h.frame();
+        assert!(!h.app.state.view.tracks_open, "Done closes the panel");
+    }
+
+    #[test]
+    fn file_info_opens_the_json_dialog() {
+        let mut h = harness_with_video("tracks-info");
+        h.app.state.view.tracks_open = true;
+        h.frame();
+        h.frame();
+        let out = click_button(&mut h, "File info");
+        let _ = out;
+        h.frame();
+        let info = matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Json { ref title, .. }) if *title == *snip::tr!("File info"));
+        assert!(info, "the File info dialog: {:?}", h.app.state.dialog.is_some());
+        click_button(&mut h, "Close");
+        h.frame();
+        h.frame();
+        assert!(h.app.state.dialog.is_none(), "Close dismisses it");
+        assert!(h.app.state.view.tracks_open, "the panel is still there");
+    }
+}

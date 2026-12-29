@@ -247,6 +247,11 @@ pub enum Dialog {
     },
     /// `OutDirSelector`: pick the working directory from the current one, the input file's, or recents.
     OutDir,
+    /// `Json5Dialog`: a title and a read-only, pretty-printed document (the file's info, a track's).
+    Json {
+        title: String,
+        json: String,
+    },
     /// The cleanup preferences (`openCleanupFilesDialog`).
     Cleanup {
         draft: snip_core::config::CleanupChoices,
@@ -288,6 +293,7 @@ impl Dialog {
             Dialog::SegmentTags { .. } => "segment-tags",
             Dialog::TracksFilter { .. } => "tracks-filter",
             Dialog::OutDir => "out-dir-dialog",
+            Dialog::Json { .. } => "json",
             Dialog::Cleanup { .. } => "cleanup",
             Dialog::Pick { .. } => "pick",
         }
@@ -343,6 +349,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         "segment-tags" => crate::segment_list::draw_tags(app, ui),
         "tracks-filter" => crate::tracks_ui::draw_filter(app, ui),
         "out-dir-dialog" => crate::top_menu::draw_out_dir(app, ui),
+        "json" => draw_json(app, ui),
         "cleanup" => draw_cleanup(app, ui),
         "pick" => draw_pick(app, ui),
         _ => {}
@@ -585,6 +592,27 @@ fn draw_report(app: &mut Snip, ui: &mut Ui<'_>) {
         }
     });
     if ui.dialog_dismissed("report") {
+        close(app);
+    }
+}
+
+/// `Json5Dialog`: the title, the document in a scrolling monospace block, and a Close button.
+fn draw_json(app: &mut Snip, ui: &mut Ui<'_>) {
+    let (title, json) = match app.dialog.as_ref() {
+        Some(Dialog::Json { title, json }) => (title.clone(), json.clone()),
+        _ => return,
+    };
+    ui.dialog("json").title(title).children(|ui| {
+        ui.scroll().h(320.0).children(|ui| {
+            ui.text(json.as_str()).mono().text_sm();
+        });
+        ui.row().justify_end().children(|ui| {
+            if ui.button(tr!("Close")).clicked() {
+                close(app);
+            }
+        });
+    });
+    if ui.dialog_dismissed("json") {
         close(app);
     }
 }

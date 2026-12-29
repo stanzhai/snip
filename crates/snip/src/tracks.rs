@@ -24,6 +24,15 @@ impl Snip {
         }
     }
 
+    /// `toggleCopyAllStreams` for one file: every stream of `path` copied, or none.
+    pub fn toggle_copy_all_streams_for_path(&mut self, path: &str) {
+        let mut selection = self.track_selection();
+        self.with_track_files(|files| {
+            selection.toggle_copy_all_streams_for_path(&files, path);
+        });
+        self.set_track_selection(selection);
+    }
+
     pub fn set_track_selection(&mut self, selection: TrackSelection) {
         self.copied_stream_ids = selection.copy_stream_ids_by_file;
         self.tracks_filter = selection.enabled_streams_filter;

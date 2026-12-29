@@ -72,14 +72,37 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     let palette = app.palette();
     // A sheet on the right, like LosslessCut's wide dialog.
     crate::dialogs::open_dialog_once(app, ui, "tracks");
+    // cpui dialogs are 512 wide: the table and its header fit that, as LosslessCut's fits `70vw`.
     ui.dialog("tracks").title(tr!("Tracks")).children(|ui| {
         ui.text(tr!("Click to select which tracks to keep when exporting:")).muted();
-        ui.column().w(760.0).gap(6).children(|ui| {
+        ui.column().w_fill().gap(6).children(|ui| {
             let entries = files(app);
             let mut changed = false;
             let mut remove_file: Option<String> = None;
             for (path, is_main, streams, params) in &entries {
-                ui.heading(if *is_main { snip_core::util::basename(path) } else { format!("{} {}", snip_core::util::basename(path), tr!("(external)")) }).text_size(12.0);
+                // The file header: its name, then the icon buttons LosslessCut puts beside it.
+                let name = if *is_main { snip_core::util::basename(path) } else { format!("{} {}", snip_core::util::basename(path), tr!("(external)")) };
+                ui.row().w_fill().items_center().gap(6).children(|ui| {
+                    if crate::bottom_bar::icon_click(ui, IconName::Info, tr!("File info"), 14.0, None).clicked() {
+                        let meta = app.external_files.get(path).cloned().or_else(|| app.file.as_ref().map(|f| f.file_meta()));
+                        let json = serde_json::to_string_pretty(&meta).unwrap_or_default();
+                        app.dialog = Some(Dialog::Json { title: tr!("File info"), json });
+                    }
+                    if crate::bottom_bar::icon_click(ui, IconName::Eye, tr!("Toggle all tracks"), 14.0, None).clicked() {
+                        app.toggle_copy_all_streams_for_path(path);
+                    }
+                    if crate::bottom_bar::icon_click(ui, IconName::Filter, tr!("Filter tracks"), 14.0, None).clicked() {
+                        app.dialog = Some(Dialog::TracksFilter { text: app.tracks_filter.clone().unwrap_or_default() });
+                    }
+                    if crate::bottom_bar::icon_click(ui, IconName::File, tr!("Export each track as individual files"), 14.0, None).clicked() {
+                        app.run_command(crate::commands::Command::ExtractAllStreams, ui);
+                    }
+                    if !*is_main && crate::bottom_bar::icon_click(ui, IconName::Trash, tr!("Remove"), 14.0, None).clicked() {
+                        remove_file = Some(path.clone());
+                    }
+                    // The name takes what is left, truncated by the row rather than pushing the icons out.
+                    ui.heading(name).text_size(12.0);
+                });
                 for stream in streams {
                     let copied = app.copied_stream_ids.get(path).and_then(|m| m.get(&stream.index).copied()).unwrap_or(false);
                     let mut on = copied;
@@ -94,7 +117,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         let mut disposition = stream_params.disposition.clone().unwrap_or_else(|| stream.disposition.active().map(str::to_owned).unwrap_or_default());
                         let mut options: Vec<(String, String)> = vec![(String::new(), String::new())];
                         options.extend(snip_core::params::DISPOSITION_OPTIONS.iter().map(|o| ((*o).to_owned(), tr!(o))));
-                        let d = ui.select(&mut disposition, &options).small().w(110.0);
+                        let d = ui.select(&mut disposition, &options).small().w(100.0);
                         if d.changed() {
                             let params = app.params_by_file.entry(path.clone()).or_default().params_by_stream.entry(stream.index).or_default();
                             params.disposition = (!disposition.is_empty()).then_some(disposition.clone());
@@ -140,26 +163,27 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                 app.copied_stream_ids.shift_remove(&path);
                 app.params_by_file.shift_remove(&path);
             }
+            // Below the tables: the import button, and "Reset all changes" when there are edits.
+            if ui.button(tr!("Include more tracks from other file")).icon(IconName::Download).outline().clicked() {
+                crate::top_menu::show_file_dialog(app, ui, "external-file", cpui::FileDialog::open_file().title(tr!("Include tracks from file")));
+            }
+            if snip_core::metadata::have_edits(&app.params_by_file) {
+                if ui.button(tr!("Reset all changes")).icon(IconName::Undo).outline().clicked() {
+                    snip_core::metadata::reset_all_changes(&mut app.params_by_file);
+                }
+            }
+            ui.text(tr!("Track metadata edits apply to the exported file.")).text_sm().muted();
             ui.separator();
-            ui.flow().gap(8).children(|ui| {
-                if ui.button(tr!("Include more tracks from other file")).outline().clicked() {
-                    crate::top_menu::show_file_dialog(app, ui, "external-file", cpui::FileDialog::open_file().title(tr!("Include tracks from file")));
-                }
-                if ui.button(tr!("Extract all tracks")).outline().clicked() {
-                    app.run_command(crate::commands::Command::ExtractAllStreams, ui);
-                }
-                if ui.button(tr!("Filter tracks")).outline().clicked() {
-                    app.dialog = Some(Dialog::TracksFilter { text: app.tracks_filter.clone().unwrap_or_default() });
-                }
-                let paste_label = tr!("Copy metadata from track");
-                if ui.button(paste_label).outline().clicked() {
-                    app.toast(crate::app::Toast::Info(tr!("Select a source track first")));
+            // `Dialog.ButtonRow`: Reset, then Done.
+            ui.row().justify_end().gap(8).children(|ui| {
+                let edits = snip_core::metadata::have_edits(&app.params_by_file);
+                if ui.button(tr!("Reset")).disabled(!edits).clicked() {
+                    snip_core::metadata::reset_all_changes(&mut app.params_by_file);
                 }
                 if ui.button(tr!("Done")).primary().clicked() {
                     app.view.tracks_open = false;
                 }
             });
-            ui.text(tr!("Track metadata edits apply to the exported file.")).text_sm().muted();
         });
     });
     if ui.dialog_dismissed("tracks") {
