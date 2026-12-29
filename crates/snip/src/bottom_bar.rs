@@ -122,28 +122,74 @@ fn set_cutpoint_button(app: &mut Snip, ui: &mut Ui<'_>, start: bool) {
     }
 }
 
+/// `leftRightWidth`: the two end boxes share a fixed width, so the transport group sits in the
+/// middle of the row whatever the mode (LosslessCut `justifyContent: space-between`).
+const SIDE_WIDTH: f32 = 100.0;
+
+/// `ExportButton`: scissors when something will be cut, else the export icon; `Export` or
+/// `Export+merge`; titled `Export` / `Export selection` / `Export {{ num }} segments`.
+fn export_button(app: &mut Snip, ui: &mut Ui<'_>) {
+    let segments = app.segments.segments_to_export(app.cfg.segments_to_chapters_only, app.cfg.invert_cut_segments, app.file_duration());
+    // `areWeCutting`: any segment starts after 0 or ends before the file's end.
+    let are_we_cutting = segments.iter().any(|s| snip_core::capture::is_cutting_start(s.start) || snip_core::capture::is_cutting_end(s.end, app.file_duration()));
+    let icon = if are_we_cutting { IconName::Scissors } else { IconName::Film };
+    let title = match segments.len() {
+        1 => tr!("Export selection"),
+        n if n > 1 => tr!("Export {{ num }} segments", num = n),
+        _ => tr!("Export"),
+    };
+    let text = if app.cfg.auto_merge && segments.len() > 1 { tr!("Export+merge") } else { tr!("Export") };
+    if ui.button(text).icon(icon).primary().tooltip(title.clone()).aria_label(title).clicked() {
+        app.run_command(Action::Export, ui);
+    }
+}
+
+/// `PlayPauseMode`: play or pause while "play/loop selected segments" is active, on the colours of
+/// the selected segments.
+fn play_pause_mode(app: &mut Snip, ui: &mut Ui<'_>) {
+    let palette = app.palette();
+    let selected: Vec<u32> = app.segments.cut_segments.iter().filter(|s| s.selected).map(|s| s.seg_color_index).collect();
+    // need at least 2 gradient elements; cpui has no gradient, so the first selected colour stands in.
+    let mut idx: Vec<u32> = selected.clone();
+    while idx.len() < 2 {
+        idx.push(idx.len() as u32);
+    }
+    idx.truncate(10);
+    let color = palette.seg_color(idx[0], app.cfg.prefer_strong_colors);
+    let playing_selected = app.playing && matches!(app.playback_mode, Some(PlaybackMode::PlaySelectedSegments) | Some(PlaybackMode::LoopSelectedSegments));
+    let icon = if playing_selected { IconName::Pause } else { IconName::Play };
+    let title = action_title(app, Action::ToggleLoopSelectedSegments);
+    if icon_button(ui, icon, title, color).clicked() {
+        app.run_command(Action::ToggleLoopSelectedSegments, ui);
+    }
+}
+
 pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     let palette = app.palette();
     let simple = app.cfg.simple_mode;
     let file = app.is_file_open();
     ui.column().w_fill().bg(palette.controls_background).px(6).py(4).gap(2).opacity(if file { 1.0 } else { 0.5 }).disabled(!file).children(|ui| {
-        // Row 1: transport.
+        // Row 1: transport, centred between two equal end boxes.
         ui.row().w_fill().items_center().gap(6).children(|ui| {
+            ui.row().w(SIDE_WIDTH).items_center().children(|ui| {
+                if !simple {
+                    if app.has_audio() {
+                        if icon_button(ui, IconName::Music, tr!("Show waveform"), active_color(app, app.show_waveform())).clicked() {
+                            app.run_command(Action::ToggleWaveformMode, ui);
+                        }
+                    }
+                    if app.has_video() {
+                        if icon_button(ui, IconName::Image, tr!("Show thumbnails"), active_color(app, app.cfg.thumbnails_enabled)).clicked() {
+                            app.run_command(Action::ToggleShowThumbnails, ui);
+                        }
+                        if icon_button(ui, IconName::Key, crate::video_area::action_title_for(app, tr!("Show keyframes"), Action::ToggleShowKeyframes), active_color(app, app.cfg.keyframes_enabled)).clicked() {
+                            app.run_command(Action::ToggleShowKeyframes, ui);
+                        }
+                    }
+                }
+            });
+            ui.spacer();
             if !simple {
-                if app.has_audio() {
-                    if icon_button(ui, IconName::Music, tr!("Show waveform"), active_color(app, app.show_waveform())).clicked() {
-                        app.run_command(Action::ToggleWaveformMode, ui);
-                    }
-                }
-                if app.has_video() {
-                    if icon_button(ui, IconName::Image, tr!("Show thumbnails"), active_color(app, app.cfg.thumbnails_enabled)).clicked() {
-                        app.run_command(Action::ToggleShowThumbnails, ui);
-                    }
-                    if icon_button(ui, IconName::Key, crate::video_area::action_title_for(app, tr!("Show keyframes"), Action::ToggleShowKeyframes), active_color(app, app.cfg.keyframes_enabled)).clicked() {
-                        app.run_command(Action::ToggleShowKeyframes, ui);
-                    }
-                }
-                ui.spacer();
                 if icon_button(ui, IconName::SkipBack, tr!("Jump to start of video"), palette.gray[11]).clicked() {
                     app.seek_abs(Some(0.0));
                 }
@@ -198,9 +244,13 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     app.seek_abs(app.file_duration());
                 }
             }
+            ui.spacer();
+            ui.row().w(SIDE_WIDTH);
         });
 
-        // Row 2: modes and readout.
+        // Row 2: modes, readout and export. LosslessCut centres the readout absolutely
+        // (`timeWrapperStyle`, `pointerEvents: none`); cpui overlays take the pointer, so the readout
+        // sits in the flow between two spacers instead, clear of the controls at both ends.
         ui.row().w_fill().items_center().gap(8).py(2).children(|ui| {
             let invert_title = if app.cfg.invert_cut_segments { tr!("Keep selected segments") } else { tr!("Discard selected segments") };
             if icon_button(ui, IconName::Contrast, invert_title, if app.cfg.invert_cut_segments { palette.danger } else { palette.gray[11] }).clicked() {
@@ -226,45 +276,58 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         timeline::center_on_cursor(app);
                     }
                 }
-                ui.text(format!("{:.2}x", app.playback_rate)).text_sm().mono().tooltip(tr!("Playback rate"));
-                let mut fps = app.output_playback_rate;
-                if ui.number_input(&mut fps, 0.1..=1000.0).no_steppers().small().w(60.0).decimals(3).changed() {
-                    app.output_playback_rate = fps;
+                // `playbackRate.toFixed(1)` in gray 11, small; the speedometer and the FPS readout both
+                // open the "Change FPS" prompt (`handleChangePlaybackRateClick`).
+                ui.text(format!("{:.1}", app.playback_rate)).text_sm().muted().tooltip(tr!("Playback rate"));
+                let fps_text = app.fps().map(|fps| format!("{:.3}", fps * app.output_playback_rate));
+                let open = icon_button(ui, IconName::Timer, tr!("Change FPS"), palette.gray[11]).clicked()
+                    || fps_text.as_deref().map(|t| ui.button(t).ghost().small().tooltip(tr!("Video FPS")).clicked()).unwrap_or(false);
+                if open {
+                    let fps = app.fps().unwrap_or(1.0);
+                    app.dialog = Some(crate::dialogs::Dialog::Prompt { kind: crate::dialogs::PromptKind::ChangeFps, fields: vec![(String::new(), format!("{:.5}", fps * app.output_playback_rate))], error: None });
                 }
-                ui.text(tr!("Video FPS")).text_sm().muted();
-                if app.has_video() {
-                    let rotation_title = if app.is_rotation_set() {
-                        tr!("Set output rotation. Current: {{rotation}}°", rotation = app.rotation)
-                    } else {
-                        tr!("Set output rotation. Current: Don't modify")
-                    };
-                    if icon_button(ui, IconName::RotateCcw, rotation_title, palette.gray[11]).clicked() {
-                        app.run_command(Action::IncreaseRotation, ui);
-                    }
+            }
+            if file && !simple && app.has_video() {
+                let rotation_title = if app.is_rotation_set() {
+                    tr!("Set output rotation. Current: {{rotation}}°", rotation = app.rotation)
+                } else {
+                    tr!("Set output rotation. Current: Don't modify")
+                };
+                if icon_button(ui, IconName::RotateCcw, rotation_title, palette.gray[11]).clicked() {
+                    app.run_command(Action::IncreaseRotation, ui);
                 }
-                ui.spacer();
-                // The time readout, centered in what remains.
-                ui.text(app.format_timecode(app.display_time(), false, false)).mono().text_sm();
-                ui.text("/").muted();
-                ui.text(app.format_timecode(app.file_duration().unwrap_or(0.0) + app.start_time_offset, false, false)).mono().text_sm().muted();
-                ui.spacer();
-                if let Some(mode) = app.playback_mode {
-                    let _ = mode;
+            }
+            ui.spacer();
+            // The time readout: current / total.
+            ui.text(app.format_timecode(app.display_time(), false, false)).mono().text_sm();
+            ui.text("/").muted();
+            ui.text(app.format_timecode(app.file_duration().unwrap_or(0.0) + app.start_time_offset, false, false)).mono().text_sm().muted();
+            ui.spacer();
+            if !simple && file {
+                if icon_button(ui, IconName::Trash, action_title(app, Action::CleanupFilesDialog), palette.danger).clicked() {
+                    app.run_command(Action::CleanupFilesDialog, ui);
                 }
-                let modes = crate::layout::playback_modes();
-                let mut chosen = app.playback_mode;
-                let options: Vec<(Option<PlaybackMode>, String)> = modes.iter().map(|(m, l)| (Some(*m), crate::tr!(l))).collect();
-                if ui.select(&mut chosen, &options).small().w(120.0).changed() {
-                    app.playback_mode = chosen;
+            }
+            if app.has_video() {
+                if icon_button(ui, IconName::Camera, action_title(app, Action::CaptureSnapshot), palette.gray[11]).clicked() {
+                    app.run_command(Action::CaptureSnapshot, ui);
                 }
-                if ui.button(tr!("Export segment(s)")).primary().icon(IconName::Rocket).tooltip(action_title(app, Action::Export)).clicked() {
-                    app.run_command(Action::Export, ui);
+            }
+            if file {
+                play_pause_mode(app, ui);
+            }
+            if !app.cfg.export_confirm_enabled {
+                icon_button(ui, IconName::File, tr!("Export options screen is disabled, and you will not see any important notices or warnings."), palette.danger);
+            }
+            if !simple || !app.cfg.export_confirm_enabled {
+                let title = tr!("Show export options screen before exporting?");
+                if icon_button(ui, IconName::File, title, active_color(app, app.cfg.export_confirm_enabled)).clicked() {
+                    app.cfg.export_confirm_enabled = !app.cfg.export_confirm_enabled;
+                    let _ = app.save_config();
                 }
-            } else {
-                ui.spacer();
-                if ui.button(tr!("Export segment(s)")).primary().icon(IconName::Rocket).tooltip(action_title(app, Action::Export)).clicked() {
-                    app.run_command(Action::Export, ui);
-                }
+            }
+            if file {
+                export_button(app, ui);
             }
         });
     });

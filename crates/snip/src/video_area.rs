@@ -288,8 +288,10 @@ fn basename(path: &std::path::Path) -> String {
 fn draw_frame(app: &mut Snip, ui: &mut Ui<'_>, _width: f32) {
     let Some(stream) = app.active_video_stream().cloned() else { return };
     let frame = app.player.as_ref().and_then(|p| p.state.lock().ok()).and_then(|s| s.frame.clone());
-    // The frame is decoded at the size it is displayed at; measure the available box first.
-    let probe = ui.container(cpui::Style::default().fill()).children_with_response(|_| {});
+    // The frame is decoded at the size it is displayed at; measure the available box first. The probe
+    // is absolute so it takes no place in the stack's flow — in the flow it was a sibling of the
+    // image's stack and pushed the picture off centre.
+    let probe = ui.container(cpui::Style::default().fill().absolute().top(0).left(0)).children_with_response(|_| {});
     let rect = probe.1.rect();
     let available = (rect.w as u32, rect.h as u32);
     let rotation = app.effective_rotation();
@@ -316,7 +318,7 @@ fn draw_frame(app: &mut Snip, ui: &mut Ui<'_>, _width: f32) {
 /// `BigWaveform`: the audio-only view, 120 s across, with the playhead in the middle.
 fn draw_big_waveform(app: &mut Snip, ui: &mut Ui<'_>) {
     let palette = app.palette();
-    let probe = ui.container(cpui::Style::default().fill()).children_with_response(|_| {});
+    let probe = ui.container(cpui::Style::default().fill().absolute().top(0).left(0)).children_with_response(|_| {});
     let rect = probe.1.rect();
     let window = 120.0;
     let t = app.relevant_time();

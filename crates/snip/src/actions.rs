@@ -741,6 +741,23 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
                 app.segments.shift_all_segment_times(start, end, app.file_duration());
             }
         }
+        PromptKind::ChangeFps => {
+            // `askForPlaybackRate`: empty is 1; a number or a `30000/1001` ratio is a frame rate,
+            // converted to a playback rate. Anything else keeps the dialog open with its message.
+            let fps = app.fps().unwrap_or(1.0);
+            let text = value(0);
+            let parsed: Option<f64> = if text.is_empty() {
+                Some(1.0)
+            } else if let Some((a, b)) = text.split_once('/') {
+                a.trim().parse::<f64>().ok().zip(b.trim().parse::<f64>().ok()).and_then(|(a, b)| if b != 0.0 { Some(a / b / fps) } else { None })
+            } else {
+                text.parse::<f64>().ok().map(|f| f / fps)
+            };
+            match parsed {
+                Some(rate) => app.output_playback_rate = rate,
+                None => app.dialog = Some(Dialog::Prompt { kind: kind.clone(), fields: fields.to_vec(), error: Some(crate::tr!("Please enter a valid number.")) }),
+            }
+        }
         PromptKind::Decimate => {
             if let (Ok(n), Ok(fps)) = (value(0).parse::<f64>(), value(1).parse::<f64>()) {
                 if n > 0.0 && fps > 0.0 {

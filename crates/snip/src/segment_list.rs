@@ -73,7 +73,7 @@ fn draw_row(app: &mut Snip, ui: &mut Ui<'_>, index: usize, is_current: bool, inv
             ui.text(match &end {
                 Some(end) => format!("{start} - {end}"),
                 None => start.clone(),
-            }).text_sm().mono();
+            }).text_sm().mono().text_color(palette.primary_text);
             if !seg.name.is_empty() {
                 ui.text(seg.name.as_str()).text_sm().text_color(palette.primary_text);
             }

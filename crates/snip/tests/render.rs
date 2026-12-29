@@ -188,6 +188,7 @@ fn plays_the_real_video_and_dumps_a_frame() {
     let cli = snip_core::cli::parse_cli(&[video]);
     let (_, mut app) = snip::testing::build_for_test(&cli);
     app.state.ff = ff;
+    if let Ok(v) = std::env::var("SNIP_SIMPLE") { app.state.cfg.simple_mode = v != "0"; }
     let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
     let mut ctx = Context::new(Theme::light());
     ctx.set_appearance(cpui::Appearance::Light);

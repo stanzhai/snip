@@ -66,6 +66,7 @@ pub enum PromptKind {
     Timecode { title: String, description: Option<String>, allow_relative: bool, initial: Option<String>, target: TimecodeTarget },
     Expression { kind: ExprKind },
     DownloadUrl,
+    ChangeFps,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -471,6 +472,7 @@ pub fn prompt_title(kind: &PromptKind) -> String {
         PromptKind::Timecode { title, .. } => title.clone(),
         PromptKind::Expression { kind } => kind.title().to_owned(),
         PromptKind::DownloadUrl => tr!("Download video"),
+        PromptKind::ChangeFps => tr!("Change FPS"),
     }
 }
 
@@ -487,6 +489,7 @@ fn prompt_fields(kind: &PromptKind) -> Vec<&'static str> {
         PromptKind::Timecode { .. } => vec![""],
         PromptKind::Expression { .. } => vec![""],
         PromptKind::DownloadUrl => vec!["URL"],
+        PromptKind::ChangeFps => vec![""],
     }
 }
 
@@ -497,6 +500,7 @@ fn prompt_description(kind: &PromptKind) -> Option<String> {
         PromptKind::Decimate => Some(tr!("Decimate allows you to losslessly extract only the keyframes from a video, discarding all non-keyframes. You can also optionally drop some of the keyframes. This can dramatically speed up playback and is useful for shortening long videos with little motion, such as creating time-lapse videos.")),
         PromptKind::ShiftSegments => Some(tr!("Shift all segments on the timeline by this amount. Negative values will be shifted back, while positive value will be shifted forward in time.")),
         PromptKind::RandomSegments { .. } => Some(tr!("Divide timeline into segments with randomized durations and gaps between segments, in a range specified in seconds with the correct format.")),
+        PromptKind::ChangeFps => Some(tr!("This option lets you losslessly change the speed at which media players will play back the exported file. For example if you double the FPS, the playback speed will double (and duration will halve), however all the frames will be intact and played back (but faster). Be careful not to set it too high, as the player might not be able to keep up (playback CPU usage will increase proportionally to the speed!)")),
         PromptKind::DownloadUrl => Some(tr!("Download a video/audio from a URL (e.g. HLS/m3u8), saved as MKV. Use File → Open to preview and cut it.")),
         PromptKind::ChangeOrder { index, count } => Some(format!("{} ({index}–{count})", tr!("Enter the new position of the segment"))),
         _ => None,

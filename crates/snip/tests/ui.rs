@@ -985,3 +985,86 @@ mod keyboard_cut_flow {
         let _ = std::fs::remove_dir_all(&out_dir);
     }
 }
+
+mod bottom_bar_1to1 {
+    //! The bottom bar in the default (simple) view, as a new user meets it.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    /// A file is open, in simple mode (the default for a fresh install).
+    fn simple_mode_harness(tag: &str) -> Harness<snip::SnipApp> {
+        let mut h = harness_with_video(tag);
+        h.app.state.cfg.simple_mode = true;
+        h.frame();
+        assert!(h.app.state.cfg.simple_mode);
+        h
+    }
+
+    fn button_named(h: &mut Harness<snip::SnipApp>, name: &str) -> Option<cpui_test::Element> {
+        h.all(Role::Button).into_iter().find(|b| b.name() == Some(name))
+    }
+
+    /// "Export" is on the bar in simple mode, and clicking it opens the export sheet.
+    #[test]
+    fn export_button_is_visible_in_simple_mode() {
+        let mut h = simple_mode_harness("simple-export");
+        h.app.state.cfg.export_confirm_enabled = true;
+        h.frame();
+        let button = button_named(&mut h, &snip::tr!("Export")).expect("the Export button is on the bottom bar in simple mode");
+        let (x, y) = button.center();
+        assert!(y > 600.0, "on the bottom bar, got y={y}");
+        h.click_at((x, y));
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)), "the sheet opens");
+    }
+
+    /// The transport (`← ⏸ →`) sits in the middle of the window, whatever the mode.
+    #[test]
+    fn transport_is_centred() {
+        for simple in [true, false] {
+            let mut h = harness_with_video(&format!("centre-{simple}"));
+            h.app.state.cfg.simple_mode = simple;
+            h.frame();
+            h.frame();
+            let title = snip::testing::action_title(&h.app.state, snip::commands::Command::TogglePlayResetSpeed);
+            let play = button_named(&mut h, &title).expect("play button");
+            let centre = play.center().0;
+            // The bar spans the whole window (the segments list sits above it), as in LosslessCut,
+            // so the transport is centred on the window whatever the mode.
+            assert!((centre - 640.0).abs() < 40.0, "simple={simple}: play at {centre}, not centred on the 1280 window");
+        }
+    }
+
+    /// The cut-point buttons (`←` set start, `→` set end) are on the bar in simple mode and work.
+    #[test]
+    fn set_cutpoint_buttons_work_in_simple_mode() {
+        let mut h = simple_mode_harness("simple-cut");
+        h.app.state.seek_abs(Some(1.0));
+        h.frame();
+        h.frame();
+        let title = snip::testing::action_title(&h.app.state, snip::commands::Command::SetCutStart);
+        let start = button_named(&mut h, &title).expect("Set start button");
+        h.click_at(start.center());
+        h.app.state.seek_abs(Some(2.5));
+        h.frame();
+        let title = snip::testing::action_title(&h.app.state, snip::commands::Command::SetCutEnd);
+        let end = button_named(&mut h, &title).expect("Set end button");
+        h.click_at(end.center());
+        h.frame();
+        let segs: Vec<(f64, Option<f64>)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect();
+        assert_eq!(segs, vec![(1.0, Some(2.5))], "cut points taken from the buttons: {segs:?}");
+    }
+
+    /// The time readout shows the current time and the duration.
+    #[test]
+    fn time_readout_is_shown() {
+        let mut h = simple_mode_harness("simple-time");
+        h.frame();
+        let labels = h.all(Role::Label);
+        let current = h.app.state.format_timecode(h.app.state.display_time(), false, false);
+        let total = h.app.state.format_timecode(h.app.state.file_duration().unwrap_or(0.0) + h.app.state.start_time_offset, false, false);
+        assert!(labels.iter().any(|l| l.name() == Some(current.as_str())), "current time {current} on the bar");
+        assert!(labels.iter().any(|l| l.name() == Some(total.as_str())), "duration {total} on the bar");
+    }
+}
