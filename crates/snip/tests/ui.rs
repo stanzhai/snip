@@ -2153,3 +2153,205 @@ mod convert_1to1 {
         let _ = std::fs::remove_dir_all(&out_dir);
     }
 }
+
+mod playback_and_edit_1to1 {
+    //! Playback modes, Go to timecode, Split at cursor, and YouTube chapters.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn segs(h: &Harness<snip::SnipApp>) -> Vec<(f64, Option<f64>)> {
+        h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect()
+    }
+
+    #[test]
+    fn playback_modes_and_go_to_timecode() {
+        let mut h = harness_with_video("modes");
+        // Loop current segment: sets the mode and starts playing.
+        assert!(snip::testing::press(&mut h.app, "toggleLoopOnlyCurrentSegment"));
+        h.frame();
+        assert_eq!(h.app.state.playback_mode, Some(snip_core::segments::PlaybackMode::LoopSegment), "the loop mode");
+        // Pressing again turns it off and pauses.
+        assert!(snip::testing::press(&mut h.app, "toggleLoopOnlyCurrentSegment"));
+        h.frame();
+        assert_eq!(h.app.state.playback_mode, None);
+        assert!(!h.app.state.playing, "paused when the mode is turned off");
+        // Play selected segments in order.
+        assert!(snip::testing::press(&mut h.app, "togglePlaySelectedSegments"));
+        h.frame();
+        assert_eq!(h.app.state.playback_mode, Some(snip_core::segments::PlaybackMode::PlaySelectedSegments));
+
+        // Go to timecode: the prompt, then the playhead moves.
+        assert!(snip::testing::press(&mut h.app, "goToTimecode"));
+        h.frame();
+        // The field is prefilled with the current time; replace it.
+        let input = h.all(Role::TextInput).into_iter().next().expect("the timecode field");
+        h.click_at(input.center());
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.type_text("00:00:02.500");
+        h.frame();
+        let go = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(go.center());
+        h.frame();
+        assert!((h.app.state.commanded_time - 2.5).abs() < 0.05, "at 2.5 s: {}", h.app.state.commanded_time);
+    }
+
+    #[test]
+    fn split_at_cursor() {
+        let mut h = harness_with_video("split");
+        // The default segment is the whole file (0–4); split it at 2 s.
+        h.app.state.seek_abs(Some(2.0));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, "splitCurrentSegment"));
+        h.frame();
+        let s = segs(&h);
+        assert_eq!(s, vec![(0.0, Some(2.0)), (2.0, Some(4.0))], "split at the playhead: {s:?}");
+    }
+
+    #[test]
+    fn youtube_chapters_from_labelled_segments() {
+        let mut h = harness_with_video("youtube");
+        for (start, end, label) in [(0.0, 1.0, "Intro"), (1.0, 3.0, "Middle")] {
+            h.app.state.seek_abs(Some(start));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, "setCutStart"));
+            h.frame();
+            h.app.state.seek_abs(Some(end));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, "setCutEnd"));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, "labelCurrentSegment"));
+            h.frame();
+            let input = h.all(Role::TextInput).into_iter().next().expect("label field");
+            h.click_at(input.center());
+            h.type_text(label);
+            h.frame();
+            let ok = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+            h.click_at(ok.center());
+            h.frame();
+        }
+        // Edit → Tracks → Start times as YouTube Chapters (LosslessCut: Edit menu → Export → …).
+        assert!(snip::testing::press(&mut h.app, "exportYouTube"));
+        h.frame();
+        h.frame();
+        let text = match &h.app.state.dialog {
+            Some(snip::dialogs::Dialog::YoutubeChapters { text }) => text.clone(),
+            _ => panic!("the chapters dialog: {:?}", h.app.state.dialog.is_some()),
+        };
+        // `formatYouTube`: `<shortened start> <name>` per line, no dash.
+        assert_eq!(text, "0:00 Intro\n0:01 Middle", "the chapters text");
+    }
+}
+
+mod align_frames_settings_1to1 {
+    //! Align to keyframes, extract segment frames, and the Settings toggles.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn segs(h: &Harness<snip::SnipApp>) -> Vec<(f64, Option<f64>)> {
+        h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect()
+    }
+
+    fn click_button(h: &mut Harness<snip::SnipApp>, name: &str) -> cpui::FrameOutput {
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some(name)).unwrap_or_else(|| panic!("button {name:?}"));
+        h.click_at(b.center())
+    }
+
+    #[test]
+    fn align_segment_times_to_keyframes() {
+        let mut h = harness_with_video("align");
+        h.app.state.cfg.simple_mode = false;
+        // A segment 0.5–2.5 s; the keyframes are at 0, 1, 2, 3 s (-g 25).
+        for (time, action) in [(0.5, "setCutStart"), (2.5, "setCutEnd")] {
+            h.app.state.seek_abs(Some(time));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, action));
+            h.frame();
+        }
+        assert_eq!(segs(&h), vec![(0.5, Some(2.5))]);
+        h.click(Role::MenuItem, "Segments");
+        h.click(Role::MenuItem, "Align segment times to keyframes");
+        h.settle();
+        assert!(h.find(Role::Dialog, &snip::tr!("Align segment times to keyframes")).is_some());
+        click_button(&mut h, "Align");
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "align error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        // "nearest" mode: each end goes to the nearest keyframe (0.5 → 0, 2.5 → 2 here).
+        let s = segs(&h);
+        let (start, end) = (s[0].0, s[0].1.unwrap());
+        assert!((start - start.round()).abs() < 1e-6 && (end - end.round()).abs() < 1e-6, "on keyframes: {s:?}");
+        assert!((start - 0.5).abs() <= 0.5 && (end - 2.5).abs() <= 0.5, "each end moved to a neighbouring keyframe: {s:?}");
+    }
+
+    #[test]
+    fn extract_segment_frames_as_images() {
+        let out_dir = std::env::temp_dir().join(format!("snip-frames-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut h = harness_with_video("frames");
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        for (time, action) in [(1.0, "setCutStart"), (2.0, "setCutEnd")] {
+            h.app.state.seek_abs(Some(time));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, action));
+            h.frame();
+        }
+        assert!(snip::testing::press(&mut h.app, "extractCurrentSegmentFramesAsImages"));
+        h.frame();
+        h.settle();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExtractFrames { .. })), "the extract frames dialog");
+        // Every frame of 1–2 s at 25 fps is 25 images.
+        let extract = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Extract")).expect("Extract");
+        h.click_at(extract.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(90);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "extract error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let images: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| matches!(e.to_str(), Some("png" | "jpeg" | "jpg" | "webp")))).collect();
+        assert_eq!(images.len(), 25, "one image per frame: {} images", images.len());
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+
+    #[test]
+    fn settings_toggles_persist() {
+        let mut h = harness_with_video("toggles");
+        // Dark mode: the toolbar's moon/sun button.
+        let before = h.app.state.cfg.theme;
+        let name = snip::tr!("Toggle dark mode");
+        let toggle = h.all(Role::Button).into_iter().find(|b| b.name() == Some(name.as_str())).expect("the dark mode button");
+        h.click_at(toggle.center());
+        h.frame();
+        assert_ne!(h.app.state.cfg.theme, before, "the theme changed: {:?}", h.app.state.cfg.theme);
+        // Simple mode: the bottom bar's smiley.
+        let simple = h.app.state.cfg.simple_mode;
+        let name = snip::tr!("Toggle advanced view");
+        let toggle = h.all(Role::Button).into_iter().find(|b| b.name() == Some(name.as_str())).expect("the simple mode button");
+        h.click_at(toggle.center());
+        h.frame();
+        assert_ne!(h.app.state.cfg.simple_mode, simple, "the mode changed");
+        // The change is written to the config file.
+        let saved = h.app.state.cfg_path.clone();
+        let text = std::fs::read_to_string(&saved).unwrap_or_default();
+        assert!(text.contains("simpleMode"), "the setting is in the config: {text:?}");
+    }
+}
