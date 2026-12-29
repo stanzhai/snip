@@ -52,10 +52,24 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
   drawn (not a blank surface), the job waker is set on the first frame, a file opens through the
   UI, and `SNIP_VIDEO=<path>` plays a real video (seek, play, dump a frame).
 - `snip/tests/ui.rs` — 1:1 through `cpui-test`'s harness, which acts as a user and as assistive
-  technology do: clicks the play button **by its accessible name** and the clock advances; every
-  toolbar button is a named `Button`; the keymap resolves `space` and `Cmd+,`; **every dialog
-  variant is on screen** from its state; and the whole cut workflow (seek → set start → set end →
-  export sheet → run) yields a stream-copied MP4 of the right duration, probed with ffprobe.
+  technology do, by real clicks on the real widgets:
+  - **playback** — the play button, found by its accessible name, starts playback and the clock
+    advances; a cut point after pause lands on the paused frame.
+  - **every menu item** — the whole File/Edit/Segments/View/Tools/Help bar is opened and each item
+    is clicked: the 16 that open dialogs open the right one, Merge/concatenate and the File pickers
+    request the right file dialog, every EDL export format asks where to save and writes the chosen
+    format (checked against the files), the segment operations change the segments as LosslessCut's
+    do, Undo/Redo round-trips, the View toggles toggle, Escape leaves full screen.
+  - **segments list** — select toggles, current row, double-click seek, all 21 context-menu items
+    (duplicate, remove, reorder, select, labels, tags, extract frames), and the footer's + / −.
+  - **timeline** — click to seek, wheel to seek, modifier+wheel to zoom, Shift+drag to resize a
+    cut point, right-click for the timecode prompt.
+  - **keyboard** — Space/I/O/K/J/L and Shift+= resolve to LosslessCut's actions (the harness has
+    no keymap, so the keymap is checked directly; the handler each key runs is the one `press` runs).
+  - **dialogs** — every dialog variant is on screen from its state.
+  - **the whole cut workflow** — two segments and a marker export two stream-copied MP4s of the
+    right duration, probed with ffprobe, and the finished dialog lists them.
+- 144 tests, 0 failures (`cargo test --workspace`).
 
 ## Known gaps
 
