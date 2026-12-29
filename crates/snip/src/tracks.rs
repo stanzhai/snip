@@ -66,6 +66,16 @@ pub fn toggle_strip(app: &mut Snip, track_type: Option<TrackType>) {
     app.set_track_selection(selection);
 }
 
+/// The track row's "Toggle {{type}} tracks": `toggleCopyStreamIds(s => s.codec_type === codec_type)`
+/// on the main file, for any codec type (data and attachment tracks included).
+pub fn toggle_strip_codec_type(app: &mut Snip, codec_type: snip_core::ffprobe::CodecType) {
+    let mut selection = app.track_selection();
+    app.with_track_files(|files| {
+        selection.toggle_strip_codec_type(&files, codec_type);
+    });
+    app.set_track_selection(selection);
+}
+
 /// `toggleStripCurrentFilter`: re-apply the tracks filter.
 pub fn toggle_strip_filter(app: &mut Snip) {
     let mut selection = app.track_selection();

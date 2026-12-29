@@ -283,6 +283,10 @@ pub enum JobKind {
     Load,
     /// ffprobe of a file added as an external track source.
     AddExternal,
+    /// `loadSubtitleTrackToSegments`: a subtitle track read as SRT, parsed into segments.
+    LoadSubtitleSegments,
+    /// `GpsMap`: a GPS data track read as SRT, parsed into points (the outcome holds them as JSON).
+    GpsMap,
 }
 
 impl JobKind {
@@ -304,6 +308,7 @@ impl JobKind {
             JobKind::Cleanup => "Cleaning up",
             JobKind::Load => "Loading file",
             JobKind::AddExternal => "Adding external track",
+            JobKind::LoadSubtitleSegments | JobKind::GpsMap => "Extracting subtitle track",
         }
     }
 }

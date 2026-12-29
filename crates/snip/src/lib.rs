@@ -18,6 +18,7 @@ mod segment_list;
 mod settings;
 mod shortcuts;
 mod file_edit;
+mod gps_map;
 mod stream_edit;
 pub mod timeline;
 mod top_menu;

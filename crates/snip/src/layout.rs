@@ -8,7 +8,7 @@ use snip_core::segments::PlaybackMode;
 
 use crate::app::{JobKind, JobResult, Snip, Toast, Thumbnail};
 use crate::commands::Command;
-use crate::dialogs;
+use crate::dialogs::{self, Dialog};
 use crate::tr;
 
 /// Gives the app the event loop's wake handle (the job starter's `app.waker`); idempotent.
@@ -339,6 +339,22 @@ fn poll_jobs(app: &mut Snip, ui: &mut Ui<'_>) {
                     JobKind::AddExternal => {
                         if let Some(json) = outcome.ok().and_then(|lines| lines.into_iter().next()) {
                             crate::tracks::finish_add_external(app, &json);
+                        }
+                    }
+                    // `GpsMap`: the parsed points, or "No GPS points found"
+                    JobKind::GpsMap => {
+                        if let Some(Dialog::GpsMap { points, error, .. }) = app.dialog.as_mut() {
+                            match outcome {
+                                Ok(lines) => {
+                                    let parsed = lines.iter().filter_map(|l| serde_json::from_str::<snip_core::tracks::GpsPoint>(l).ok()).collect();
+                                    if lines.is_empty() {
+                                        *error = Some(tr!("No GPS points found"));
+                                    } else {
+                                        *points = Some(parsed);
+                                    }
+                                }
+                                Err(message) => *error = Some(message),
+                            }
                         }
                     }
                     kind => crate::actions::job_finished(app, kind, outcome),

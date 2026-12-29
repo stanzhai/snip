@@ -2678,3 +2678,143 @@ mod batch_convert_1to1 {
         }
     }
 }
+
+mod track_row_menu_1to1 {
+    //! The track row's context menu, item by item (`StreamsSelector.tsx`), against real files.
+
+    use super::*;
+
+    /// A DJI flight log: `DJI_<n>SRT` is the file name the probe recognises as a GPS track; the cues are
+    /// in DJI's format 1.
+    fn dji_srt(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("snip-dji-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("DJI_001.SRT");
+        let cue = |i: usize, start: f64, lng: f64, lat: f64| {
+            let t = |s: f64| format!("{:02}:{:02}:{:06.3}", (s / 3600.0) as u32, (s / 60.0) as u32 % 60, s % 60.0).replace('.', ",");
+            format!("{i}\r\n{} --> {}\r\nFC3173, SS 36.7, ISO 100, EV 0.0, DZOOM 0.000000, GPS ({lng}, {lat}, 38.8), D 0.40m, H 22.70m, H.S 2.90m/s, V.S 0.00m/s\r\n\r\n", t(start), t(start + 0.2))
+        };
+        let text = (0..6).map(|i| cue(i + 1, i as f64 * 0.2, 10.0 + i as f64 * 0.001, 60.0 + i as f64 * 0.001)).collect::<String>();
+        std::fs::write(&path, text).unwrap();
+        path
+    }
+
+    /// `copied_stream_ids` of the main file, in track order.
+    fn copied(h: &Harness<snip::SnipApp>) -> Vec<bool> {
+        let Some(path) = h.app.state.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()) else { return Vec::new() };
+        let mut v: Vec<(u32, bool)> = h.app.state.copied_stream_ids.get(&path).map(|m| m.iter().map(|(k, b)| (*k, *b)).collect()).unwrap_or_default();
+        v.sort_by_key(|(i, _)| *i);
+        v.into_iter().map(|(_, b)| b).collect()
+    }
+
+    fn harness_with_file(tag: &str, path: &std::path::PathBuf) -> Harness<snip::SnipApp> {
+        let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+        let (_, mut app) = snip::testing::build_for_test(&cli);
+        app.state.ff = snip_media::FfPaths::discover(None).expect("ffmpeg");
+        let mut harness: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while harness.app.state.file.is_none() && harness.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
+            harness.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(harness.app.state.error_dialog.is_none(), "open failed: {:?}", harness.app.state.error_dialog.as_ref().map(|e| e.message.clone()));
+        assert!(harness.app.state.file.is_some(), "file opened");
+        harness
+    }
+
+    /// Right-click the first track row of the tracks panel.
+    fn open_track_row_menu(h: &mut Harness<snip::SnipApp>) {
+        assert!(snip::testing::press(&mut h.app, "showStreamsSelector"));
+        h.frame();
+        h.frame();
+        // the first track row's checkbox, named with LosslessCut's title
+        let toggle = h.all(Role::CheckBox).into_iter().find(|c| c.name().is_some_and(|n| n.starts_with("Click to toggle track inclusion"))).expect("track row");
+        let rect = toggle.rect();
+        // the row body, right of the checkbox (the row owns the context menu)
+        h.secondary_click_at((rect.x + rect.w + 24.0, rect.y + rect.h / 2.0));
+        h.frame();
+    }
+
+    #[test]
+    fn track_info_shows_the_stream_json() {
+        let path = dji_srt("info");
+        let mut h = harness_with_file("info", &path);
+        open_track_row_menu(&mut h);
+        h.click(Role::MenuItem, "Track 1 info");
+        h.frame();
+        let (title, json) = match h.app.state.dialog.as_ref() {
+            Some(snip::dialogs::Dialog::Json { title, json }) => (title.clone(), json.clone()),
+            other => panic!("expected the track info dialog, got {:?}", other.map(|d| d.key())),
+        };
+        assert_eq!(title, "Track 1 info");
+        assert!(json.contains("\"codec_type\": \"subtitle\"") && json.contains("dji-gps-srt"), "{json}");
+    }
+
+    #[test]
+    fn create_segments_from_subtitles_loads_the_cues() {
+        let path = dji_srt("subtitles");
+        let mut h = harness_with_file("subtitles", &path);
+        assert!(h.app.state.segments.cut_segments.len() <= 1, "starts with the default segment only");
+        open_track_row_menu(&mut h);
+        h.click(Role::MenuItem, "Create segments from subtitles");
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.working.is_none(), "the job finished");
+        let segs: Vec<(f64, Option<f64>)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect();
+        assert_eq!(segs.len(), 6, "one segment per cue: {segs:?}");
+        assert!((segs[0].0 - 0.0).abs() < 1e-3 && (segs[0].1.unwrap() - 0.2).abs() < 1e-3, "{segs:?}");
+        // the cue text is the segment's name
+        assert!(h.app.state.segments.cut_segments[0].name.starts_with("FC3173"), "{:?}", h.app.state.segments.cut_segments[0].name);
+    }
+
+    #[test]
+    fn show_gps_map_draws_the_track() {
+        let path = dji_srt("gps");
+        let mut h = harness_with_file("gps", &path);
+        open_track_row_menu(&mut h);
+        h.click(Role::MenuItem, "Show GPS map");
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let (points, error) = match h.app.state.dialog.as_ref() {
+            Some(snip::dialogs::Dialog::GpsMap { points, error, .. }) => (points.clone(), error.clone()),
+            other => panic!("expected the GPS map dialog, got {:?}", other.map(|d| d.key())),
+        };
+        assert!(error.is_none(), "{error:?}");
+        let points = points.expect("points parsed");
+        assert_eq!(points.len(), 6, "every cue is a point");
+        assert!((points[0].lng - 10.0).abs() < 1e-9 && (points[0].lat - 60.0).abs() < 1e-9, "{points:?}");
+        assert_eq!(points[0].raw[0], "FC3173, SS 36.7, ISO 100, EV 0.0, DZOOM 0.000000, GPS (10, 60, 38.8), D 0.40m, H 22.70m, H.S 2.90m/s, V.S 0.00m/s");
+        // The dialog itself is drawn, with its title and Close button (the tracks sheet closes first)
+        h.frame();
+        assert!(h.find(Role::Dialog, "GPS track").is_some(), "the map dialog is on screen, dialogs: {:?}", h.all(Role::Dialog).iter().map(|d| d.name().unwrap_or("").to_owned()).collect::<Vec<_>>());
+        assert!(h.all(Role::Button).iter().any(|b| b.name() == Some("Close")), "the map's Close button");
+    }
+
+    #[test]
+    fn toggle_type_tracks_flips_every_stream_of_that_codec() {
+        let (path, ff) = sample("toggle-type");
+        let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+        let (_, mut app) = snip::testing::build_for_test(&cli);
+        app.state.ff = ff;
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h.app.state.file.is_none() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.file.is_some());
+        let before = copied(&h);
+        assert_eq!(before, vec![true, true], "video and audio copied");
+        open_track_row_menu(&mut h);
+        // the first row is the video track
+        h.click(Role::MenuItem, "Toggle video tracks");
+        h.frame();
+        assert_eq!(copied(&h), vec![false, true], "video off, audio untouched");
+    }
+}

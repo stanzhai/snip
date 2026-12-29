@@ -870,6 +870,63 @@ pub fn run_concat(ff: &snip_media::FfPaths, paths: &[String], out_path: &str, ch
 }
 
 /// `extractAllStreams`.
+/// `extractStreams({ streams: [stream] })` from the track row's "Extract this track as file".
+pub fn extract_one_stream(app: &mut Snip, path: std::path::PathBuf, stream: snip_core::ffprobe::Stream) {
+    if app.working.is_some() {
+        return;
+    }
+    let ff = app.ff.clone();
+    let stream = stream.clone();
+    let custom_out_dir = app.custom_out_dir().map(str::to_owned);
+    let enable_overwrite = app.cfg.enable_overwrite_output;
+    let waker = app.waker.clone().expect("waker");
+    app.working = Some(crate::jobs::Working::new("Extracting all streams", snip_media::Cancel::new()));
+    app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
+        let outcome = run_extract_streams(&ff, &path, &[stream], custom_out_dir.as_deref(), enable_overwrite, cancel, &sender);
+        JobResult { kind: JobKind::ExtractStreams, outcome }
+    }));
+}
+
+/// `extractSubtitleTrack` (the track as SRT on stdout), run as a job; the outcome is the SRT text.
+fn read_subtitle_track(app: &mut Snip, path: std::path::PathBuf, stream_id: u32, kind: JobKind, on_text: fn(String) -> Result<Vec<String>, String>) {
+    if app.working.is_some() {
+        return;
+    }
+    let ff = app.ff.clone();
+    let waker = app.waker.clone().expect("waker");
+    app.working = Some(crate::jobs::Working::new(kind.working_text(), snip_media::Cancel::new()));
+    app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
+        let args = snip_core::capture::extract_subtitle_track_args(&path.to_string_lossy(), stream_id);
+        sender.command(snip_media::process::command_line(&ff.ffmpeg, &args));
+        let result = snip_media::process::spawn(&ff.ffmpeg, &args, snip_media::process::RunOptions { cancel: Some(cancel), ..Default::default() })
+            .map_err(|e| e.to_string())
+            .and_then(|spawned| spawned.wait().map_err(|e| e.to_string()))
+            .and_then(|out| on_text(String::from_utf8_lossy(&out.stdout).into_owned()));
+        JobResult { kind, outcome: result }
+    }));
+}
+
+/// `loadSubtitleTrackToSegments`: the subtitle track's cues become segments (appended, clamped).
+pub fn load_subtitle_track_to_segments(app: &mut Snip, stream_id: u32) {
+    let Some(file) = app.file.as_ref() else { return };
+    let path = file.path.clone();
+    // `parseSrtToSegments`: one JSON line per segment
+    read_subtitle_track(app, path, stream_id, JobKind::LoadSubtitleSegments, |srt| {
+        Ok(snip_core::edl::parse_srt_to_segments(&srt).iter().map(|s| serde_json::to_string(s).expect("segment")).collect())
+    });
+}
+
+/// `getGpsTrack`: the GPS data track's points; "No GPS points found" when there are none.
+pub fn show_gps_map(app: &mut Snip, path: &str, stream_id: u32) {
+    if app.working.is_some() {
+        return;
+    }
+    app.dialog = Some(Dialog::GpsMap { path: path.to_owned(), stream_id, points: None, error: None, popup: None });
+    read_subtitle_track(app, std::path::PathBuf::from(path), stream_id, JobKind::GpsMap, |srt| {
+        snip_core::tracks::load_gps_track(&srt).map(|points| points.iter().map(|p| serde_json::to_string(p).expect("gps point")).collect())
+    });
+}
+
 pub fn extract_all_streams(app: &mut Snip) {
     let Some(file) = app.file.as_ref() else { return };
     if app.working.is_some() {

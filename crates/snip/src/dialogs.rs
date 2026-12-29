@@ -272,6 +272,14 @@ pub enum Dialog {
     /// `OutDirSelector`: pick the working directory from the current one, the input file's, or recents.
     OutDir,
     /// `Json5Dialog`: a title and a read-only, pretty-printed document (the file's info, a track's).
+    /// `GpsMap.tsx`: the track of a GPS data track, `points` once read, the index of the popup's marker.
+    GpsMap {
+        path: String,
+        stream_id: u32,
+        points: Option<Vec<snip_core::tracks::GpsPoint>>,
+        error: Option<String>,
+        popup: Option<usize>,
+    },
     Json {
         title: String,
         json: String,
@@ -344,6 +352,7 @@ impl Dialog {
             Dialog::TracksFilter { .. } => "tracks-filter",
             Dialog::OutDir => "out-dir-dialog",
             Dialog::Json { .. } => "json",
+            Dialog::GpsMap { .. } => "gps-map",
             Dialog::StreamEdit { .. } => "stream-edit",
             Dialog::FileEdit { .. } => "file-edit",
             Dialog::Cleanup { .. } => "cleanup",
@@ -407,6 +416,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         "tracks-filter" => crate::tracks_ui::draw_filter(app, ui),
         "out-dir-dialog" => crate::top_menu::draw_out_dir(app, ui),
         "json" => draw_json(app, ui),
+        "gps-map" => crate::gps_map::draw(app, ui),
         "stream-edit" => crate::stream_edit::draw(app, ui),
         "file-edit" => crate::file_edit::draw(app, ui),
         "cleanup" => draw_cleanup(app, ui),

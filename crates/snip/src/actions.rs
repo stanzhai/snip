@@ -682,6 +682,8 @@ pub fn cleanup_files_dialog(app: &mut Snip) {
 
 pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, String>) {
     match kind {
+        // the result is read by the GPS map dialog (`layout::poll_jobs`)
+        JobKind::GpsMap => {}
         JobKind::DetectBlack | JobKind::DetectSilence | JobKind::DetectScene => {
             let kind_of = match kind { JobKind::DetectBlack => DetectKind::Black, JobKind::DetectSilence => DetectKind::Silence, _ => DetectKind::Scene };
             match outcome {
@@ -712,6 +714,18 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
                 let times: Vec<f64> = times.iter().filter_map(|t| t.parse().ok()).collect();
                 let pairs = snip_core::detect::map_times_to_segments(&times, true);
                 let segments: Vec<snip_core::segments::Segment> = pairs.iter().map(|(s, e)| snip_core::segments::Segment { start: *s, end: *e, ..Default::default() }).collect();
+                if !segments.is_empty() {
+                    if let Err(e) = app.segments.load_cut_segments(&segments, true, app.file_duration(), Some(&|edl: &[snip_core::segments::Segment]| edl.len() - 1)) {
+                        app.toast(Toast::Error(e.0));
+                    }
+                }
+            }
+            Err(message) => app.error(None, message),
+        },
+        // `loadSubtitleTrackToSegments`: `loadCutSegments({ segments, append: true, clampDuration })`
+        JobKind::LoadSubtitleSegments => match outcome {
+            Ok(lines) => {
+                let segments: Vec<snip_core::segments::Segment> = lines.iter().filter_map(|l| serde_json::from_str(l).ok()).collect();
                 if !segments.is_empty() {
                     if let Err(e) = app.segments.load_cut_segments(&segments, true, app.file_duration(), Some(&|edl: &[snip_core::segments::Segment]| edl.len() - 1)) {
                         app.toast(Toast::Error(e.0));

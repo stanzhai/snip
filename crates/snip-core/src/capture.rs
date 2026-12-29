@@ -805,6 +805,11 @@ pub fn is_swscaler_unsupported_error(stderr: &str) -> bool {
 
 // ───────────────────────── misc argv ─────────────────────────
 
+/// `extractSubtitleTrack` argv: the track as SRT on stdout.
+pub fn extract_subtitle_track_args(file_path: &str, stream_id: u32) -> Vec<String> {
+    ["-hide_banner".into(), "-i".into(), file_path.to_owned(), "-map".into(), format!("0:{stream_id}"), "-f".into(), "srt".into(), "-".into()].to_vec()
+}
+
 /// `downloadMediaUrl` argv (`-c copy`, browser user agent).
 pub fn download_media_url_args(url: &str, out_path: &str) -> Vec<String> {
     [

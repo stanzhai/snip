@@ -232,6 +232,18 @@ fn plays_the_real_video_and_dumps_a_frame() {
                 snip::BatchFile { path: video.clone(), name: "second.mp4".into() },
             ];
             app.state.dialog = Some(snip::dialogs::Dialog::Concat { files: vec![video.clone(), video.clone()], enable_read_file_meta: true, include_all: true, clear_batch_after: false, always_concat: false, file_metas: Vec::new(), show_problems: None, show_options: false, error: None });
+        } else if cmd == "gps" {
+            // a synthetic flight read through the real parser: a quarter circle of 30 DJI cues
+            let t = |s: f64| format!("{:02}:{:02}:{:06.3}", (s / 3600.0) as u32, (s / 60.0) as u32 % 60, s % 60.0).replace('.', ",");
+            let srt = (0..30).map(|i| {
+                let a = i as f64 * 0.05;
+                let (lng, lat) = (10.0 + a.sin() * 0.004, 60.0 + a.cos() * 0.002);
+                let start = i as f64 * 0.2;
+                format!("{}\r\n{} --> {}\r\nFC3173, SS 36.7, ISO 100, EV 0.0, DZOOM 0.000000, GPS ({lng:.3}, {lat:.3}, 38.8), D 0.40m, H 22.70m, H.S 2.90m/s, V.S 0.00m/s\r\n\r\n", i + 1, t(start), t(start + 0.2))
+            }).collect::<String>();
+            let points = snip_core::tracks::load_gps_track(&srt).expect("parsed");
+            let path = app.state.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).expect("file");
+            app.state.dialog = Some(snip::dialogs::Dialog::GpsMap { path, stream_id: 0, points: Some(points), error: None, popup: Some(15) });
         } else {
         assert!(snip::testing::press(&mut app, &cmd), "pressed {cmd}"); }
         for _ in 0..40 { ctx.frame(&mut target, &mut app); std::thread::sleep(std::time::Duration::from_millis(25)); }

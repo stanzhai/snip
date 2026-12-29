@@ -79,6 +79,9 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             let entries = files(app);
             let mut changed = false;
             let mut remove_file: Option<String> = None;
+            let mut extract: Option<(String, snip_core::ffprobe::Stream)> = None;
+            let mut load_subtitles: Option<u32> = None;
+            let mut toggle_type: Option<snip_core::ffprobe::CodecType> = None;
             for (path, is_main, streams, params) in &entries {
                 // The file header: its name, then the icon buttons LosslessCut puts beside it.
                 let name = if *is_main { snip_core::util::basename(path) } else { format!("{} {}", snip_core::util::basename(path), tr!("(external)")) };
@@ -110,7 +113,9 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     let copied = app.copied_stream_ids.get(path).and_then(|m| m.get(&stream.index).copied()).unwrap_or(false);
                     let mut on = copied;
                     let ((), row) = ui.row().w_fill().items_center().gap(8).py(2).children_with_response(|ui| {
-                        if ui.checkbox(&mut on, "").changed() {
+                        // LosslessCut's checkbox title, which is also its screen-reader name
+                        let toggle_title = tr!("Click to toggle track inclusion when exporting (type {{type}})", type = snip_core::tracks::TrackType::of(stream, None).human(stream));
+                        if ui.checkbox(&mut on, "").aria_label(toggle_title).changed() {
                             changed = true;
                         }
                         ui.icon(type_icon(stream.codec_type)).text_color(if stream.is_thumbnail() { palette.primary_text } else { palette.gray[10] });
@@ -140,16 +145,50 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         changed = false;
                     }
                     let stream_index = stream.index;
+                    let (row_path, row_stream, is_main_file) = (path.clone(), stream.clone(), *is_main);
                     ui.context_menu(&row).children(|ui| {
-                        if ui.menu_item(tr!("Edit track metadata")).clicked() {
-                            app.dialog = Some(Dialog::StreamEdit { path: path.clone(), stream_id: stream_index, tab: crate::dialogs::StreamEditTab::Metadata, editing_tag: None, tag_value: String::new(), new_key: String::new(), add_error: None });
+                        // `Json5Dialog` of the stream
+                        if ui.menu_item(tr!("Track {{num}} info", num = stream_index + 1)).clicked() {
+                            let json = serde_json::to_string_pretty(&row_stream).unwrap_or_default();
+                            app.dialog = Some(Dialog::Json { title: tr!("Track {{num}} info", num = stream_index + 1), json });
                         }
-                        if ui.menu_item(tr!("Remove")).clicked() {
-                            app.copied_stream_ids.entry(path.clone()).or_default().insert(stream_index, false);
+                        if ui.menu_item(tr!("Edit track metadata")).clicked() {
+                            app.dialog = Some(Dialog::StreamEdit { path: row_path.clone(), stream_id: stream_index, tab: crate::dialogs::StreamEditTab::Metadata, editing_tag: None, tag_value: String::new(), new_key: String::new(), add_error: None });
+                        }
+                        ui.menu_separator();
+                        // `onExtractStreamPress` is given for the main file only
+                        if is_main_file && ui.menu_item(tr!("Extract this track as file")).clicked() {
+                            extract = Some((row_path.clone(), row_stream.clone()));
+                        }
+                        if row_stream.codec_type == snip_core::ffprobe::CodecType::Subtitle && ui.menu_item(tr!("Create segments from subtitles")).clicked() {
+                            load_subtitles = Some(stream_index);
+                        }
+                        if snip_core::tracks::is_gps_stream(&row_stream) && ui.menu_item(tr!("Show GPS map")).clicked() {
+                            app.view.tracks_open = false;
+                            crate::export::show_gps_map(app, &row_path, stream_index);
+                        }
+                        if !is_main_file && ui.menu_item(tr!("Remove")).clicked() {
+                            remove_file = Some(row_path.clone());
+                        }
+                        ui.menu_separator();
+                        // `toggleCopyStreamIds(s => s.codec_type === stream.codec_type)`
+                        let type_name = snip_core::tracks::TrackType::of(&row_stream, None).human(&row_stream);
+                        if ui.menu_item(tr!("Toggle {{type}} tracks", type = type_name)).clicked() {
+                            toggle_type = Some(row_stream.codec_type);
                         }
                     });
                     let _ = row;
                 }
+            }
+            if let Some((path, stream)) = extract {
+                crate::export::extract_one_stream(app, std::path::PathBuf::from(path), stream);
+            }
+            if let Some(stream_id) = load_subtitles {
+                app.view.tracks_open = false;
+                crate::export::load_subtitle_track_to_segments(app, stream_id);
+            }
+            if let Some(codec_type) = toggle_type {
+                crate::tracks::toggle_strip_codec_type(app, codec_type);
             }
             if let Some(path) = remove_file {
                 app.external_files.shift_remove(&path);
