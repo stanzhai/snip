@@ -139,7 +139,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     let stream_index = stream.index;
                     ui.context_menu(&row).children(|ui| {
                         if ui.menu_item(tr!("Edit track metadata")).clicked() {
-                            app.dialog = Some(Dialog::Prompt { kind: crate::dialogs::PromptKind::Expression { kind: crate::dialogs::ExprKind::Select }, fields: vec![], error: None });
+                            app.dialog = Some(Dialog::StreamEdit { path: path.clone(), stream_id: stream_index, tab: crate::dialogs::StreamEditTab::Metadata, editing_tag: None, tag_value: String::new(), new_key: String::new(), add_error: None });
                         }
                         if ui.menu_item(tr!("Remove")).clicked() {
                             app.copied_stream_ids.entry(path.clone()).or_default().insert(stream_index, false);

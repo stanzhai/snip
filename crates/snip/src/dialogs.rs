@@ -76,6 +76,15 @@ pub enum ExprKind {
     Mutate,
 }
 
+/// The tabs of `EditStreamDialog`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StreamEditTab {
+    Metadata,
+    Crop,
+    AspectRatio,
+    Parameters,
+}
+
 impl ExprKind {
     pub fn title(self) -> &'static str {
         match self {
@@ -252,6 +261,19 @@ pub enum Dialog {
         title: String,
         json: String,
     },
+    /// `EditStreamDialog`: one track's metadata, crop, aspect ratio and parameters.
+    StreamEdit {
+        path: String,
+        stream_id: u32,
+        tab: StreamEditTab,
+        /// The tag being edited (its value in `tag_value`).
+        editing_tag: Option<String>,
+        tag_value: String,
+        /// The add form's key input.
+        new_key: String,
+        /// The add form's error, shown until the key changes (`Invalid character(s) found in key`).
+        add_error: Option<String>,
+    },
     /// The cleanup preferences (`openCleanupFilesDialog`).
     Cleanup {
         draft: snip_core::config::CleanupChoices,
@@ -294,6 +316,7 @@ impl Dialog {
             Dialog::TracksFilter { .. } => "tracks-filter",
             Dialog::OutDir => "out-dir-dialog",
             Dialog::Json { .. } => "json",
+            Dialog::StreamEdit { .. } => "stream-edit",
             Dialog::Cleanup { .. } => "cleanup",
             Dialog::Pick { .. } => "pick",
         }
@@ -350,6 +373,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         "tracks-filter" => crate::tracks_ui::draw_filter(app, ui),
         "out-dir-dialog" => crate::top_menu::draw_out_dir(app, ui),
         "json" => draw_json(app, ui),
+        "stream-edit" => crate::stream_edit::draw(app, ui),
         "cleanup" => draw_cleanup(app, ui),
         "pick" => draw_pick(app, ui),
         _ => {}

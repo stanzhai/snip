@@ -16,6 +16,7 @@ mod palette;
 mod segment_list;
 mod settings;
 mod shortcuts;
+mod stream_edit;
 pub mod timeline;
 mod top_menu;
 mod tracks;

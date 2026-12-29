@@ -215,7 +215,12 @@ fn plays_the_real_video_and_dumps_a_frame() {
     eprintln!("REAL VIDEO: playing={} t={:.2} fps={:?}", app.state.playing, app.state.player_time, app.state.fps());
     assert!(app.state.playing && app.state.player_time >= seek_to, "played past {seek_to} s");
     if let Ok(cmd) = std::env::var("SNIP_DIALOG") {
-        if cmd == "tracks" { app.state.view.tracks_open = true; } else {
+        if cmd == "tracks" { app.state.view.tracks_open = true; }
+        else if cmd == "stream-edit" {
+            let path = app.state.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).expect("file");
+            app.state.view.tracks_open = true;
+            app.state.dialog = Some(snip::dialogs::Dialog::StreamEdit { path, stream_id: 0, tab: snip::dialogs::StreamEditTab::Metadata, editing_tag: None, tag_value: String::new(), new_key: String::new(), add_error: None });
+        } else {
         assert!(snip::testing::press(&mut app, &cmd), "pressed {cmd}"); }
         for _ in 0..40 { ctx.frame(&mut target, &mut app); std::thread::sleep(std::time::Duration::from_millis(25)); }
     }

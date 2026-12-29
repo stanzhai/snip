@@ -1284,3 +1284,144 @@ mod shortcuts_dialog_1to1 {
         assert!(h.all(Role::Button).iter().any(|b| b.name() == Some("Remove")), "bound actions can be removed");
     }
 }
+
+mod stream_edit_1to1 {
+    //! `EditStreamDialog`: one track's metadata, crop, aspect ratio and parameters.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn open_editor(h: &mut Harness<snip::SnipApp>, stream_id: u32) {
+        let path = h.app.state.file.as_ref().expect("file").path.to_string_lossy().into_owned();
+        h.app.state.view.tracks_open = true;
+        h.frame();
+        h.app.state.dialog = Some(snip::dialogs::Dialog::StreamEdit { path, stream_id, tab: snip::dialogs::StreamEditTab::Metadata, editing_tag: None, tag_value: String::new(), new_key: String::new(), add_error: None });
+        h.frame();
+        h.frame();
+    }
+
+    fn params<'a>(h: &'a Harness<snip::SnipApp>, stream_id: u32) -> Option<&'a snip_core::params::StreamParams> {
+        let path = h.app.state.file.as_ref().expect("file").path.to_string_lossy().into_owned();
+        snip_core::metadata::get_stream_params(&h.app.state.params_by_file, &path, stream_id)
+    }
+
+    fn click_button(h: &mut Harness<snip::SnipApp>, name: &str) -> cpui::FrameOutput {
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some(name)).unwrap_or_else(|| panic!("button {name:?}: have {:?}", h.all(Role::Button).iter().filter_map(|b| b.name().map(str::to_owned)).collect::<Vec<_>>()));
+        h.click_at(b.center())
+    }
+
+    /// The text inputs from top to bottom.
+    fn inputs_top_down(h: &Harness<snip::SnipApp>) -> Vec<cpui_test::Element> {
+        let mut v = h.all(Role::TextInput);
+        v.sort_by_key(|e| e.rect().y as i32);
+        v
+    }
+
+    fn type_into_top_down(h: &mut Harness<snip::SnipApp>, index: usize, text: &str) {
+        let input = inputs_top_down(h).get(index).cloned().unwrap_or_else(|| panic!("input {index}"));
+        h.click_at(input.center());
+        h.type_text(text);
+        h.frame();
+    }
+
+    fn click_last(h: &mut Harness<snip::SnipApp>, name: &str) -> cpui::FrameOutput {
+        let b = h.all(Role::Button).into_iter().filter(|b| b.name() == Some(name)).last().unwrap_or_else(|| panic!("button {name:?}"));
+        h.click_at(b.center())
+    }
+
+    fn type_into(h: &mut Harness<snip::SnipApp>, index: usize, text: &str) {
+        let input = h.all(Role::TextInput).get(index).cloned().unwrap_or_else(|| panic!("text input {index}"));
+        h.click_at(input.center());
+        h.type_text(text);
+        h.frame();
+    }
+
+    #[test]
+    fn the_editor_opens_with_its_tabs_and_title() {
+        let mut h = harness_with_video("stream-edit-open");
+        open_editor(&mut h, 0);
+        assert!(h.find(Role::Dialog, &snip::tr!("Edit track {{trackNum}} metadata", trackNum = 1)).is_some(), "titled for track 1");
+        // A video track has all four tabs; the audio track has two.
+        for tab in ["Metadata", "Crop", "Aspect ratio", "Parameters"] {
+            assert!(h.all(Role::Tab).iter().any(|t| t.name() == Some(tab)), "tab {tab}");
+        }
+        assert!(h.all(Role::Button).iter().any(|b| b.name() == Some("Add metadata")), "the add form");
+        click_button(&mut h, "Done");
+        h.frame();
+        h.frame();
+        assert!(h.app.state.dialog.is_none(), "Done closes it");
+    }
+
+    #[test]
+    fn add_edit_and_delete_a_tag() {
+        let mut h = harness_with_video("stream-edit-tags");
+        open_editor(&mut h, 0);
+        // Add `title`, empty at first (LosslessCut opens it for editing).
+        type_into(&mut h, 0, "title");
+        click_button(&mut h, "Add metadata");
+        h.frame();
+        assert_eq!(params(&h, 0).and_then(|p| p.metadata.get("title")).map(String::as_str), Some(""), "the new tag, empty: {:?}", params(&h, 0).map(|p| p.metadata.clone()));
+        // Type its value and confirm with the check.
+        let inputs = h.all(Role::TextInput);
+        assert!(inputs.len() >= 2, "the key input and the value input: {}", inputs.len());
+        // The value field is the one on the tag's row (above the add form); the add form's key field is below.
+        let (value_field, key_field) = if inputs[0].rect().y < inputs[1].rect().y { (&inputs[0], &inputs[1]) } else { (&inputs[1], &inputs[0]) };
+        let _ = key_field;
+        h.click_at(value_field.center());
+        h.type_text("My title");
+        h.frame();
+        click_last(&mut h, "Edit");
+        h.frame();
+        assert_eq!(params(&h, 0).and_then(|p| p.metadata.get("title")).map(String::as_str), Some("My title"));
+        // Deleting the new tag removes it (the last row is the one just added).
+        click_last(&mut h, "Delete");
+        h.frame();
+        assert!(params(&h, 0).and_then(|p| p.metadata.get("title")).is_none(), "deleted: {:?}", params(&h, 0).map(|p| p.metadata.clone()));
+        // A key with `=` is refused with LosslessCut's message (the add form's key field is the lowest input).
+        let key = inputs_top_down(&h).last().cloned().expect("the add form's key field");
+        h.click_at(key.center());
+        h.type_text("a=b");
+        h.frame();
+        click_button(&mut h, "Add metadata");
+        h.frame();
+        h.frame();
+        assert!(h.all(Role::Label).iter().any(|l| l.name() == Some(snip::tr!("Invalid character(s) found in key").as_str())), "the invalid-key message");
+    }
+
+    #[test]
+    fn crop_aspect_and_parameters_are_saved() {
+        let mut h = harness_with_video("stream-edit-params");
+        open_editor(&mut h, 0);
+        // Crop tab: the four edges, top-down: Left, Right, Top, Bottom.
+        h.click(Role::Tab, "Crop");
+        h.frame();
+        h.frame();
+        type_into_top_down(&mut h, 0, "8");
+        type_into_top_down(&mut h, 2, "4");
+        assert_eq!(params(&h, 0).and_then(|p| p.crop.clone()).map(|c| (c.left, c.right, c.top, c.bottom)), Some((8, 0, 4, 0)), "crop saved as typed");
+        // Aspect ratio tab.
+        h.click(Role::Tab, "Aspect ratio");
+        h.frame();
+        h.frame();
+        type_into_top_down(&mut h, 0, "4");
+        type_into_top_down(&mut h, 1, "3");
+        assert_eq!(params(&h, 0).and_then(|p| p.aspect_ratio).map(|a| (a.num, a.den)), Some((4, 3)), "aspect: {:?}", params(&h, 0));
+        // Parameters tab: the h264 bitstream filter switch and the codec tag.
+        h.click(Role::Tab, "Parameters");
+        h.frame();
+        let switch_name = snip::tr!("Enable \"{{filterName}}\" bitstream filter.", filterName = "h264_mp4toannexb");
+        let switch = h.find(Role::Switch, &switch_name).expect("the h264 bitstream filter switch");
+        h.click_at(switch.center());
+        h.frame();
+        assert!(params(&h, 0).map(|p| p.bsf_h264_mp4toannexb).unwrap_or(false), "the switch is on");
+        h.frame();
+        h.frame();
+        type_into_top_down(&mut h, 0, "avc1");
+        h.frame();
+        assert_eq!(params(&h, 0).and_then(|p| p.tag.clone()).as_deref(), Some("avc1"));
+        // Reset puts the track back.
+        click_button(&mut h, "Reset");
+        h.frame();
+        assert!(params(&h, 0).is_none() || params(&h, 0) == Some(&snip_core::params::StreamParams::default()), "reset: {:?}", params(&h, 0));
+    }
+}
