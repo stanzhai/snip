@@ -1153,3 +1153,42 @@ mod working_dir_1to1 {
         assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)), "back on the export sheet");
     }
 }
+
+mod format_select_1to1 {
+    //! `OutputFormatSelect`: the option list and labels, exactly as LosslessCut builds them.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn options_match_losslesscut() {
+        let mut h = harness_with_video("format-select");
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some(snip::tr!("Output container format:").as_str())).expect("format select");
+        h.click_at(combo.center());
+        h.settle();
+        let options: Vec<String> = h.all(Role::ListBoxOption).iter().filter_map(|m| m.name().map(str::to_owned)).collect();
+        let all = snip_core::formats::out_formats();
+        let desc = |f: &str| all.get(f).copied().unwrap_or("");
+
+        assert_eq!(options[0], "Output container format:", "placeholder first");
+        let detected = h.app.state.detected_file_format.clone().expect("detected");
+        assert_eq!(options[1], format!("{detected} - {} (detected)", desc(&detected)), "the detected entry: name - description (detected)");
+        // Then the four headings, each followed by its formats as `name - description`.
+        let headings = ["--- Common video/audio formats: ---", "--- Common audio formats: ---", "--- Common subtitle formats: ---", "--- All other formats: ---"];
+        let mut cursor = 2;
+        for heading in headings {
+            assert_eq!(options[cursor], heading, "heading at {cursor}");
+            cursor += 1;
+            while cursor < options.len() && !options[cursor].starts_with("---") {
+                let label = &options[cursor];
+                let (name, description) = label.split_once(" - ").unwrap_or_else(|| panic!("option {label:?} is `name - description`"));
+                assert_eq!(description, desc(name), "{name}'s description");
+                assert_ne!(name, &detected, "the detected format is listed once");
+                cursor += 1;
+            }
+        }
+        assert_eq!(cursor, options.len(), "every option accounted for");
+        // The label is `name - description`, not `name (description)` with nested parentheses.
+        assert!(!options.iter().any(|o| o.contains("(MP4 (")), "no nested parentheses: {:?}", &options[..4]);
+    }
+}

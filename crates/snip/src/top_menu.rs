@@ -91,13 +91,14 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         let current = app.file_format.clone().or_else(|| detected.clone());
         let mut selected = current.clone();
         let all = snip_core::formats::out_formats();
+        // `{format} - {description}` (OutputFormatSelect), the same in simple mode.
         let label = |name: &str| -> String {
             let description = all.get(name).copied().unwrap_or("");
-            if simple || description.is_empty() { name.to_uppercase() } else { format!("{name} ({description})") }
+            if description.is_empty() { name.to_owned() } else { format!("{name} - {description}") }
         };
         let mut filtered: Vec<(Option<String>, String)> = vec![(None, tr!("Output container format:"))];
         if let Some(detected) = &detected {
-            filtered.push((Some(detected.clone()), format!("{} (detected)", label(detected))));
+            filtered.push((Some(detected.clone()), format!("{} {}", label(detected), tr!("(detected)"))));
         }
         const COMMON_VIDEO_AUDIO: &[&str] = &["matroska", "mov", "mp4", "mpegts", "ogv", "webm"];
         const COMMON_AUDIO: &[&str] = &["flac", "ipod", "mp3", "oga", "ogg", "opus", "wav"];
@@ -123,7 +124,9 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         }
         // The headings are the `None`-valued entries after the placeholder (HTML `disabled` options).
         let disabled: Vec<Option<String>> = filtered.iter().filter(|(v, _)| v.is_none()).map(|(v, _)| v.clone()).collect();
-        if ui.select(&mut selected, &filtered).w(200.0).disabled_options(&disabled).tooltip(tr!("Change output format")).changed() {
+        // `outFmtStyle: { maxWidth: 100 }`: a compact select that leaves the export mode and the
+        // toggles their place (the default fits the widest option, which pushes them off the bar).
+        if ui.select(&mut selected, &filtered).w(300.0).disabled_options(&disabled).tooltip(tr!("Change output format")).aria_label(tr!("Output container format:")).changed() {
             if let Some(format) = selected.clone() {
                 app.file_format = Some(format.clone());
                 if !app.cfg.simple_mode {
