@@ -11,6 +11,16 @@ use crate::batch;
 use crate::commands::Command;
 use crate::dialogs::{self, ConfirmAction, Dialog, DetectKind, ExprKind, FileOpenOption, PromptKind, TimecodeTarget};
 
+/// `userChangePlaybackRate(dir, rateMultiplier)`: paused, play; playing, adjust the rate.
+pub fn user_change_playback_rate(app: &mut Snip, dir: f64, rate_multiplier: Option<f64>) {
+    if !app.playing {
+        app.play(false);
+    } else {
+        let new_rate = snip_core::timeline::adjust_rate(app.playback_rate, dir, rate_multiplier);
+        app.set_rate(new_rate);
+    }
+}
+
 pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
     match action {
         // ------------------------------------------------------------ playback
@@ -18,10 +28,11 @@ pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
         Command::TogglePlayNoResetSpeed => app.toggle_play_no_reset_speed(),
         Command::Play => app.play(true),
         Command::Pause => app.pause(),
-        Command::ReducePlaybackRate => app.set_rate(snip_core::timeline::adjust_rate(app.playback_rate, -1.0, None)),
-        Command::ReducePlaybackRateMore => app.set_rate(snip_core::timeline::adjust_rate(app.playback_rate, -1.0, Some(2.0))),
-        Command::IncreasePlaybackRate => app.set_rate(snip_core::timeline::adjust_rate(app.playback_rate, 1.0, None)),
-        Command::IncreasePlaybackRateMore => app.set_rate(snip_core::timeline::adjust_rate(app.playback_rate, 1.0, Some(2.0))),
+        // `userChangePlaybackRate`: paused, a rate key starts playback; playing, it changes the rate.
+        Command::ReducePlaybackRate => user_change_playback_rate(app, -1.0, None),
+        Command::ReducePlaybackRateMore => user_change_playback_rate(app, -1.0, Some(2.0)),
+        Command::IncreasePlaybackRate => user_change_playback_rate(app, 1.0, None),
+        Command::IncreasePlaybackRateMore => user_change_playback_rate(app, 1.0, Some(2.0)),
         Command::IncreaseVolume => app.set_volume(snip_core::timeline::increase_volume(app.cfg.playback_volume)),
         Command::DecreaseVolume => app.set_volume(snip_core::timeline::decrease_volume(app.cfg.playback_volume)),
         Command::ToggleMuted => app.toggle_muted(),

@@ -316,7 +316,9 @@
   "preserveMetadata": "default",
   "preserveMetadataOnMerge": false,
   "preserveMovData": false,
-  "recentCustomOutDirs": [],
+  "recentCustomOutDirs": [
+    "/var/folders/bg/9bfz66511rxgz08grbkbrnv00000gn/T/snip-outdir-11775"
+  ],
   "reducedMotion": "user",
   "safeOutputFileName": true,
   "segmentMouseModifierKey": "shift",

@@ -472,9 +472,11 @@ pub fn capture_snapshot(app: &mut Snip, _to_clipboard: bool) {
     let (rgba, width, height) = (frame.rgba.clone(), frame.width, frame.height);
     let ff = app.ff.clone();
     let waker = app.waker.clone().expect("waker");
+    // `quality: captureFrameQuality` (the Settings slider), not a fixed value.
+    let quality = app.cfg.capture_frame_quality;
     app.working = Some(crate::jobs::Working::new("Exporting", snip_media::Cancel::new()));
     app.main_job = Some(Job::spawn(waker, move |cancel, sender| {
-        let result = encode_image(&ff, &rgba, width, height, capture_format(format), 0.95, &out_path, cancel);
+        let result = encode_image(&ff, &rgba, width, height, capture_format(format), quality, &out_path, cancel);
         JobResult { kind: JobKind::Snapshot, outcome: result.map(|_| vec![out_path.clone()]) }
     }));
 }

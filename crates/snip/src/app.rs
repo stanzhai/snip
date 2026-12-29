@@ -729,7 +729,6 @@ pending_out_dir_after_sheet: false,
 
     /// `adjustRate`: the speed ladder of LosslessCut's `useVideo`.
     pub fn set_rate(&mut self, rate: f64) {
-        let rate = snip_core::timeline::adjust_rate(rate, 0.0, None);
         if (rate - self.playback_rate).abs() < 1e-9 {
             return;
         }

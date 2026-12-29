@@ -1652,3 +1652,111 @@ mod prompts_1to1 {
         assert!((h.app.state.segments.cut_segments[0].start - 1.5).abs() < 1e-9, "start shifted: {:?}", segs(&h));
     }
 }
+
+mod capture_1to1 {
+    //! The capture-frame button on the bottom bar writes the current frame to the working directory.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn capture_frame_writes_an_image_of_the_current_frame() {
+        let mut h = harness_with_video("capture");
+        let out_dir = std::env::temp_dir().join(format!("snip-capture-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        // Let a decoded frame arrive.
+        assert!(snip::testing::press(&mut h.app, "togglePlayResetSpeed"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(15);
+        while h.app.state.player.as_ref().and_then(|p| p.state.lock().ok()).and_then(|s| s.frame.as_ref().map(|f| f.width)).unwrap_or(0) == 0 && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(snip::testing::press(&mut h.app, "togglePlayResetSpeed"), "pause");
+        h.frame();
+        let title = snip::testing::action_title(&h.app.state, snip::commands::Command::CaptureSnapshot);
+        let button = h.all(Role::Button).into_iter().find(|b| b.name() == Some(title.as_str())).expect("the Capture frame button on the bar");
+        h.click_at(button.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "capture error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let files: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| matches!(e.to_str(), Some("png" | "jpeg" | "jpg" | "webp")))).collect();
+        assert_eq!(files.len(), 1, "one image in the working directory: {files:?}");
+        let bytes = std::fs::read(&files[0]).unwrap();
+        let (w, hgt) = h.app.state.player.as_ref().and_then(|p| p.state.lock().ok()).and_then(|s| s.frame.as_ref().map(|f| (f.width, f.height))).expect("a frame");
+        let is_image = bytes.starts_with(b"\x89PNG") || bytes.starts_with(&[0xff, 0xd8]) || bytes.starts_with(b"RIFF");
+        assert!(is_image && bytes.len() > 100, "a real image: {} bytes", bytes.len());
+        assert!(w > 0 && hgt > 0, "the frame's size {w}x{hgt}");
+        // The file name is the file-name-friendly timecode, as LosslessCut's.
+        assert!(files[0].file_name().unwrap().to_string_lossy().contains('-'), "named after the timecode: {:?}", files[0].file_name());
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+}
+
+mod volume_rate_1to1 {
+    //! The volume controls on the video, and the playback-rate keys.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn mute_button_and_slider_set_the_volume() {
+        let mut h = harness_with_video("volume");
+        h.app.state.cfg.playback_volume = 0.8;
+        h.frame();
+        let title = snip::testing::action_title(&h.app.state, snip::commands::Command::ToggleMuted);
+        let mute = h.all(Role::Button).into_iter().find(|b| b.name() == Some(title.as_str())).expect("the mute button");
+        h.click_at(mute.center());
+        h.frame();
+        assert_eq!(h.app.state.cfg.playback_volume, 0.0, "muted");
+        h.click_at(mute.center());
+        h.frame();
+        assert!(h.app.state.cfg.playback_volume > 0.0, "unmuted: {}", h.app.state.cfg.playback_volume);
+        // The slider is a named slider.
+        let sliders = h.all(Role::Slider);
+        assert!(!sliders.is_empty(), "a volume slider on the video");
+    }
+
+    #[test]
+    fn rate_keys_change_the_rate_and_reset() {
+        let mut h = harness_with_video("rate");
+        assert_eq!(h.app.state.playback_rate, 1.0);
+        assert!(!h.app.state.playing);
+        // Paused, a rate key starts playback at the normal speed (`userChangePlaybackRate`).
+        assert!(snip::testing::press(&mut h.app, "increasePlaybackRate"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(15);
+        while !h.app.state.playing && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.playing, "a rate key starts playback when paused");
+        assert_eq!(h.app.state.playback_rate, 1.0, "at the normal speed");
+        // Playing, the keys adjust the rate: up, down, down, then "more" (x4) back to 1.
+        // The default multiplier is 2^(1/3) and the rate stops at 1.0 when it crosses it.
+        for (action, expected) in [("increasePlaybackRate", 1.2599210498948732), ("reducePlaybackRate", 1.0), ("reducePlaybackRate", 0.7937005259840997), ("increasePlaybackRateMore", 1.0)] {
+            assert!(snip::testing::press(&mut h.app, action), "{action}");
+            h.frame();
+            assert!((h.app.state.playback_rate - expected).abs() < 1e-9, "{action}: {} vs {expected}", h.app.state.playback_rate);
+        }
+        // Space while playing resets the speed (`togglePlayResetSpeed`).
+        assert!(snip::testing::press(&mut h.app, "reducePlaybackRate"));
+        assert!(snip::testing::press(&mut h.app, "togglePlayResetSpeed"));
+        h.frame();
+        assert!(h.app.state.playing);
+        assert_eq!(h.app.state.playback_rate, 1.0, "the speed is reset when playing");
+        // The rate stays within LosslessCut's 0.1–16.
+        h.app.state.pause();
+        for _ in 0..40 {
+            h.app.state.set_rate(snip_core::timeline::adjust_rate(h.app.state.playback_rate, 1.0, Some(2.0)));
+        }
+        assert_eq!(h.app.state.playback_rate, 16.0, "capped at 16: {}", h.app.state.playback_rate);
+        for _ in 0..40 {
+            h.app.state.set_rate(snip_core::timeline::adjust_rate(h.app.state.playback_rate, -1.0, Some(2.0)));
+        }
+        assert_eq!(h.app.state.playback_rate, 0.1, "floored at 0.1: {}", h.app.state.playback_rate);
+    }
+}
