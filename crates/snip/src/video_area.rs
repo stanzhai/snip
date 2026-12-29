@@ -353,7 +353,7 @@ fn draw_big_waveform(app: &mut Snip, ui: &mut Ui<'_>) {
 fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
     let palette = app.palette();
     let volume = app.cfg.playback_volume as f32;
-    if crate::bottom_bar::icon_click(ui, if volume > 0.0 { cpui::IconName::VolumeHigh } else { cpui::IconName::VolumeOff }, action_title(app, Action::ToggleMuted)).response().clicked() {
+    if crate::bottom_bar::icon_click(ui, if volume > 0.0 { cpui::IconName::VolumeHigh } else { cpui::IconName::VolumeOff }, action_title(app, Action::ToggleMuted), 16.0, None).clicked() {
         app.toggle_muted();
     }
     let mut v = volume;
@@ -406,7 +406,7 @@ fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
         });
     });
     if !app.view.show_right_bar {
-        if crate::bottom_bar::icon_click(ui, cpui::IconName::Menu, tr!("Show sidebar")).response().clicked() {
+        if crate::bottom_bar::icon_click(ui, cpui::IconName::Menu, tr!("Show sidebar"), 16.0, None).clicked() {
             app.view.show_right_bar = true;
         }
     }

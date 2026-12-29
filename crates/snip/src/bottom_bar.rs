@@ -11,15 +11,29 @@ use crate::video_area::action_title;
 
 /// An icon that acts as a button: the drawn icon (so its exact colour and size, as LosslessCut's
 /// `<i class="fa">`), plus what `<button title="…">` gives — the PushButton role, the title as its
-/// accessible name, and a tab stop, so `clicked()` also answers Enter/Space when it has the focus.
+/// An icon that is a real button: a tab stop with an accessible name, so `clicked()` also answers
+/// Enter/Space when it has the focus. The icon sits in its own response container: inside a
+/// `children_with_response` parent (a segment row, a batch item, the video area) a bare `ui.icon`
+/// is "an icon inside the container", so cpui gave its click to the container and the button never
+/// fired — the segment list's select toggles and remove buttons did nothing.
 pub(crate) fn icon_button(ui: &mut Ui<'_>, icon: IconName, title: String, color: cpui::Color) -> cpui::Response {
-    ui.icon(icon).text_color(color).tooltip(title.clone()).aria_label(title).aria_role(cpui::accesskit::Role::Button).tab_stop(true).response()
+    let (_, response) = ui.container(cpui::Style::default()).children_with_response(|ui| {
+        ui.icon(icon).text_color(color).tooltip(title.clone()).aria_label(title).aria_role(cpui::accesskit::Role::Button).tab_stop(true);
+    });
+    response
 }
 
-/// The same for an icon drawn by the caller (`.size`, `.text_color`): `icon_click(ui, icon, title)
-/// .size(14)` then `.response()`.
-pub(crate) fn icon_click<'u, 'a>(ui: &'u mut Ui<'a>, icon: IconName, title: String) -> cpui::Element<'u, 'a, cpui::Icon> {
-    ui.icon(icon).tooltip(title.clone()).aria_label(title).aria_role(cpui::accesskit::Role::Button).tab_stop(true)
+/// The same, with the icon's size: `icon_click(ui, icon, title, size, color)`.
+pub(crate) fn icon_click(ui: &mut Ui<'_>, icon: IconName, title: String, size: f32, color: Option<cpui::Color>) -> cpui::Response {
+    let (_, response) = ui.container(cpui::Style::default()).children_with_response(|ui| {
+        let e = ui.icon(icon).size(size);
+        let e = match color {
+            Some(c) => e.text_color(c),
+            None => e,
+        };
+        e.tooltip(title.clone()).aria_label(title).aria_role(cpui::accesskit::Role::Button).tab_stop(true);
+    });
+    response
 }
 
 fn active_color(app: &Snip, on: bool) -> cpui::Color {

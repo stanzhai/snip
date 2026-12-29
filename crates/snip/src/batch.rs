@@ -99,10 +99,10 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.column().w(WIDTH).h_fill().bg(palette.controls_background).border(1.0, palette.gray[6]).gap(4).px(6).py(6).children(|ui| {
         ui.row().w_fill().justify_end().items_center().gap(6).children(|ui| {
             ui.text(format!("{} ({count})", tr!("Batch file list"))).text_sm().w_fill();
-            if crate::bottom_bar::icon_click(ui, IconName::Sparkle, tr!("Convert to supported format...")).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, IconName::Sparkle, tr!("Convert to supported format..."), 16.0, None).clicked() {
                 app.run_command(Action::ConvertFormatBatch, ui);
             }
-            if crate::bottom_bar::icon_click(ui, IconName::ListOrdered, tr!("Sort items")).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, IconName::ListOrdered, tr!("Sort items"), 16.0, None).clicked() {
                 app.batch_sort_descending = Some(!app.batch_sort_descending.unwrap_or(false));
                 let desc = app.batch_sort_descending.unwrap_or(false);
                 app.batch_files.sort_by(|a, b| natural_cmp(&a.name, &b.name));
@@ -110,10 +110,10 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     app.batch_files.reverse();
                 }
             }
-            if crate::bottom_bar::icon_click(ui, IconName::GitMerge, tr!("Merge/concatenate files...")).text_color(palette.primary_text).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, IconName::GitMerge, tr!("Merge/concatenate files..."), 16.0, Some(palette.primary_text)).clicked() {
                 app.run_command(crate::commands::Command::BatchOpenSelectedFile, ui);
             }
-            if crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Close batch")).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Close batch"), 16.0, None).clicked() {
                 close(app);
             }
         });
@@ -128,7 +128,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                 let (_, response) = ui.container(style).children_with_response(|ui| {
                     ui.icon(IconName::FileVideo).size(16).text_color(if selected { palette.primary_text } else { palette.gray[10] });
                     ui.text(format!("{}. {}", i + 1, file.name)).text_sm().w_fill();
-                    if crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Remove")).size(14).text_color(palette.danger).response().clicked() {
+                    if crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Remove"), 14.0, Some(palette.danger)).clicked() {
                         crate::batch::remove_file(app, &file.path);
                     }
                 });

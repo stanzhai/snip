@@ -105,7 +105,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         } else {
                             ui.badge(tr!("edited"));
                         }
-                        if !*is_main && crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Remove")).size(14).response().clicked() {
+                        if !*is_main && crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Remove"), 14.0, None).clicked() {
                             remove_file = Some(path.clone());
                         }
                     });

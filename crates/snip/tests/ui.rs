@@ -9,7 +9,7 @@
 use std::time::Duration;
 
 use cpui::App;
-use cpui_test::{Harness, Role, Setup};
+use cpui_test::{Element, Harness, Role, Setup};
 use snip::commands::Command;
 
 fn sample(tag: &str) -> (std::path::PathBuf, snip_media::FfPaths) {
@@ -621,5 +621,199 @@ mod menu_files_tools_1to1 {
         assert!(h.app.state.dialog.is_none(), "Escape closed it: {:?}", h.app.state.dialog_opened);
         click(&mut h, "File", "Decimate video");
         assert_eq!(h.app.state.dialog.as_ref().map(|d| d.key()), Some("prompt"), "decimate prompts for its rate");
+    }
+}
+
+/// The segments list (the right sidebar), driven as a user drives it: the per-segment buttons, the
+/// context menu (right click), and the footer's add / select / remove / export controls.
+mod segment_list_1to1 {
+    use super::*;
+    use snip_core::segments::Segment;
+
+    fn segs(h: &Harness<snip::SnipApp>) -> Vec<(f64, Option<f64>, bool) > {
+        h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end, s.selected)).collect()
+    }
+
+    /// Three segments [0.5,1.5] [2.5,3.5] [3.6,3.9], selected, as the list shows them.
+    fn seeded(tag: &str) -> Harness<snip::SnipApp> {
+        let mut h = harness_with_video(tag);
+        let d = h.app.state.file_duration();
+        {
+            let s = &mut h.app.state.segments;
+            s.cut_segments.clear();
+            for (start, end) in [(0.5, 1.5), (2.5, 3.5), (3.6, 3.9)] {
+                s.add_segment(start, d, false);
+                s.set_cut_end(end, d).expect("set end");
+            }
+            for seg in &mut s.cut_segments {
+                seg.selected = true;
+            }
+            s.current_seg_index = 0;
+        }
+        h.frame();
+        h
+    }
+
+    /// The rows' "Toggle segment selected" buttons, top to bottom.
+    fn toggle_buttons(h: &Harness<snip::SnipApp>) -> Vec<Element> {
+        let mut v: Vec<Element> = h.all(Role::Button).into_iter().filter(|e| e.name() == Some(&snip::tr!("Toggle segment selected"))).collect();
+        v.sort_by(|a, b| a.rect().y.total_cmp(&b.rect().y));
+        v
+    }
+
+    /// A point on the n-th row's body, left of its toggle button (the row, not a control in it).
+    fn row_body(h: &Harness<snip::SnipApp>, row: usize) -> (f32, f32) {
+        let r = toggle_buttons(h)[row].rect();
+        (r.x - 80.0, r.y + r.h / 2.0)
+    }
+
+    /// Right-click the n-th row's body, as a user does, and return the context menu's item names.
+    fn open_context_menu(h: &mut Harness<snip::SnipApp>, row: usize) -> Vec<String> {
+        let at = row_body(h, row);
+        h.secondary_click_at(at);
+        let items: Vec<String> = h.all(Role::MenuItem).into_iter().map(|e| e.name().unwrap_or("").to_owned()).collect();
+        items
+    }
+
+    #[test]
+    fn rows_toggle_select_current_and_seek() {
+        let mut h = seeded("segs-rows");
+        let buttons = toggle_buttons(&h);
+        assert_eq!(buttons.len(), 3, "three rows, each with a select toggle");
+        // Toggle row 2 off and back on.
+        h.click_at(buttons[1].center());
+        assert_eq!(segs(&h)[1].2, false, "row 2 deselected");
+        h.click_at(buttons[1].center());
+        assert_eq!(segs(&h)[1].2, true, "row 2 selected again");
+        // Click the row body: makes it current. Double click: seeks to its start.
+        h.click_at(row_body(&h, 2));
+        assert_eq!(h.app.state.segments.current_seg_index, 2, "row 3 is current");
+        let at = row_body(&h, 2);
+        h.click_at(at);
+        h.click_at(at);
+        h.frame();
+        assert!((h.app.state.commanded_time - 3.6).abs() < 1e-9, "double click seeks to the segment start: {}", h.app.state.commanded_time);
+    }
+
+    #[test]
+    fn context_menu_has_every_losslesscut_item() {
+        let mut h = seeded("segs-ctx");
+        let items = open_context_menu(&mut h, 0);
+        for expected in [
+            "Jump to start time", "Jump to end time", "Add segment", "Label segment", "Remove segment", "Duplicate segment",
+            "Select only this segment", "Select all segments", "Deselect all segments", "Select all markers", "Invert selected segments",
+            "Label selected segments", "Remove selected segments", "Change segment order", "Increase segment order", "Decrease segment order",
+            "Segment tags", "Extract segment frames as image files",
+        ] {
+            assert!(items.iter().any(|i| i == expected), "context menu has {expected:?}: {items:?}");
+        }
+        h.key(cpui::Key::Escape);
+        h.frame();
+    }
+
+    #[test]
+    fn context_menu_items_do_their_job() {
+        // Duplicate (`duplicateSegment` pushes a copy to the end and makes it current).
+        let mut h = seeded("segs-ctx-dup");
+        open_context_menu(&mut h, 1);
+        h.click(Role::MenuItem, "Duplicate segment");
+        assert_eq!(segs(&h).len(), 4, "duplicated");
+        assert_eq!((segs(&h)[3].0, segs(&h)[3].1), (2.5, Some(3.5)), "the copy, at the end");
+        assert_eq!(h.app.state.segments.current_seg_index, 3, "and current");
+        // Remove: 4 → 3.
+        open_context_menu(&mut h, 1);
+        h.click(Role::MenuItem, "Remove segment");
+        assert_eq!(segs(&h).len(), 3, "removed");
+        // Select only this.
+        h.key(cpui::Key::Escape);
+        h.frame();
+        open_context_menu(&mut h, 2);
+        h.click(Role::MenuItem, "Select only this segment");
+        assert_eq!(segs(&h).iter().map(|s| s.2).collect::<Vec<_>>(), vec![false, false, true], "only the third selected");
+        // Deselect all / select all.
+        open_context_menu(&mut h, 0);
+        h.click(Role::MenuItem, "Deselect all segments");
+        assert!(segs(&h).iter().all(|s| !s.2), "none selected");
+        open_context_menu(&mut h, 0);
+        h.click(Role::MenuItem, "Select all segments");
+        assert!(segs(&h).iter().all(|s| s.2), "all selected");
+        // Invert selected.
+        open_context_menu(&mut h, 0);
+        h.click(Role::MenuItem, "Invert selected segments");
+        assert!(segs(&h).iter().all(|s| !s.2), "inverted to none");
+        // Jump to end time: the row's own end, whichever segment it is now.
+        let row_end = segs(&h)[1].1.expect("row 2 has an end");
+        open_context_menu(&mut h, 1);
+        h.click(Role::MenuItem, "Jump to end time");
+        assert!((h.app.state.commanded_time - row_end).abs() < 1e-9, "jumped to the end: {}", h.app.state.commanded_time);
+        // Increase / decrease order.
+        let before: Vec<f64> = segs(&h).iter().map(|s| s.0).collect();
+        open_context_menu(&mut h, 0);
+        h.click(Role::MenuItem, "Increase segment order");
+        let after: Vec<f64> = segs(&h).iter().map(|s| s.0).collect();
+        assert_eq!(after, vec![before[1], before[0], before[2]], "moved down");
+        open_context_menu(&mut h, 1);
+        h.click(Role::MenuItem, "Decrease segment order");
+        assert_eq!(segs(&h).iter().map(|s| s.0).collect::<Vec<_>>(), before, "moved back up");
+        // Remove selected segments: select the first, remove it.
+        open_context_menu(&mut h, 0);
+        h.click(Role::MenuItem, "Select only this segment");
+        open_context_menu(&mut h, 0);
+        h.click(Role::MenuItem, "Remove selected segments");
+        assert_eq!(segs(&h).len(), 2, "the selected one removed");
+    }
+
+    #[test]
+    fn context_menu_dialog_items_open_their_dialogs() {
+        let mut h = seeded("segs-ctx-dialogs");
+        for (label, key) in [
+            ("Label segment", "prompt"),
+            ("Select segments by label", "prompt"),
+            ("Change segment order", "prompt"),
+            ("Segment tags", "segment-tags"),
+            ("Extract segment frames as image files", "extract-frames"),
+        ] {
+            h.app.state.dialog = None;
+            h.app.state.dialog_opened = None;
+            h.frame();
+            open_context_menu(&mut h, 0);
+            h.click(Role::MenuItem, label);
+            h.frame();
+            let got = h.app.state.dialog.as_ref().map(|d| d.key()).unwrap_or_default();
+            assert_eq!(got, key, "{label}");
+            h.key(cpui::Key::Escape);
+            h.frame();
+            h.frame();
+        }
+    }
+
+    /// The footer's `+` adds a marker at the current time (a segment with no end); its `−` on a
+    /// segment with an end turns it into a marker, and on a marker removes it (`removeSegment(i,
+    /// false)`): end → marker → gone.
+    #[test]
+    fn footer_add_and_remove_cutpoint_buttons() {
+        let mut h = seeded("segs-footer");
+        h.app.state.seek_abs(Some(1.0));
+        h.frame();
+        let add = h.all(Role::Button).into_iter().find(|e| e.name() == Some(&snip::tr!("Add segment"))).expect("Add segment button");
+        h.click_at(add.center());
+        h.frame();
+        assert_eq!(segs(&h).len(), 4, "added");
+        assert_eq!((segs(&h)[3].0, segs(&h)[3].1), (1.0, None), "a marker at the current time");
+        // The new marker is current; `−` on a marker removes it.
+        let remove = h.all(Role::Button).into_iter().find(|e| e.name() == Some(&snip::tr!("Remove cutpoint from segment {{segmentNumber}}", segmentNumber = 4))).expect("remove cutpoint button");
+        h.click_at(remove.center());
+        h.frame();
+        assert_eq!(segs(&h).len(), 3, "the marker removed");
+        // Make the first segment current: `−` turns it into a marker, `−` again removes it.
+        h.app.state.segments.current_seg_index = 0;
+        h.frame();
+        let remove = h.all(Role::Button).into_iter().find(|e| e.name() == Some(&snip::tr!("Remove cutpoint from segment {{segmentNumber}}", segmentNumber = 1))).expect("remove cutpoint button");
+        h.click_at(remove.center());
+        h.frame();
+        assert_eq!(segs(&h)[0].1, None, "the segment is a marker now");
+        h.click_at(remove.center());
+        h.frame();
+        assert_eq!(segs(&h).len(), 2, "then removed");
     }
 }
