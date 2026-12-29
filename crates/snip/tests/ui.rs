@@ -1980,3 +1980,67 @@ mod cleanup_tracks_batch_1to1 {
         assert_eq!(h.app.state.selected_batch_files, first, "and back");
     }
 }
+
+mod tools_jobs_1to1 {
+    //! The Tools-menu jobs that write files: fix incorrect duration, extract all tracks.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn open_video_in(tag: &str, out_dir: &std::path::Path) -> Harness<snip::SnipApp> {
+        let mut h = harness_with_video(tag);
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        h.frame();
+        h
+    }
+
+    fn wait_idle(h: &mut Harness<snip::SnipApp>) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "job error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+    }
+
+    #[test]
+    fn fix_incorrect_duration_writes_a_reformatted_file() {
+        let out_dir = std::env::temp_dir().join(format!("snip-fix-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut h = open_video_in("fix-duration", &out_dir);
+        h.click(Role::MenuItem, "File");
+        h.click(Role::MenuItem, "Fix incorrect duration");
+        wait_idle(&mut h);
+        let files: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mp4")).collect();
+        assert_eq!(files.len(), 1, "a reformatted file: {files:?}");
+        assert!(files[0].file_name().unwrap().to_string_lossy().contains("reformatted"), "named reformatted: {:?}", files[0].file_name());
+        let probe = std::process::Command::new("ffprobe").args(["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0"]).arg(&files[0]).output().unwrap();
+        let duration: f64 = String::from_utf8_lossy(&probe.stdout).trim().parse().unwrap_or(0.0);
+        assert!((duration - 4.0).abs() < 0.3, "still 4 s: {duration}");
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+
+    #[test]
+    fn extract_all_tracks_writes_one_file_per_track() {
+        let out_dir = std::env::temp_dir().join(format!("snip-extract-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut h = open_video_in("extract-tracks", &out_dir);
+        // Edit → Tracks → Extract all tracks → the confirmation.
+        h.click(Role::MenuItem, "Edit");
+        h.hover(Role::MenuItem, "Tracks");
+        h.frame();
+        h.click(Role::MenuItem, "Extract all tracks");
+        h.settle();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Confirm { .. })), "asks for confirmation");
+        let confirm = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Extract all tracks")).expect("the confirmation's button");
+        h.click_at(confirm.center());
+        wait_idle(&mut h);
+        let files: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_file()).collect();
+        assert!(files.len() >= 2, "the video and the audio tracks: {files:?}");
+        let names: Vec<String> = files.iter().map(|f| f.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        assert!(names.iter().any(|n| n.contains("0")), "named by stream: {names:?}");
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+}
