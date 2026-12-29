@@ -612,7 +612,9 @@ pending_out_dir_after_sheet: false,
             Some(file) => (
                 self.active_video_stream().map(|s| s.index),
                 self.active_audio_streams().iter().map(|s| s.index).collect(),
-                file.path.clone(),
+                // `effectiveFilePath = previewFilePath || filePath`: a converted (html5ified) file is
+                // what plays, while the project keeps cutting the original file.
+                self.preview_file_path.clone().unwrap_or_else(|| file.path.clone()),
             ),
             None => (None, Vec::new(), PathBuf::new()),
         };
@@ -881,6 +883,8 @@ pending_out_dir_after_sheet: false,
         self.start_time_offset = 0.0;
         self.external_files.clear();
         self.params_by_file.clear();
+        // A preview belongs to the file it was converted from.
+        self.preview_file_path = None;
         self.copied_stream_ids.clear();
         self.active_video_stream_index = None;
         self.active_audio_stream_indexes.clear();

@@ -2100,3 +2100,56 @@ mod keyframe_segments_1to1 {
         assert_eq!(segs(&h).len(), s.len(), "shuffle keeps every segment");
     }
 }
+
+mod convert_1to1 {
+    //! File → Convert to supported format: the converted file becomes the preview, the project stays.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn converting_keeps_the_project_and_plays_the_preview() {
+        let out_dir = std::env::temp_dir().join(format!("snip-html5ify-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut h = harness_with_video("html5ify");
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        // A cut first, to see it survive the conversion.
+        for (time, action) in [(1.0, "setCutStart"), (3.0, "setCutEnd")] {
+            h.app.state.seek_abs(Some(time));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, action));
+            h.frame();
+        }
+        let original = h.app.state.file.as_ref().expect("file").path.clone();
+        assert_eq!(h.app.state.segments.cut_segments[0].start, 1.0);
+
+        h.click(Role::MenuItem, "File");
+        h.click(Role::MenuItem, "Convert to supported format");
+        h.settle();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Pick { .. })), "the speed picker");
+        // LosslessCut's seven speeds.
+        for name in ["Fastest: FFmpeg-assisted playback", "Fast: Full quality remux, likely to fail", "Slow: Encode video, copy audio", "Slowest: High quality encode"] {
+            assert!(h.all(Role::Button).iter().any(|b| b.name() == Some(name)), "{name} offered");
+        }
+        let fastest = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Fastest: FFmpeg-assisted playback")).expect("Fastest");
+        h.click_at(fastest.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "convert error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        // The project is the original file's: same path, same segment.
+        assert_eq!(h.app.state.file.as_ref().expect("file").path, original, "the project keeps the original file");
+        let segs: Vec<(f64, Option<f64>)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect();
+        assert_eq!(segs, vec![(1.0, Some(3.0))], "the segment survives the conversion: {segs:?}");
+        // The converted file is the preview, and it exists.
+        let preview = h.app.state.preview_file_path.clone().expect("a preview file");
+        assert!(preview.exists(), "the converted file: {preview:?}");
+        assert_ne!(preview, original);
+        assert_eq!(h.app.state.player_config().path, preview, "the player plays the preview");
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+}

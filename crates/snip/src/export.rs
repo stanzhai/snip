@@ -429,7 +429,22 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
         (JobKind::Snapshot, Ok(paths)) => {
             app.dialog = Some(Dialog::Finished { kind: dialogs::FinishedKind::Snapshot, paths, warnings: Vec::new(), notices: Vec::new() });
         }
-        (JobKind::Html5ify | JobKind::BatchConvert | JobKind::FixDuration, Ok(paths)) => {
+        // `html5ifyAndLoad`: the converted file becomes the preview (`setPreviewFilePath`), the
+        // project — its path, segments and export — stays on the original file.
+        (JobKind::Html5ify, Ok(paths)) => {
+            if let Some(path) = paths.first() {
+                app.preview_file_path = Some(PathBuf::from(path));
+                // Reload the player on the preview, as ReloadFile does (`usingPreviewFile`).
+                app.send_player(snip_media::player::Command::Load(app.player_config()));
+            }
+        }
+        // Fix incorrect duration: LosslessCut opens the fixed file in place of the broken one.
+        (JobKind::FixDuration, Ok(paths)) => {
+            if let Some(path) = paths.first() {
+                crate::actions::load_media(app, PathBuf::from(path), None);
+            }
+        }
+        (JobKind::BatchConvert, Ok(paths)) => {
             if let Some(path) = paths.first() {
                 crate::actions::load_media(app, PathBuf::from(path), None);
             }
