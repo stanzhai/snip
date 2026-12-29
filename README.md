@@ -97,7 +97,7 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
   - **merge** — the dialog checks the files' compatibility (✓ / ⚠ with the mismatch table), and
     merging two files makes one stream-copied file.
 - `snip/tests/api.rs` — the HTTP API over a real socket (`curl`-like raw requests).
-- 231 tests, 0 failures, 1 ignored (`cargo test --workspace`).
+- 232 tests, 0 failures, 1 ignored (`cargo test --workspace`).
 
 ## Known gaps
 
