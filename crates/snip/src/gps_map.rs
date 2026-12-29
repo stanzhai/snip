@@ -24,8 +24,8 @@ const MAX_POINTS: usize = snip_core::tracks::MAX_GPS_POINTS;
 const MAP_WIDTH: f32 = 480.0;
 const MAP_HEIGHT: f32 = 420.0;
 const MARKER_RADIUS: f32 = 4.0;
-/// The map without its tiles (Leaflet's background).
-const BACKGROUND: u32 = 0xe9e5dc;
+/// The map without its tiles (Leaflet's background), as RGBA bytes.
+const BACKGROUND: [u8; 4] = [0xe9, 0xe5, 0xdc, 0xff];
 
 /// A `TileLayer` tile: 256 px, in Web Mercator.
 const TILE: f64 = 256.0;
@@ -165,7 +165,7 @@ impl TileCache {
             let (w, h) = (MAP_WIDTH as u32, MAP_HEIGHT as u32);
             let mut rgba = vec![0u8; (w * h * 4) as usize];
             for pixel in rgba.chunks_exact_mut(4) {
-                pixel.copy_from_slice(&BACKGROUND.to_be_bytes());
+                pixel.copy_from_slice(&BACKGROUND);
             }
             let (cx, cy) = self.center();
             let (left, top) = (cx - f64::from(MAP_WIDTH) / 2.0, cy - f64::from(MAP_HEIGHT) / 2.0);
@@ -359,6 +359,17 @@ mod tests {
         let (x0, y0) = global(60.0, 10.0, 12);
         let (x1, y1) = global(60.0, 10.0, 13);
         assert!((x1 / x0 - 2.0).abs() < 1e-9 && (y1 / y0 - 2.0).abs() < 1e-9);
+    }
+
+    /// Without tiles the map is Leaflet's plain background, opaque.
+    #[test]
+    fn the_blank_map_is_the_background() {
+        let mut cache = TileCache::new();
+        cache.offline = true;
+        cache.center = Some((0.0, 0.0));
+        let map = cache.basemap();
+        assert_eq!(map.size(), (480, 420));
+        assert_eq!(&map.rgba()[..8], &[0xe9, 0xe5, 0xdc, 0xff, 0xe9, 0xe5, 0xdc, 0xff]);
     }
 
     /// A tile lands at its place in the view, clipped at the edges.
