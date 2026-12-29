@@ -1869,3 +1869,114 @@ mod detect_1to1 {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+mod cleanup_tracks_batch_1to1 {
+    //! The cleanup dialog, the tracks filter, and the batch list's navigation.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn cleanup_dialog_saves_its_choices() {
+        let mut h = harness_with_video("cleanup");
+        h.app.state.cfg.simple_mode = false;
+        assert!(snip::testing::press(&mut h.app, "cleanupFilesDialog"));
+        h.frame();
+        h.settle();
+        assert!(h.find(Role::Dialog, &snip::tr!("Cleanup files?")).is_some(), "the cleanup dialog");
+        let close = h.all(Role::CheckBox).into_iter().find(|c| c.name() == Some("Close currently opened file")).expect("the close-file checkbox");
+        // The checkbox's rect covers the box and its label; click the box at the left.
+        let r = close.rect();
+        // Try the left edge, then the right edge: whichever is the box toggles it.
+        for x in [r.x + 8.0, r.x + r.w - 8.0] {
+            h.click_at((x, r.y + r.h / 2.0));
+            h.frame();
+            let on = matches!(&h.app.state.dialog, Some(snip::dialogs::Dialog::Cleanup { draft }) if draft.close_file);
+            if on { break; }
+        }
+        let save = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(save.center());
+        h.frame();
+        assert!(h.app.state.dialog.is_none(), "saved and closed");
+        // Confirming runs the cleanup: "Close currently opened file" closes it, and the choice is kept.
+        assert!(h.app.state.file.is_none(), "the file was closed by the cleanup");
+        assert!(h.app.state.cfg.cleanup_choices.close_file, "the choice is saved: {:?}", (h.app.state.cfg.cleanup_choices.close_file, h.app.state.cfg.cleanup_choices.ask_for_cleanup));
+        // "Show this dialog every time?" off: the command runs the cleanup without asking.
+        h.app.state.cfg.cleanup_choices.ask_for_cleanup = false;
+        assert!(snip::testing::press(&mut h.app, "cleanupFilesDialog"));
+        h.frame();
+        assert!(h.app.state.dialog.is_none(), "no dialog when not asking");
+        assert!(h.app.state.file.is_none(), "the file was closed");
+    }
+
+    #[test]
+    fn toggle_strip_filter_strips_the_tracks() {
+        let mut h = harness_with_video("strip");
+        h.app.state.cfg.simple_mode = false;
+        h.frame();
+        let path = h.app.state.file.as_ref().expect("file").path.to_string_lossy().into_owned();
+        let copied = |h: &Harness<snip::SnipApp>| h.app.state.copied_stream_ids.get(&path).map(|m| m.values().copied().collect::<Vec<_>>()).unwrap_or_default();
+        assert!(copied(&h).iter().all(|c| *c), "both copied at first: {:?}", copied(&h));
+        // "Filter tracks" expression: keep only the video.
+        let filter = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Filter tracks")).expect("Filter tracks on the toolbar");
+        h.click_at(filter.center());
+        h.settle();
+        h.settle();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::TracksFilter { .. })), "the filter dialog");
+        let input = h.all(Role::MultilineTextInput).into_iter().next().expect("the expression field");
+        h.click_at(input.center());
+        h.type_text("track.codec_type === 'video'");
+        h.frame();
+        let go = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Filter")).expect("Filter");
+        h.click_at(go.center());
+        h.frame();
+        h.frame();
+        // `applyEnabledStreamsFilter` flips the tracks the expression matches: the video is taken out.
+        let c = copied(&h);
+        assert_eq!(c, vec![false, true], "the matching (video) track is toggled off: {c:?}");
+        assert_eq!(h.app.state.num_streams_to_copy(), 1);
+        // The toolbar's filter icon re-applies it (flips the video back on).
+        h.frame();
+        let again = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Toggle tracks using current filter")).expect("the filter icon");
+        h.click_at(again.center());
+        h.frame();
+        assert_eq!(copied(&h), vec![true, true], "flipped back");
+    }
+
+    #[test]
+    fn batch_next_and_previous() {
+        let (a, _) = sample("batch-a");
+        let (b, _) = sample("batch-b");
+        let (c, _) = sample("batch-c");
+        let mut h = harness_with_video("batch-nav");
+        // File → Open → three files → "Add the file to the batch list".
+        h.click(Role::MenuItem, "File");
+        let out = h.click(Role::MenuItem, "Open");
+        answer_file_dialog(&mut h, &out, "open-files", vec![a, b, c]);
+        h.frame();
+        h.settle();
+        let add = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Add the file to the batch list")).expect("the add-to-batch choice");
+        h.click_at(add.center());
+        h.frame();
+        h.settle();
+        assert_eq!(h.app.state.batch_files.len(), 3, "three files in the batch");
+        // "Next" moves the selection to the following file and opens it (the list keeps all three).
+        let first = h.app.state.selected_batch_files.clone();
+        assert!(snip::testing::press(&mut h.app, "batchOpenNextFile"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h.app.state.selected_batch_files == first && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(h.app.state.batch_files.len(), 3, "the list is intact");
+        assert_ne!(h.app.state.selected_batch_files, first, "the selection moved on: {:?}", h.app.state.selected_batch_files);
+        let second = h.app.state.selected_batch_files.clone();
+        assert!(snip::testing::press(&mut h.app, "batchOpenPreviousFile"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h.app.state.selected_batch_files == second && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(h.app.state.selected_batch_files, first, "and back");
+    }
+}

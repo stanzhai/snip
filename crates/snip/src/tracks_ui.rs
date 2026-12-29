@@ -194,8 +194,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
 /// The "Filter tracks" expression dialog.
 pub fn draw_filter(app: &mut Snip, ui: &mut Ui<'_>) {
     let Some(Dialog::TracksFilter { text }) = app.dialog.as_ref() else { return };
-    let initial = text.clone();
-    let mut value = initial.clone();
+    let mut value = text.clone();
     let mut apply = false;
     ui.dialog("tracks-filter").title(tr!("Filter tracks")).children(|ui| {
         ui.text(tr!("Enter a JavaScript expression which will be evaluated for each track. Tracks for which the expression returns true will be kept.")).muted();
@@ -217,6 +216,9 @@ pub fn draw_filter(app: &mut Snip, ui: &mut Ui<'_>) {
             app.tracks_filter = (!value.trim().is_empty()).then_some(value);
             crate::tracks::toggle_strip_filter(app);
         }
+    } else if let Some(Dialog::TracksFilter { text }) = app.dialog.as_mut() {
+        // The text input shows its bound value fresh each frame: keep what was typed in the dialog.
+        *text = value;
     }
     if ui.dialog_dismissed("tracks-filter") {
         dialogs::close(app);

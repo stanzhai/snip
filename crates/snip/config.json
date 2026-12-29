@@ -310,13 +310,15 @@
   "mouseWheelZoomModifierKey": "ctrl",
   "movFastStart": true,
   "outputFileNameMinZeroPadding": 1,
-  "playbackVolume": 1,
+  "playbackVolume": 0.3,
   "preferStrongColors": false,
   "preserveChapters": true,
   "preserveMetadata": "default",
   "preserveMetadataOnMerge": false,
   "preserveMovData": false,
-  "recentCustomOutDirs": [],
+  "recentCustomOutDirs": [
+    "/var/folders/bg/9bfz66511rxgz08grbkbrnv00000gn/T/snip-outdir-31427"
+  ],
   "reducedMotion": "user",
   "safeOutputFileName": true,
   "segmentMouseModifierKey": "shift",
