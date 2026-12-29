@@ -367,6 +367,10 @@ fn draw_detect(app: &mut Snip, ui: &mut Ui<'_>) {
             }
             if ui.button(title).primary().clicked() {
                 let Dialog::Detect { kind, params, .. } = app.dialog.take().unwrap() else { return };
+                // Remember the values for the next time this detection is opened.
+                let entry = (kind.title().to_owned(), params.clone());
+                app.detect_params_by_kind.retain(|(k, _)| k != kind.title());
+                app.detect_params_by_kind.push(entry);
                 crate::actions::start_detect(app, kind, &params);
             }
         });

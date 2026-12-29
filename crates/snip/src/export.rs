@@ -1014,4 +1014,3 @@ fn start_extract_frames(app: &mut Snip, every_frame: bool, frame_step: &str, sec
     }));
 }
 
-pub fn _unused(_: &Arc<dyn Fn() + Send + Sync>) {}

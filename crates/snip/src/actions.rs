@@ -473,7 +473,8 @@ fn detect_dialog(app: &mut Snip, kind: DetectKind) {
     if !app.check_file_opened() || app.working.is_some() {
         return;
     }
-    let params = kind.params().iter().map(|(_, default, _)| (String::new(), (*default).to_owned())).collect();
+    // The values used last for this detection, else the defaults (remembered across opens).
+    let params = app.detect_params(kind);
     app.dialog = Some(Dialog::Detect { kind, params, error: None });
 }
 
