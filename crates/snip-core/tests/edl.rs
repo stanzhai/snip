@@ -154,20 +154,6 @@ fn cue_sheet_value(sheet: &CueSheet) -> Value {
     serde_json::to_value(sheet).expect("serialize")
 }
 
-/// The bytes of a cue file decoded the way `chardet` decided for the TypeScript run.
-fn cue_text(bytes: &[u8], encoding: Option<&str>) -> String {
-    match encoding {
-        Some(e) if e.starts_with("ISO-8859-") => bytes.iter().map(|&b| b as char).collect(),
-        Some("UTF-16 LE") => String::from_utf16_lossy(
-            &bytes
-                .chunks_exact(2)
-                .map(|c| u16::from_le_bytes([c[0], c[1]]))
-                .collect::<Vec<_>>(),
-        ),
-        _ => String::from_utf8_lossy(bytes).into_owned(),
-    }
-}
-
 fn bytes_of(v: &Value) -> Vec<u8> {
     v.as_array()
         .expect("byte array")
@@ -775,12 +761,8 @@ fn read_edl_matches() {
             other => panic!("data {other}"),
         };
         let fps = opt_f64(&c["fps"]);
-        let r = if file_type == EdlFileType::Cue {
-            let text = cue_text(&bytes, c["encoding"].as_str());
-            parse_cue(&text).and_then(|sheet| parse_cuesheet(&sheet))
-        } else {
-            read_edl_file_bytes(file_type, &bytes, fps)
-        };
+        // `.cue` files too go through the charset guess, as `cue-parser` makes one for LosslessCut
+        let r = read_edl_file_bytes(file_type, &bytes, fps);
         let actual = match &r {
             Ok(segments) => json!({ "out": canon_segments(segments) }),
             Err(e) => json!({ "err": err_full(e) }),
@@ -825,4 +807,23 @@ fn project_file_round_trip() {
     assert_eq!(loaded[1].end, None);
     assert!(!loaded[1].selected);
     assert!(llc_project_path("/m/clip.mp4", None).ends_with("/m/clip-proj.llc"));
+}
+
+/// `decode_cue` reads a `.cue` the ways `cue-parser` does: latin1 for what chardet calls an
+/// ISO-8859 charset, UTF-16 for a marked UTF-16 file, UTF-8 for the rest (a mark is not text).
+#[test]
+fn decode_cue_reads_the_charset_like_cue_parser() {
+    let text = "TITLE \"Caf\u{e9} \"\u{4e2d}\u{6587}\"\n";
+    // ISO-8859-1: every byte its character
+    let latin1: Vec<u8> = "TITLE \"Caf\u{e9}\"\n".chars().map(|c| c as u32 as u8).collect();
+    assert_eq!(decode_cue(&latin1), "TITLE \"Caf\u{e9}\"\n");
+    // UTF-8, with and without a mark
+    assert_eq!(decode_cue(text.as_bytes()), text);
+    assert_eq!(decode_cue(&[&[0xEF, 0xBB, 0xBF][..], text.as_bytes()].concat()), text);
+    // UTF-16 with a mark, little and big endian
+    let units: Vec<u16> = text.encode_utf16().collect();
+    assert_eq!(decode_cue(&[ &[0xFF, 0xFE][..], units.iter().flat_map(|u| u.to_le_bytes()).collect::<Vec<u8>>().as_slice() ].concat()), text);
+    assert_eq!(decode_cue(&[ &[0xFE, 0xFF][..], units.iter().flat_map(|u| u.to_be_bytes()).collect::<Vec<u8>>().as_slice() ].concat()), text);
+    // an empty file stays empty
+    assert_eq!(decode_cue(&[]), "");
 }

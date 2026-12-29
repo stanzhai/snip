@@ -3078,6 +3078,28 @@ pub fn get_import_project_type(file_path: &str) -> Option<EdlFileType> {
 /// to `file_type` (`fps`, the detected frame rate, is required by the frame-number based formats). Text
 /// formats that LosslessCut trims (`csv`, `csv-frames`, `cutlist`, `edl`, `dv-analyzer-summary-txt`) are
 /// trimmed here too.
+/// The text of a `.cue` file. `cue-parser` reads it with the charset `chardet` found in it: a
+/// `UTF-16 LE` as UTF-16, an `ISO-8859-*` as latin1, anything else as UTF-8. A byte-order mark
+/// decides first, then valid UTF-8, then latin1 — which is what chardet resolves to for every
+/// case but a UTF-16 file without a mark and multi-byte Asian charsets.
+/// ponytail: no chardetng; add it when a `.cue` in UTF-16 without BOM or GB18030 shows up
+pub fn decode_cue(bytes: &[u8]) -> String {
+    let utf16 = |body: &[u8], big: bool| {
+        let units: Vec<u16> = body.chunks_exact(2).map(|c| if big { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) }).collect();
+        String::from_utf16_lossy(&units)
+    };
+    if let Some(body) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        return utf16(body, false);
+    }
+    if let Some(body) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        return utf16(body, true);
+    }
+    match std::str::from_utf8(bytes) {
+        Ok(text) => text.trim_start_matches('\u{feff}').to_owned(),
+        Err(_) => bytes.iter().map(|&b| b as char).collect(),
+    }
+}
+
 pub fn read_edl_file_bytes(
     file_type: EdlFileType,
     bytes: &[u8],
@@ -3102,7 +3124,7 @@ pub fn read_edl_file_bytes(
         EdlFileType::Xmeml => parse_xmeml(&text),
         EdlFileType::Fcpxml => parse_fcpxml(&text),
         EdlFileType::DvAnalyzerSummaryTxt => Ok(parse_dv_analyzer_summary_txt(js_trim(&text))),
-        EdlFileType::Cue => parse_cuesheet(&parse_cue(&text)?),
+        EdlFileType::Cue => parse_cuesheet(&parse_cue(&decode_cue(bytes))?),
         EdlFileType::Pbf => Ok(parse_pbf(bytes)),
         EdlFileType::Srt => Ok(parse_srt_to_segments(&text)),
         EdlFileType::Otio => {

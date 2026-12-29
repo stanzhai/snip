@@ -3415,4 +3415,26 @@ mod import_1to1 {
         assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Prompt { error: Some(ref e), .. }) if *e == snip::tr!("Please input a valid format.")), "dialog {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
         assert_eq!(segs(&h).len(), before + 3, "nothing added");
     }
+    /// A `.cue` in ISO-8859-1, as chardet names Western text, is read as latin1 by `cue-parser`:
+    /// its accents survive the import.
+    #[test]
+    fn a_latin1_cue_imports_with_its_accents() {
+        let mut h = harness_with_video("import-cue-latin1");
+        let dir = std::env::temp_dir().join(format!("snip-import-cue-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut bytes = b"FILE \"a.wav\" WAVE\n  TRACK 01 AUDIO\n    TITLE \"Caf".to_vec();
+        bytes.push(0xE9);
+        bytes.extend_from_slice(b"\"\n    INDEX 01 00:00:50\n");
+        let path = dir.join("import.cue");
+        std::fs::write(&path, &bytes).unwrap();
+        h.click(Role::MenuItem, "File");
+        h.hover(Role::MenuItem, "Import project");
+        let frame = h.click(Role::MenuItem, "CUE sheet file");
+        answer_file_dialog(&mut h, &frame, "open-edl", vec![path]);
+        let segs = segs(&h);
+        assert_eq!(segs.len(), 1, "{segs:?}");
+        assert_eq!(segs[0].2, "Caf\u{e9}", "{segs:?}");
+        assert_eq!(segs[0].3, Some(std::collections::BTreeMap::from([("title".to_owned(), "Caf\u{e9}".to_owned())])), "{segs:?}");
+        assert!((segs[0].0 - 50.0 / 75.0).abs() < 1e-12 && segs[0].1.is_none(), "a marker at 50/75 s: {segs:?}");
+    }
 }
