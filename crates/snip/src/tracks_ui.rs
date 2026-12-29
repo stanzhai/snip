@@ -204,6 +204,14 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     snip_core::metadata::reset_all_changes(&mut app.params_by_file);
                 }
             }
+            // With tracks from other files: should the output be as long as the longest or the shortest?
+            if !app.external_files.is_empty() {
+                ui.text(tr!("When tracks have different lengths, do you want to make the output file as long as the longest or the shortest track?"));
+                let shortest = app.shortest_flag;
+                if ui.button(if shortest { tr!("Shortest") } else { tr!("Longest") }).icon(if shortest { IconName::ArrowDown } else { IconName::ArrowUp }).clicked() {
+                    app.shortest_flag = !shortest;
+                }
+            }
             ui.text(tr!("Track metadata edits apply to the exported file.")).text_sm().muted();
             ui.separator();
             // `Dialog.ButtonRow`: Reset, then Done.

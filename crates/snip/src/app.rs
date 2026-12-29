@@ -185,6 +185,8 @@ pub struct Snip {
     pub shortest_flag: bool,
     /// `encBitrate` of the export sheet (`None`: off).
     pub enc_custom_bitrate: Option<u32>,
+    /// `encBitrate` as typed in the export sheet, which ignores what is not a positive number.
+    pub enc_bitrate_text: String,
     pub always_concat_multiple_files: bool,
     pub current_file_export_count: u32,
     pub export_count: u32,
@@ -367,6 +369,7 @@ impl Snip {
             zoom_window_start_time: 0.0,
             shortest_flag: false,
             enc_custom_bitrate: None,
+            enc_bitrate_text: String::new(),
             always_concat_multiple_files: false,
             current_file_export_count: 0,
             export_count: 0,
@@ -927,6 +930,7 @@ pending_out_dir_after_sheet: false,
         self.thumbnails_job = None;
         self.shortest_flag = false;
         self.enc_custom_bitrate = None;
+        self.enc_bitrate_text.clear();
         self.fit = None;
         self.keyframes.clear();
         self.keyframes_job = None;

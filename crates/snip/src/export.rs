@@ -47,6 +47,7 @@ pub fn on_export_press(app: &mut Snip, ui: &mut Ui<'_>) {
         return;
     }
     app.view.tracks_open = false;
+    app.enc_bitrate_text = app.enc_custom_bitrate.map(|v| v.to_string()).unwrap_or_default();
     dialogs::open(app, Dialog::ExportConfirm);
 }
 
@@ -96,6 +97,27 @@ pub fn draw_confirm(app: &mut Snip, ui: &mut Ui<'_>) {
                 if ui.checkbox(&mut app.cfg.enable_smart_cut, crate::tr!("Smart cut (experimental)")).changed() {
                     app.save_config();
                 }
+            }
+            // `isEncoding`: "Smart cut auto detect bitrate". The switch on: ffmpeg picks the bitrate.
+            // Off: a number in kbit/s, 10000 to start with; what does not parse to a positive
+            // number is ignored, as in `handleEncBitrateChange`.
+            if app.cfg.enable_smart_cut || app.lossy_mode.is_some() {
+                if let Ok(v) = app.enc_bitrate_text.trim().parse::<u32>() {
+                    if v > 0 {
+                        app.enc_custom_bitrate = Some(v);
+                    }
+                }
+                ui.field(crate::tr!("Smart cut auto detect bitrate")).children(|ui| {
+                    if app.enc_custom_bitrate.is_some() {
+                        ui.text_input(&mut app.enc_bitrate_text).placeholder("10000").response();
+                        ui.text(crate::tr!("kbit/s"));
+                    }
+                    let mut auto = app.enc_custom_bitrate.is_none();
+                    if ui.switch(&mut auto, "").changed() {
+                        app.enc_custom_bitrate = if auto { None } else { Some(10000) };
+                        app.enc_bitrate_text = if auto { String::new() } else { "10000".to_owned() };
+                    }
+                });
             }
             let template = app.cfg.out_seg_template.get_or_insert_with(|| snip_core::template::DEFAULT_CUT_FILE_TEMPLATE.to_owned());
             ui.field(crate::tr!("Output file name template")).children(|ui| {

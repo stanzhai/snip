@@ -3438,3 +3438,122 @@ mod import_1to1 {
         assert!((segs[0].0 - 50.0 / 75.0).abs() < 1e-12 && segs[0].1.is_none(), "a marker at 50/75 s: {segs:?}");
     }
 }
+
+mod export_flags_1to1 {
+    //! The two export options that had state but no control: `encBitrate` on the export sheet and
+    //! `shortestFlag` on the tracks panel.
+    use super::*;
+
+    /// Whether a widget of any kind with this accessible name is on screen.
+    fn on_screen(h: &Harness<snip::SnipApp>, name: &str) -> bool {
+        [Role::Label, Role::Button, Role::CheckBox, Role::Switch, Role::TextInput, Role::ComboBox]
+            .into_iter()
+            .any(|role| h.all(role).iter().any(|e| e.name() == Some(name)))
+    }
+
+    /// "Smart cut auto detect bitrate": shown only when encoding; on, ffmpeg picks the bitrate; off,
+    /// the typed kbit/s (10000 to start with), and what is not a positive number is ignored.
+    #[test]
+    fn smart_cut_bitrate_is_typed_on_the_sheet() {
+        let mut h = harness_with_video("sheet-bitrate");
+        h.app.state.cfg.export_confirm_enabled = true;
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        let row = snip::tr!("Smart cut auto detect bitrate");
+        assert!(!on_screen(&h, &row), "no row while not encoding");
+        let smart = h.all(Role::CheckBox).into_iter().find(|c| c.name() == Some("Smart cut (experimental)")).expect("the smart cut checkbox");
+        h.click_at(smart.center());
+        h.frame();
+        assert!(h.app.state.cfg.enable_smart_cut, "smart cut on");
+        assert!(on_screen(&h, &row), "the row when encoding");
+        assert!(h.app.state.enc_custom_bitrate.is_none(), "auto detect to start with");
+        assert!(h.all(Role::TextInput).iter().all(|t| t.name() != Some(&row)), "no bitrate field while auto: {:?}", h.all(Role::TextInput).iter().map(|t| t.name().map(str::to_owned)).collect::<Vec<_>>());
+
+        // off: a field with 10000 kbit/s
+        let auto = h.only(Role::Switch);
+        h.click_at(auto.center());
+        h.frame();
+        assert_eq!(h.app.state.enc_custom_bitrate, Some(10000), "off: 10000 to start with");
+        assert!(on_screen(&h, "kbit/s"), "the unit");
+        let field = h.all(Role::TextInput).into_iter().find(|t| t.name() == Some(&row)).expect("the bitrate field, named after its label");
+        assert_eq!(field.node.value().map(|v| v.to_string()), Some("10000".to_owned()), "the field shows the value");
+        assert!(on_screen(&h, &row), "the field is named after its label");
+
+        // typed: a positive number is taken, anything else ignored
+        h.click_at(field.center());
+        // replaces the field's text (select all, then type)
+        let mut replace = |h: &mut Harness<snip::SnipApp>, text: &'static str| {
+            h.shortcut(cpui::Shortcut::command('a'));
+            h.type_text(text);
+            h.frame();
+        };
+        replace(&mut h, "25000");
+        assert_eq!(h.app.state.enc_custom_bitrate, Some(25000), "typed");
+        replace(&mut h, "-5");
+        assert_eq!(h.app.state.enc_custom_bitrate, Some(25000), "a negative number is ignored");
+        replace(&mut h, "abc");
+        assert_eq!(h.app.state.enc_custom_bitrate, Some(25000), "not a number is ignored");
+
+        // back on: auto again, no field
+        let auto = h.only(Role::Switch);
+        h.click_at(auto.center());
+        h.frame();
+        assert_eq!(h.app.state.enc_custom_bitrate, None, "auto again");
+        assert!(h.all(Role::TextInput).iter().all(|t| t.name() != Some(&row)), "no bitrate field");
+    }
+
+    /// The export button with the sheet's Export, until the job is done; the cut command that ran.
+    fn export_command(h: &mut Harness<snip::SnipApp>) -> String {
+        h.app.state.last_commands.clear();
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        if matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)) {
+            let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Export")).expect("Export");
+            h.click_at(b.center());
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "export error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        h.app.state.last_commands.iter().map(|(_, c)| c.clone()).find(|c| c.contains("-map") && !c.contains("ffprobe")).expect("the cut command ran")
+    }
+
+    /// `shortestFlag`: the tracks panel asks "the longest or the shortest track?" only with tracks
+    /// from another file; Shortest puts `-shortest` on the cut command, Longest does not.
+    #[test]
+    fn longest_or_shortest_with_tracks_from_another_file() {
+        let mut h = harness_with_video("shortest-flag");
+        let (ext, _ff) = sample("shortest-flag-ext");
+        h.app.state.view.tracks_open = true;
+        h.frame();
+        assert!(h.find(Role::Button, "Longest").is_none(), "no question without tracks from another file");
+        let b = h.all(Role::Button).into_iter().find(|b| b.name().is_some_and(|n| n.starts_with("Include more tracks"))).expect("Include more tracks");
+        let out = h.click_at(b.center());
+        answer_file_dialog(&mut h, &out, "external-file", vec![ext.clone()]);
+        let ext_path = ext.to_string_lossy().into_owned();
+        let deadline = std::time::Instant::now() + Duration::from_secs(15);
+        while !h.app.state.external_files.contains_key(&ext_path) && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        h.frame();
+        assert!(h.app.state.external_files.contains_key(&ext_path), "the external file is listed");
+        assert!(on_screen(&h, &snip::tr!("When tracks have different lengths, do you want to make the output file as long as the longest or the shortest track?")), "the question");
+        assert!(!h.app.state.shortest_flag, "longest by default");
+
+        let longest = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Longest")).expect("Longest");
+        h.click_at(longest.center());
+        h.frame();
+        assert!(h.app.state.shortest_flag, "shortest");
+        assert!(h.find(Role::Button, "Shortest").is_some(), "the button now says Shortest");
+        assert!(h.find(Role::Button, "Longest").is_none(), "and not Longest");
+
+        h.app.state.view.tracks_open = false;
+        h.app.state.cfg.export_confirm_enabled = false;
+        h.frame();
+        let command = export_command(&mut h);
+        assert!(command.contains(" -shortest "), "{command}");
+    }
+}
