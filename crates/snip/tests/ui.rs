@@ -123,3 +123,36 @@ fn settings_dialog_opens_from_its_action() {
     assert!(labels.iter().any(|l| l == "App language"), "settings dialog is on screen; labels: {labels:?}");
     let _ = dialogs;
 }
+
+/// Every dialog cpui is asked to draw is actually on screen. The `set_themes`-in-`ui()` bug hid all
+/// of them at once, so this opens each one the way its action does and finds a Dialog role.
+#[test]
+fn every_dialog_is_drawn() {
+    use snip::dialogs::Dialog;
+    let mut h = harness_with_video("dialogs");
+    let cases: Vec<(&'static str, Dialog)> = vec![
+        ("settings", Dialog::Settings { search: String::new(), advanced: true }),
+        ("shortcuts", Dialog::KeyboardShortcuts { search: String::new(), bind: None }),
+        ("export", Dialog::ExportConfirm),
+        ("concat", Dialog::Concat { files: Vec::new(), chapters: false, stream_ids: Vec::new(), include_all: false, preserve_metadata: false, out_path: String::new(), clear_batch_after: false, error: None }),
+        ("detect", Dialog::Detect { kind: snip::dialogs::DetectKind::Black, params: Default::default(), error: None }),
+        ("extract-frames", Dialog::ExtractFrames { every_frame: true, frame_step: String::new(), seconds_step: String::new(), scene: false, best: false, frame_pts: false, quality: "95".into(), sample_rate: String::new(), error: None }),
+        ("align", Dialog::AlignSegments { mode: 0, start: true, end: true }),
+        ("confirm", Dialog::Confirm { title: "T".into(), description: String::new(), confirm: "OK".into(), action: snip::ConfirmAction::CloseFile, cancel: "Cancel".into() }),
+        ("alert", Dialog::Alert { title: "A".into(), message: "m".into() }),
+        ("youtube", Dialog::YoutubeChapters { text: String::new() }),
+        ("cleanup", Dialog::Cleanup { draft: Default::default() }),
+        ("pick", Dialog::Pick { title: "p".into(), description: None, options: Vec::new(), on_pick: snip::dialogs::PickTarget::Html5ify }),
+    ];
+    let mut missing = Vec::new();
+    for (key, dialog) in cases {
+        h.app.state.dialog = Some(dialog);
+        h.app.state.dialog_opened = None;
+        for _ in 0..3 { h.frame(); }
+        if h.all(Role::Dialog).is_empty() { missing.push(key); }
+        h.app.state.dialog = None;
+        h.app.state.dialog_opened = None;
+        h.frame();
+    }
+    assert!(missing.is_empty(), "dialogs never drawn: {missing:?}");
+}

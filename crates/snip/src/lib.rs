@@ -5,7 +5,7 @@ mod app;
 mod batch;
 mod bottom_bar;
 pub mod commands;
-mod dialogs;
+pub mod dialogs;
 mod export;
 pub mod i18n;
 mod jobs;
