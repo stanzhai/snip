@@ -845,6 +845,21 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
                 seg.selected = seg.name == name;
             }
         }
+        PromptKind::YoutubeChapters => {
+            // `askForYouTubeInput`: nothing parsed keeps the dialog open with its message; otherwise
+            // the last segment shouldn't be a marker, so it ends where the file does, and the
+            // chapters are appended, clamped to the file (`importEdlFile`).
+            let segments = snip_core::edl::parse_youtube(&value(0));
+            if segments.is_empty() {
+                app.dialog = Some(Dialog::Prompt { kind: kind.clone(), fields: fields.to_vec(), error: Some(crate::tr!("Please input a valid format.")) });
+                return;
+            }
+            let mut segments = segments;
+            segments.last_mut().expect("not empty").end = app.file_duration();
+            if let Err(e) = app.segments.load_cut_segments(&segments, true, app.file_duration(), None) {
+                app.toast(Toast::Error(e.0));
+            }
+        }
         PromptKind::ChangeFps => {
             // `askForPlaybackRate`: empty is 1; a number or a `30000/1001` ratio is a frame rate,
             // converted to a playback rate. Anything else keeps the dialog open with its message.
@@ -1046,7 +1061,7 @@ pub fn open_paths(app: &mut Snip, paths: Vec<PathBuf>, ui: &mut Ui<'_>) {
         if !app.check_file_opened() {
             return;
         }
-        load_edl_file(app, first, kind, true);
+        load_edl_file(app, first, kind, true, None);
         return;
     }
     // What does the user want to do with the file?
@@ -1089,13 +1104,13 @@ pub fn file_open_action(app: &mut Snip, option: FileOpenOption, paths: Vec<PathB
         FileOpenOption::Project => {
             if let Some(first) = paths.into_iter().next() {
                 app.dialog = None;
-                load_edl_file(app, first, snip_core::edl::EdlFileType::Llc, false);
+                load_edl_file(app, first, snip_core::edl::EdlFileType::Llc, false, None);
             }
         }
         FileOpenOption::Subtitles => {
             if let Some(first) = paths.into_iter().next() {
                 app.dialog = None;
-                load_edl_file(app, first, snip_core::edl::EdlFileType::Srt, false);
+                load_edl_file(app, first, snip_core::edl::EdlFileType::Srt, false, None);
             }
         }
         FileOpenOption::Tracks => {
@@ -1166,17 +1181,20 @@ pub fn read_video_ts(dir: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// `loadEdlFile`: read the project/EDL and load its segments.
-pub fn load_edl_file(app: &mut Snip, path: PathBuf, kind: snip_core::edl::EdlFileType, append: bool) {
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text,
+/// `loadEdlFile`: `clamp_duration` is the open file's duration only for the Import project menu
+/// (`importEdlFile`); a project being opened with its media has no duration to clamp to yet.
+pub fn load_edl_file(app: &mut Snip, path: PathBuf, kind: snip_core::edl::EdlFileType, append: bool, clamp_duration: Option<f64>) {
+    // as bytes: a PotPlayer `.pbf` is UTF-16 (`loadPbf` reads a Buffer); the text formats decode inside
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
         Err(e) => {
             app.toast(Toast::Error(format!("{} ({e})", crate::tr!("Failed to load segments"))));
             return;
         }
     };
-    match snip_core::edl::read_edl_file_bytes(kind, text.as_bytes(), app.fps()) {
+    match snip_core::edl::read_edl_file_bytes(kind, &bytes, app.fps()) {
         Ok(segments) => {
-            if let Err(e) = app.segments.load_cut_segments(&segments, append, None, None) {
+            if let Err(e) = app.segments.load_cut_segments(&segments, append, clamp_duration, None) {
                 app.toast(Toast::Error(e.0));
             }
         }
@@ -1254,15 +1272,15 @@ pub fn finish_load(app: &mut Snip, meta_json: &str, ui: &mut Ui<'_>) {
     }
     // Project file, else chapters.
     if let Some(project) = project_path {
-        load_edl_file(app, project, snip_core::edl::EdlFileType::Llc, false);
+        load_edl_file(app, project, snip_core::edl::EdlFileType::Llc, false, None);
     } else {
         let file_path = path.to_string_lossy().into_owned();
         let working_dir_project = snip_core::paths::get_suffixed_out_path(app.custom_out_dir(), Some(&file_path), "proj.llc").map(PathBuf::from);
         let source_dir_project = snip_core::paths::get_suffixed_out_path(None, Some(&file_path), "proj.llc").map(PathBuf::from);
         if let Some(project) = working_dir_project.filter(|p| p.exists()) {
-            load_edl_file(app, project, snip_core::edl::EdlFileType::Llc, false);
+            load_edl_file(app, project, snip_core::edl::EdlFileType::Llc, false, None);
         } else if let Some(project) = source_dir_project.filter(|p| p.exists()) {
-            load_edl_file(app, project, snip_core::edl::EdlFileType::Llc, false);
+            load_edl_file(app, project, snip_core::edl::EdlFileType::Llc, false, None);
         } else {
             let chapters = snip_core::segment_state::try_map_chapters_to_edl(&app.file.as_ref().expect("just set").meta.chapters);
             if !chapters.is_empty() {

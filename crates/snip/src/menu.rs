@@ -10,6 +10,39 @@ fn action(ui: &mut Ui<'_>, label: &str, action: Command) {
     ui.menu_item(tr!(label)).action(action);
 }
 
+/// `importEdlFile(type)` then `askForEdlImport`: the format is the one chosen in the menu, not
+/// guessed from the file. LosslessCut's filter for it, and its directory: the output directory for
+/// a project file, the media's own for the rest.
+fn import_project(app: &mut Snip, ui: &mut Ui<'_>, kind: snip_core::edl::EdlFileType) {
+    if !app.check_file_opened() {
+        return;
+    }
+    use snip_core::edl::EdlFileType as E;
+    let filter: Option<(&str, &[&str])> = match kind {
+        E::Csv | E::CsvFrames => Some(("CSV files", &["csv"])),
+        E::Xmeml => Some(("XML files", &["xml"])),
+        E::Fcpxml => Some(("FCPXML files", &["fcpxml"])),
+        E::Cue => Some(("CUE files", &["cue"])),
+        E::Pbf => Some(("PBF files", &["pbf"])),
+        E::Edl => Some(("EDL", &["*"])),
+        E::DvAnalyzerSummaryTxt => Some(("DV Analyzer Summary.txt", &["txt"])),
+        E::Srt => Some(("Subtitles (SRT)", &["srt"])),
+        E::Llc => Some(("LosslessCut project", &["llc"])),
+        E::Cutlist | E::Otio => None,
+    };
+    let file_path = app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned());
+    let directory = if kind == E::Llc { snip_core::paths::get_out_dir(app.custom_out_dir(), file_path.as_deref()) } else { snip_core::paths::get_file_dir(file_path.as_deref()) };
+    let mut dialog = cpui::FileDialog::open_file().title(tr!("Import project"));
+    if let Some((name, extensions)) = filter {
+        dialog = dialog.filter(tr!(name), extensions);
+    }
+    if let Some(directory) = directory {
+        dialog = dialog.directory(directory);
+    }
+    app.pending_edl_import = Some(kind);
+    crate::top_menu::show_file_dialog(app, ui, "open-edl", dialog);
+}
+
 /// The `File` menu.
 fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.menu(tr!("File")).children(|ui| {
@@ -25,30 +58,36 @@ fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
         }
         ui.menu_separator();
         if ui.menu_item(tr!("Import project (LLC)...")).clicked() {
-            // `importEdlFile('llc')`: the format is the one chosen in the menu, not guessed from the file
-            app.pending_edl_import = Some(snip_core::edl::EdlFileType::Llc);
-            crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")).filter("LosslessCut project", &["llc"]));
+            import_project(app, ui, snip_core::edl::EdlFileType::Llc);
         }
         if ui.menu_item(tr!("Export project (LLC)...")).clicked() {
             crate::menu::export_edl(app, ui, "llc");
         }
         ui.submenu(tr!("Import project")).children(|ui| {
+            use snip_core::edl::EdlFileType as E;
             for (label, kind) in [
-                ("Times in seconds (CSV)", snip_core::edl::EdlFileType::Csv),
-                ("Frame numbers (CSV)", snip_core::edl::EdlFileType::CsvFrames),
-                ("Cutlist", snip_core::edl::EdlFileType::Cutlist),
-                ("EDL", snip_core::edl::EdlFileType::Edl),
-                ("DaVinci Resolve / Final Cut Pro XML", snip_core::edl::EdlFileType::Xmeml),
-                ("Final Cut Pro FCPX / FCPXML", snip_core::edl::EdlFileType::Fcpxml),
-                ("CUE sheet file", snip_core::edl::EdlFileType::Cue),
-                ("PotPlayer Bookmarks (.pbf)", snip_core::edl::EdlFileType::Pbf),
-                ("Subtitles (SRT)", snip_core::edl::EdlFileType::Srt),
-                ("DV Analyzer Summary.txt", snip_core::edl::EdlFileType::DvAnalyzerSummaryTxt),
-                ("OpenTimelineIO", snip_core::edl::EdlFileType::Otio),
+                ("Times in seconds (CSV)", E::Csv),
+                ("Frame numbers (CSV)", E::CsvFrames),
+                ("Cutlist", E::Cutlist),
+                ("EDL", E::Edl),
+                ("Text chapters / YouTube", E::Llc), // a text prompt, see below
+                ("DaVinci Resolve / Final Cut Pro XML", E::Xmeml),
+                ("Final Cut Pro FCPX / FCPXML", E::Fcpxml),
+                ("CUE sheet file", E::Cue),
+                ("PotPlayer Bookmarks (.pbf)", E::Pbf),
+                ("Subtitles (SRT)", E::Srt),
+                ("DV Analyzer Summary.txt", E::DvAnalyzerSummaryTxt),
+                ("OpenTimelineIO", E::Otio),
             ] {
                 if ui.menu_item(tr!(label)).clicked() {
-                    app.pending_edl_import = Some(kind);
-                    crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")));
+                    if label == "Text chapters / YouTube" {
+                        // `askForYouTubeInput`: pasted chapter times, not a file
+                        if app.check_file_opened() {
+                            app.dialog = Some(crate::dialogs::Dialog::Prompt { kind: crate::dialogs::PromptKind::YoutubeChapters, fields: vec![(String::new(), String::new())], error: None });
+                        }
+                    } else {
+                        import_project(app, ui, kind);
+                    }
                 }
             }
         });

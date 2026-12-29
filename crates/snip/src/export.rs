@@ -1248,7 +1248,7 @@ pub fn file_dialog_result(app: &mut Snip, key: &'static str, paths: Vec<PathBuf>
             // the format the user chose in the menu (`importEdlFile(type)`), else one guessed from the file
             let kind = app.pending_edl_import.take().or_else(|| paths.first().and_then(|p| snip_core::edl::get_import_project_type(&p.to_string_lossy()))).unwrap_or(snip_core::edl::EdlFileType::Llc);
             if let Some(path) = paths.first() {
-                crate::actions::load_edl_file(app, path.clone(), kind, true);
+                crate::actions::load_edl_file(app, path.clone(), kind, true, app.file_duration());
             }
         }
         "save-edl" => {

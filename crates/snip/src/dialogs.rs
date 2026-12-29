@@ -69,6 +69,8 @@ pub enum PromptKind {
     ChangeFps,
     /// `selectSegmentsByLabelDialog`: a label; the segments named exactly so are selected.
     SelectByLabel,
+    /// `askForYouTubeInput`: pasted text chapters (`importEdlFile('youtube')`).
+    YoutubeChapters,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -528,7 +530,13 @@ pub fn draw_prompt(app: &mut Snip, ui: &mut Ui<'_>) {
                 fields.push((label.to_string(), String::new()));
             }
             let mut value = fields[i].1.clone();
-            let input = ui.field(*label).children(|ui| ui.text_input(&mut value).placeholder(label.to_string()).response());
+            let input = if matches!(kind, PromptKind::YoutubeChapters) {
+                // a textarea with LosslessCut's example as the placeholder
+                let example = tr!("YouTube video description\n00:00 Intro\n00:01 Chapter 2\n00:00:02.123 Chapter 3");
+                ui.textarea(&mut value).placeholder(example).multiline(5).response()
+            } else {
+                ui.field(*label).children(|ui| ui.text_input(&mut value).placeholder(label.to_string()).response())
+            };
             submitted |= input.submitted();
             let Dialog::Prompt { fields, .. } = app.dialog.as_mut().unwrap() else { return };
             fields[i].1 = value;
@@ -569,6 +577,7 @@ pub fn prompt_title(kind: &PromptKind) -> String {
         PromptKind::DownloadUrl => tr!("Download video"),
         PromptKind::ChangeFps => tr!("Change FPS"),
         PromptKind::SelectByLabel => tr!("Select segments by label"),
+        PromptKind::YoutubeChapters => tr!("Import text chapters / YouTube"),
     }
 }
 
@@ -587,6 +596,7 @@ fn prompt_fields(kind: &PromptKind) -> Vec<&'static str> {
         PromptKind::DownloadUrl => vec!["URL"],
         PromptKind::ChangeFps => vec![""],
         PromptKind::SelectByLabel => vec![""],
+        PromptKind::YoutubeChapters => vec![""],
     }
 }
 
@@ -600,6 +610,7 @@ fn prompt_description(kind: &PromptKind) -> Option<String> {
         PromptKind::ChangeFps => Some(tr!("This option lets you losslessly change the speed at which media players will play back the exported file. For example if you double the FPS, the playback speed will double (and duration will halve), however all the frames will be intact and played back (but faster). Be careful not to set it too high, as the player might not be able to keep up (playback CPU usage will increase proportionally to the speed!)")),
         PromptKind::DownloadUrl => Some(tr!("Download a video/audio from a URL (e.g. HLS/m3u8), saved as MKV. Use File → Open to preview and cut it.")),
         PromptKind::ChangeOrder { index, count } => Some(format!("{} ({index}–{count})", tr!("Enter the new position of the segment"))),
+        PromptKind::YoutubeChapters => Some(tr!("Paste or type a YouTube chapters description or textual chapter description")),
         _ => None,
     }
 }

@@ -3296,4 +3296,123 @@ mod import_1to1 {
         assert_eq!(h.app.state.segments.cut_segments.len(), before, "unchanged after a bad import");
         assert!(!toasts.is_empty(), "an error toast on screen: {toasts:?}");
     }
+    /// LosslessCut's own input and output for a `readEdlFile` case of `tests/fixtures/edl.json`.
+    fn fixture_case(name: &str) -> serde_json::Value {
+        snip_core::testing::fixture("edl")["readEdl"].as_array().unwrap().iter().find(|c| c["name"] == name).cloned().unwrap_or_else(|| panic!("fixture case {name}"))
+    }
+
+    type Seg = (f64, Option<f64>, String, Option<std::collections::BTreeMap<String, String>>);
+
+    fn segs(h: &Harness<snip::SnipApp>) -> Vec<Seg> {
+        h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end, s.name.clone(), s.tags.clone())).collect()
+    }
+
+    /// The segments as the fixture records them (`tags` without its null entries, as the parsers drop
+    /// them), clamped to `duration` as the import does (`loadCutSegments({ clampDuration: fileDuration })`
+    /// → `safeSetCutSegments`: times beyond the file are pulled in, what is left without length is a marker).
+    fn fixture_segments(out: &serde_json::Value, duration: f64) -> Vec<Seg> {
+        out.as_array().unwrap().iter().map(|s| {
+            let start = s["start"].as_f64().unwrap().clamp(0.0, duration);
+            let end = s.get("end").and_then(|e| e.as_f64()).map(|e| e.clamp(0.0, duration)).filter(|e| *e > start);
+            (start, end, s.get("name").and_then(|n| n.as_str()).unwrap_or_default().to_owned(), s.get("tags").and_then(|t| t.as_object()).map(|o| o.iter().filter_map(|(k, v)| v.as_str().map(|v| (k.clone(), v.to_owned()))).collect()))
+        }).collect()
+    }
+
+    /// Every remaining import format through the menu, from LosslessCut's own test files: the
+    /// picker carries its filter and opens in the media's directory, and the segments that appear
+    /// are exactly what LosslessCut's own parser made of the same file.
+    #[test]
+    fn every_other_format_through_the_menu_matches_losslesscut() {
+        let mut h = harness_with_video("import-all");
+        let dir = std::env::temp_dir().join(format!("snip-import-all-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let media_dir = h.app.state.file.as_ref().unwrap().path.parent().unwrap().to_path_buf();
+        let duration = h.app.state.file_duration().unwrap();
+
+        for (label, case, ext, filter) in [
+            ("Frame numbers (CSV)", "183-f.csv", "csv", Some(("CSV files", vec!["csv"]))),
+            ("Cutlist", "186-f.txt", "txt", None),
+            ("DaVinci Resolve / Final Cut Pro XML", "190-f.xml", "xml", Some(("XML files", vec!["xml"]))),
+            ("Final Cut Pro FCPX / FCPXML", "192-f.fcpxml", "fcpxml", Some(("FCPXML files", vec!["fcpxml"]))),
+            ("CUE sheet file", "195-bom.cue", "cue", Some(("CUE files", vec!["cue"]))),
+            ("PotPlayer Bookmarks (.pbf)", "200-f.pbf", "pbf", Some(("PBF files", vec!["pbf"]))),
+            ("DV Analyzer Summary.txt", "193-f.txt", "txt", Some(("DV Analyzer Summary.txt", vec!["txt"]))),
+            ("OpenTimelineIO", "206-f.otio", "otio", None),
+        ] {
+            let case = fixture_case(case);
+            let bytes: Vec<u8> = serde_json::from_value::<Vec<u8>>(case["data"].clone()).unwrap_or_else(|_| case["data"].as_str().unwrap().as_bytes().to_vec());
+            let path = dir.join(format!("import.{ext}"));
+            std::fs::write(&path, &bytes).unwrap();
+            let before = h.app.state.segments.cut_segments.len();
+            // `loadCutSegments({ append: true })` replaces the initial whole-file segment
+            let base = if before == 1 && h.app.state.segments.cut_segments[0].initial { 0 } else { before };
+
+            h.app.state.pending_file_dialogs.clear();
+            h.click(Role::MenuItem, "File");
+            h.hover(Role::MenuItem, "Import project");
+            let frame = h.click(Role::MenuItem, label);
+            let (.., dialog) = frame.file_dialog.clone().unwrap_or_else(|| panic!("{label}: no picker"));
+            let filters: Vec<(String, Vec<String>)> = dialog.filters.iter().map(|f| (f.name.clone(), f.extensions.clone())).collect();
+            let filters_expected = filter.map(|(name, exts)| vec![(name.to_owned(), exts.iter().map(|e| (*e).to_owned()).collect())]).unwrap_or_default();
+            assert_eq!(filters, filters_expected, "{label}: the picker's filter");
+            assert_eq!(dialog.directory.as_deref(), Some(media_dir.as_path()), "{label}: opened in the media's directory");
+            answer_file_dialog(&mut h, &frame, "open-edl", vec![path]);
+
+            let expected = fixture_segments(&case["out"], duration);
+            assert!(!expected.is_empty(), "{label}: the fixture case has segments");
+            assert_eq!(segs(&h)[base..], expected, "{label}");
+        }
+    }
+
+    /// "Text chapters / YouTube" is a text prompt, not a picker (`askForYouTubeInput`): the
+    /// example as the placeholder, LosslessCut's parse of the pasted text with the last chapter
+    /// running to the end of the file, and a text that parses to nothing keeps the prompt open.
+    #[test]
+    fn text_chapters_are_imported_from_pasted_text() {
+        let mut h = harness_with_video("import-youtube");
+        let duration = h.app.state.file_duration().unwrap();
+        // `loadCutSegments({ append: true })` replaces the initial whole-file segment
+        assert_eq!(segs(&h).len(), 1, "the initial segment");
+        let before = 0;
+
+        h.click(Role::MenuItem, "File");
+        h.hover(Role::MenuItem, "Import project");
+        h.click(Role::MenuItem, "Text chapters / YouTube");
+        h.frame();
+        assert!(h.app.state.pending_file_dialogs.is_empty(), "no file picker");
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Prompt { kind: snip::dialogs::PromptKind::YoutubeChapters, .. })), "{:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        assert!(h.find(Role::Dialog, &snip::tr!("Import text chapters / YouTube")).is_some(), "titled as LosslessCut's");
+        let input = h.all(Role::MultilineTextInput).into_iter().next().expect("the textarea");
+        assert!(input.rect().h > 40.0, "a textarea, not a one-line field: {:?}", input.rect());
+        assert_eq!(input.node.label(), None, "nothing typed yet");
+
+        // LosslessCut's own parse of its example (fixture `youtube`)
+        let text = "00:00 Intro\n00:01 Chapter 2\n00:00:02.123 Chapter 3";
+        h.click_at(input.center());
+        h.type_text(text);
+        h.frame();
+        let confirm = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(confirm.center());
+        h.frame();
+        h.frame();
+        assert!(h.app.state.dialog.is_none(), "the prompt closed: {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        let mut expected = fixture_segments(&snip_core::testing::fixture("edl")["youtube"][0]["out"], duration);
+        expected.last_mut().unwrap().1 = Some(duration);
+        assert_eq!(segs(&h)[before..], expected, "the chapters, the last one to the end of the file");
+
+        // A text that parses to nothing keeps the prompt open with LosslessCut's message
+        h.click(Role::MenuItem, "File");
+        h.hover(Role::MenuItem, "Import project");
+        h.click(Role::MenuItem, "Text chapters / YouTube");
+        h.frame();
+        let input = h.all(Role::MultilineTextInput).into_iter().next().expect("the textarea");
+        h.click_at(input.center());
+        h.type_text("no chapter times here");
+        h.frame();
+        let confirm = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(confirm.center());
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Prompt { error: Some(ref e), .. }) if *e == snip::tr!("Please input a valid format.")), "dialog {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        assert_eq!(segs(&h).len(), before + 3, "nothing added");
+    }
 }
