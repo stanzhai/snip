@@ -68,8 +68,23 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
     no keymap, so the keymap is checked directly; the handler each key runs is the one `press` runs).
   - **dialogs** — every dialog variant is on screen from its state.
   - **the whole cut workflow** — two segments and a marker export two stream-copied MP4s of the
-    right duration, probed with ffprobe, and the finished dialog lists them.
-- 144 tests, 0 failures (`cargo test --workspace`).
+    right duration, probed with ffprobe, and the finished dialog lists them; a saved `.llc`
+    project reopens in a fresh app with its segments, labels and tags; CSV, SRT and MPlayer EDL
+    files imported through the menu become segments.
+  - **bottom bar** — in simple and advanced mode the transport is centred and Export is on
+    screen; the Set start / Set end buttons set cut points; keyframe-cut toggles the cut mode
+    (not the invert setting); rotation cycles 360 → 0 → 90 → 180 → 270.
+  - **tracks** — the panel opens, Toggle all tracks, Include more tracks, every item of a track
+    row's menu (track info, extract one track, segments from subtitles, Toggle *type* tracks, and
+    the GPS map from a real DJI `SRT`), the stream editor's four tabs, the file editor.
+  - **subtitles** — a chosen subtitle track is read and its cue is drawn over the video at its
+    time (and not in the gaps); Default forgets it.
+  - **capture and time** — a snapshot is a real image of the current frame and gets the source's
+    mtime plus the frame's time; cover art becomes an `attached_pic` track source.
+  - **merge** — the dialog checks the files' compatibility (✓ / ⚠ with the mismatch table), and
+    merging two files makes one stream-copied file.
+- `snip/tests/api.rs` — the HTTP API over a real socket (`curl`-like raw requests).
+- 215 tests, 0 failures (`cargo test --workspace`).
 
 ## Known gaps
 
@@ -88,7 +103,14 @@ These are **not** at parity. Everything else is covered by the differential fixt
   renders through them yet; the few LosslessCut strings that use `<1>…</1>` markup render as
   plain text.
 - **Settings tuner.** Every `Control::Tuner` row opens the slider dialog and writes its key;
-  `captureFrameQuality` and `waveformHeight` have no live preview in the dialog.
+  `captureFrameQuality` and `waveformHeight` have no preview in the dialog.
+- **GPS map without a basemap.** LosslessCut draws the GPS track on OpenStreetMap tiles (Leaflet,
+  network). Snip draws the same points, markers and popup on an offline canvas fitted to the
+  track's bounds; there are no tiles and it makes no network request.
+- **HTTP API.** Served on `127.0.0.1` with `--http-api[=<port>]` as in `docs/api.md`: the three
+  routes, the browser guard, `export-start`/`export-complete` and client-disconnect abort are
+  tested over a real socket. Express's exact error-page bytes are not reproduced (status and
+  content type are).
 
 ## Release
 
