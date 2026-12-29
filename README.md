@@ -49,7 +49,13 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
 - `snip-media/tests/cut.rs` — generates an MP4 with ffmpeg, cuts 2..5 s through `cut_multiple`
   (the function the Export button calls), probes the result: ~3 s, `h264+aac` copied, decodes.
 - `snip/tests/render.rs` — renders the real `SnipApp::ui` offscreen and asserts the layout is
-  drawn (not a blank surface) and the job waker is set on the first frame.
+  drawn (not a blank surface), the job waker is set on the first frame, a file opens through the
+  UI, and `SNIP_VIDEO=<path>` plays a real video (seek, play, dump a frame).
+- `snip/tests/ui.rs` — 1:1 through `cpui-test`'s harness, which acts as a user and as assistive
+  technology do: clicks the play button **by its accessible name** and the clock advances; every
+  toolbar button is a named `Button`; the keymap resolves `space` and `Cmd+,`; **every dialog
+  variant is on screen** from its state; and the whole cut workflow (seek → set start → set end →
+  export sheet → run) yields a stream-copied MP4 of the right duration, probed with ffprobe.
 
 ## Known gaps
 
