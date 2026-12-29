@@ -622,6 +622,12 @@ impl Snip {
             }
         }
         let Some(snapshot) = self.player.as_ref().map(|p| p.state.lock().expect("player state").clone()) else { return };
+        if self.playing && !snapshot.playing {
+            // `onPlayingChange(false)`: when playback stops, `commandedTime` takes over from the
+            // player clock, so it must hold the frame the user is actually looking at.
+            self.player_time = snapshot.position;
+            self.commanded_time = snapshot.position;
+        }
         self.playing = snapshot.playing;
         if self.playing {
             self.player_time = snapshot.position;

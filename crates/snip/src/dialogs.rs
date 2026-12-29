@@ -227,6 +227,10 @@ pub enum Dialog {
     YoutubeChapters {
         text: String,
     },
+    /// `openSendReportDialog`: the problem report, with its text to include.
+    Report {
+        text: String,
+    },
     Finished {
         kind: FinishedKind,
         paths: Vec<String>,
@@ -276,6 +280,7 @@ impl Dialog {
             Dialog::Alert { .. } => "alert",
             Dialog::FileOpenAction { .. } => "file-open-action",
             Dialog::YoutubeChapters { .. } => "youtube",
+            Dialog::Report { .. } => "report",
             Dialog::Finished { .. } => "finished",
             Dialog::SegmentTags { .. } => "segment-tags",
             Dialog::TracksFilter { .. } => "tracks-filter",
@@ -329,6 +334,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         "alert" => draw_alert(app, ui),
         "file-open-action" => draw_file_open_action(app, ui),
         "youtube" => draw_youtube(app, ui),
+        "report" => draw_report(app, ui),
         "finished" => draw_finished(app, ui),
         "segment-tags" => crate::segment_list::draw_tags(app, ui),
         "tracks-filter" => crate::tracks_ui::draw_filter(app, ui),
@@ -544,6 +550,34 @@ fn draw_file_open_action(app: &mut Snip, ui: &mut Ui<'_>) {
                 app.dialog = None;
             }
         }
+    }
+}
+
+/// `openSendReportDialog`: instructions, "Include the following text:" with a copy button, and the
+/// editable report.
+fn draw_report(app: &mut Snip, ui: &mut Ui<'_>) {
+    let text = match app.dialog.as_ref() {
+        Some(Dialog::Report { text }) => text.clone(),
+        _ => return,
+    };
+    ui.dialog("report").title(tr!("Send problem report")).children(|ui| {
+        ui.text(tr!("If you're having a problem or question about LosslessCut, please first check the links in the Help menu. If you cannot find any resolution, you may ask a question in GitHub discussions or on Discord."));
+        ui.text(tr!("If you believe that you found a bug in LosslessCut, you may report a bug."));
+        ui.row().items_center().gap(8).children(|ui| {
+            ui.text(tr!("Include the following text:"));
+            if ui.button(tr!("Copy to clipboard")).outline().small().clicked() {
+                ui.copy_text(text.clone());
+            }
+        });
+        ui.text(tr!("You might want to redact any sensitive information like paths.")).text_sm().muted();
+        let mut value = text;
+        ui.textarea(&mut value).h(220);
+        if ui.button(tr!("Close")).clicked() {
+            close(app);
+        }
+    });
+    if ui.dialog_dismissed("report") {
+        close(app);
     }
 }
 

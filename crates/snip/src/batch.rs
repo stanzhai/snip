@@ -60,12 +60,6 @@ pub fn jump(app: &mut Snip, direction: i32, also_open: bool, ui: &mut Ui<'_>) {
     }
 }
 
-pub fn open_selected(app: &mut Snip, ui: &mut Ui<'_>) {
-    if let Some(path) = app.selected_batch_files.first().cloned() {
-        open_single_file(app, &path, ui);
-    }
-}
-
 /// `batchOpenSingleFile`: no-op while working or when already open.
 pub fn open_single_file(app: &mut Snip, path: &str, ui: &mut Ui<'_>) {
     if app.working.is_some() || opened_path(app).as_deref() == Some(path) {

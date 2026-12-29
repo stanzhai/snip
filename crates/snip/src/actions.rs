@@ -185,9 +185,15 @@ pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
         Command::JumpSeekNextSegment => jump_segment(app, Jump::Next, true),
 
         // ------------------------------------------------------------ tracks
-        Command::ToggleStreamsSelector | Command::ShowStreamsSelector => {
+        Command::ToggleStreamsSelector => {
             if app.check_file_opened() {
                 app.view.tracks_open = !app.view.tracks_open;
+            }
+        }
+        // `handleShowStreamsSelectorClick` (Edit > Tracks): shows the panel, never toggles it closed.
+        Command::ShowStreamsSelector => {
+            if app.check_file_opened() {
+                app.view.tracks_open = true;
             }
         }
         Command::ShowIncludeExternalStreamsDialog => {
@@ -311,11 +317,13 @@ pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
         Command::BatchNextFile => batch::jump(app, 1, false, ui),
         Command::BatchOpenPreviousFile => batch::jump(app, -1, true, ui),
         Command::BatchOpenNextFile => batch::jump(app, 1, true, ui),
+        // `concatBatch` (Tools > Merge/concatenate, and the batch "merge" button): pick files to add
+        // to the batch until there are two, then show the merge dialog.
         Command::BatchOpenSelectedFile => {
             if app.batch_files.len() >= 2 {
                 crate::export::open_concat_dialog(app);
             } else {
-                batch::open_selected(app, ui);
+                crate::top_menu::show_file_dialog(app, ui, "open-files", cpui::FileDialog::open_files().title(crate::tr!("Open file")).filter("Media files", &MEDIA_EXTENSIONS));
             }
         }
         Command::CloseCurrentFile => close_file(app),
@@ -328,10 +336,7 @@ pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
         Command::ToggleDarkMode => toggle_dark_mode(app),
         Command::OpenFilesDialog => crate::top_menu::show_file_dialog(app, ui, "open-files", cpui::FileDialog::open_files().title(crate::tr!("Open file")).filter("Media files", &MEDIA_EXTENSIONS)),
         Command::OpenDirDialog => crate::top_menu::show_file_dialog(app, ui, "open-dir", cpui::FileDialog::open_folder().title(crate::tr!("Open folder"))),
-        Command::OpenSendReportDialog => {
-            let report = format!("Snip on {}\nOpened file: {}", crate::util::platform(), app.file.as_ref().map(|f| f.path.display().to_string()).unwrap_or_else(|| "-".into()));
-            app.dialog = Some(Dialog::Alert { title: crate::tr!("Report"), message: report });
-        }
+        Command::OpenSendReportDialog => app.dialog = Some(Dialog::Report { text: build_problem_report(app, None) }),
         Command::DetectBlackScenes => detect_dialog(app, DetectKind::Black),
         Command::DetectSilentScenes => detect_dialog(app, DetectKind::Silence),
         Command::DetectSceneChanges => detect_dialog(app, DetectKind::Scene),
@@ -1184,3 +1189,37 @@ pub fn close_file(app: &mut Snip) {
     confirm_action(app, ConfirmAction::CloseFile);
 }
 
+
+/// `openSendReportDialog`: the report text. `err` is the error the report is about (`None` from the
+/// Help menu → "No error occurred."), then the app state as JSON, as LosslessCut lays it out:
+/// the common settings (everything but the key bindings) with the ffmpeg version, the open file,
+/// its format and streams, the tracks kept per file, the cut segments, the rotation and flags.
+pub fn build_problem_report(app: &Snip, err: Option<&str>) -> String {
+    use serde_json::json;
+    let error_text = err.unwrap_or("No error occurred.");
+    let mut common = app.cfg.to_value();
+    if let Some(obj) = common.as_object_mut() {
+        obj.remove("keyBindings");
+    }
+    let state = json!({
+        // `...commonSettings`
+        "settings": common,
+        "ffmpegVersion": app.ffmpeg_info.as_deref().map(|s| s.lines().find(|l| l.contains("ffmpeg version")).map(|l| l.trim().to_owned()).unwrap_or_else(|| s.trim().to_owned())),
+        "filePath": app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()),
+        "fileFormat": app.file.as_ref().map(|f| f.meta.format.clone()),
+        "externalFilesMeta": app.external_files.iter().map(|(p, m)| (p.clone(), json!({ "format": m.format, "streams": m.streams.len() }))).collect::<serde_json::Map<String, serde_json::Value>>(),
+        "mainStreams": app.file.as_ref().map(|f| f.meta.streams.iter().map(|s| json!({ "index": s.index, "codec_type": s.codec_type.as_str(), "codec_name": s.codec_name })).collect::<Vec<_>>()),
+        "copyStreamIdsByFile": app.copied_stream_ids,
+        "cutSegments": app.segments.cut_segments.iter().map(|s| json!({ "start": s.start, "end": s.end })).collect::<Vec<_>>(),
+        "rotation": app.rotation,
+        "shortestFlag": app.shortest_flag,
+        "exportMode": format!("{:?}", crate::top_menu::ExportMode::from_config(&app.cfg)),
+    });
+    let report = json!({
+        "err": err,
+        "state": state,
+        "platform": crate::util::platform(),
+        "version": env!("CARGO_PKG_VERSION"),
+    });
+    format!("{error_text}\n\nApp state:\n{}", serde_json::to_string_pretty(&report).unwrap_or_default())
+}

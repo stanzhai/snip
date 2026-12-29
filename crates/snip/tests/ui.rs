@@ -203,3 +203,173 @@ fn cut_workflow_exports_a_verified_file() {
     assert_eq!(codecs, vec!["h264", "aac"], "streams copied, not re-encoded: {codecs:?}");
     let _ = std::fs::remove_dir_all(&out_dir);
 }
+
+/// The primary split workflow with the mouse, as a user does it: click `Set start`, seek,
+/// click `Set end`. These are LosslessCut's main cutting controls (`BottomBar.tsx`).
+#[test]
+fn clicking_set_start_and_set_end_creates_a_segment() {
+    let mut h = harness_with_video("split");
+    use cpui::Action as _;
+    let set_start = snip::testing::action_title(&h.app.state, Command::SetCutStart);
+    let set_end = snip::testing::action_title(&h.app.state, Command::SetCutEnd);
+    h.app.state.seek_abs(Some(1.0));
+    h.frame();
+    h.click(Role::Button, &set_start);
+    h.frame();
+    let app = &h.app.state;
+    assert_eq!(app.segments.cut_segments.len(), 1, "Set start creates the current segment");
+    assert_eq!(app.segments.current_cut_seg().map(|s| s.start), Some(1.0), "start at the seeked time");
+    h.app.state.seek_abs(Some(3.0));
+    h.frame();
+    h.click(Role::Button, &set_end);
+    h.frame();
+    let seg = h.app.state.segments.current_cut_seg().cloned().expect("segment");
+    assert_eq!((seg.start, seg.end), (1.0, Some(3.0)), "cut points at the seeked times");
+}
+
+/// The user's flow: play, pause, `Set start`. The cut point must land on the frame the user is
+/// looking at when paused, not on wherever the last seek was (`onPlayingChange(false)` sets
+/// `commandedTime` from the player clock; without it every cut after a pause lands on a stale time).
+#[test]
+fn cut_point_after_pause_lands_on_the_paused_frame() {
+    let mut h = harness_with_video("pause-cut");
+    // Seek to 2 s so a stale commanded time would be obvious, then play.
+    h.app.state.seek_abs(Some(2.0));
+    h.frame();
+    h.click(Role::Button, &play_button_name(&h.app.state));
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while h.app.state.player_time < 3.5 && std::time::Instant::now() < deadline {
+        h.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(h.app.state.playing, "playing");
+    let played_to = h.app.state.player_time;
+    assert!(played_to > 3.0, "played past the seek: {played_to}");
+    // Pause.
+    h.click(Role::Button, &play_button_name(&h.app.state));
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while h.app.state.playing && std::time::Instant::now() < deadline {
+        h.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(!h.app.state.playing, "paused");
+    let paused_at = h.app.state.player_time;
+    // Set start by the mouse, as the user does.
+    let set_start = snip::testing::action_title(&h.app.state, Command::SetCutStart);
+    h.click(Role::Button, &set_start);
+    h.frame();
+    let start = h.app.state.segments.current_cut_seg().expect("segment").start;
+    assert!((start - paused_at).abs() < 0.05, "cut start {start} must be the paused frame {paused_at}, not the stale seek 2.0");
+}
+
+/// Every menu item, clicked through the real menu bar as a user does, does its job.
+/// A menu that renders but whose items do nothing is exactly "菜单功能没实现".
+mod menu_1to1 {
+    use super::*;
+
+    /// Open a top-level menu by its name and return the items it shows.
+    fn open_menu(h: &mut Harness<snip::SnipApp>, menu: &str) -> Vec<String> {
+        h.click(Role::MenuItem, menu);
+        h.all(Role::MenuItem).into_iter().map(|e| e.name().unwrap_or("").to_owned()).collect()
+    }
+
+    /// Click `menu > item` and return the app state after the frames it needs.
+    fn dialog_key(h: &Harness<snip::SnipApp>) -> String {
+        h.app.state.dialog.as_ref().map(|d| d.key().to_owned()).unwrap_or_default()
+    }
+
+    #[test]
+    fn menu_bar_has_every_losslesscut_menu() {
+        let mut h = harness_with_video("menu-bar");
+        for menu in ["File", "Edit", "Segments", "View", "Tools", "Help"] {
+            assert!(h.find(Role::MenuItem, menu).is_some(), "menu {menu} on the bar");
+            let items = open_menu(&mut h, menu);
+            assert!(!items.is_empty(), "{menu} opens and shows items");
+            h.key(cpui::Key::Escape);
+            h.frame();
+        }
+    }
+
+    /// Edit > Tracks: `Edit tracks / metadata tags` always shows the tracks panel
+    /// (`handleShowStreamsSelectorClick` = `setStreamsSelectorShown(true)`) — it used to toggle, so
+    /// calling it again closed it. The panel is a modal sheet in LosslessCut too (`Dialog.Root` in
+    /// App.tsx), so it covers the in-window menu bar while open; `Extract all tracks` confirms first.
+    #[test]
+    fn edit_tracks_items_show_the_panel_and_offer_extraction() {
+        let mut h = harness_with_video("menu-tracks");
+        assert!(!h.app.state.view.tracks_open);
+        h.click(Role::MenuItem, "Edit");
+        h.hover(Role::MenuItem, "Tracks");
+        h.click(Role::MenuItem, "Edit tracks / metadata tags");
+        h.frame();
+        assert!(h.app.state.view.tracks_open, "tracks panel opened");
+        assert_eq!(h.all(Role::Dialog).len(), 1, "drawn as a modal dialog");
+        // Close it (Escape), then Extract all tracks → the confirmation dialog.
+        h.key(cpui::Key::Escape);
+        h.frame();
+        h.frame();
+        assert!(!h.app.state.view.tracks_open, "Escape closes the panel: dialog={:?}", h.app.state.dialog_opened);
+        h.click(Role::MenuItem, "Edit");
+        h.hover(Role::MenuItem, "Tracks");
+        h.click(Role::MenuItem, "Extract all tracks");
+        h.frame();
+        let key = h.app.state.dialog.as_ref().map(|d| d.key()).unwrap_or_default();
+        assert_eq!(key, "confirm", "extract asks to confirm first");
+    }
+
+    /// `concatBatch` (Tools > Merge/concatenate files): with fewer than two batch files it opens
+    /// the file picker to add some. It used to call `batch::open_selected`, a no-op with nothing
+    /// selected, so the menu item did nothing.
+    #[test]
+    fn merge_concatenate_opens_the_file_picker() {
+        let mut h = harness_with_video("menu-merge");
+        assert!(h.app.state.batch_files.len() < 2, "fewer than two batch files");
+        h.click(Role::MenuItem, "Tools");
+        h.click(Role::MenuItem, "Merge/concatenate files");
+        h.frame();
+        let requested: Vec<&str> = h.app.state.pending_file_dialogs.iter().map(|k| k.as_ref()).collect();
+        assert!(requested.contains(&"open-files"), "the file picker was requested: {requested:?}");
+    }
+
+    /// Items that open a dialog: each must put that dialog on screen.
+    #[test]
+    fn items_that_open_a_dialog_open_it() {
+        let mut h = harness_with_video("menu-dialogs");
+        // (menu, item, dialog key) — LosslessCut's dialog for the command.
+        for (menu, label, key) in [
+            ("File", "Settings", "settings"),
+            ("Segments", "Create num segments", "prompt"),
+            ("Segments", "Create fixed duration segments", "prompt"),
+            ("Segments", "Create byte sized segments", "prompt"),
+            ("Segments", "Create random segments", "prompt"),
+            ("Segments", "Shift all segments on timeline", "prompt"),
+            ("Segments", "Select segments by label", "prompt"),
+            ("Segments", "Select segments by expression", "prompt"),
+            ("Segments", "Edit segments by expression", "prompt"),
+            ("Tools", "Set custom start offset/timecode", "prompt"),
+            ("Tools", "Detect black scenes", "detect"),
+            ("Tools", "Detect silent scenes", "detect"),
+            ("Tools", "Detect scene changes", "detect"),
+            ("Help", "Keyboard & mouse shortcuts", "shortcuts"),
+            ("Help", "Report an error", "report"),
+        ] {
+            snip::dialogs::close(&mut h.app.state);
+            h.frame();
+            assert!(dialog_key(&h).is_empty(), "{menu} > {label}: precondition, no dialog open (had {})", dialog_key(&h));
+            // Open once, check the label is on it, click it (a second click on the bar would close it).
+            // "Parent > Sub" opens a submenu first, by hovering it as a user does.
+            let (top, sub) = menu.split_once(" > ").unwrap_or((menu, ""));
+            h.click(Role::MenuItem, top);
+            if !sub.is_empty() {
+                h.hover(Role::MenuItem, sub);
+            }
+            assert!(h.all(Role::MenuItem).into_iter().any(|e| e.name() == Some(label)), "{menu} > {label} is on the menu");
+            h.click(Role::MenuItem, label);
+            h.frame();
+            let shown = !dialog_key(&h).is_empty();
+            assert!(shown, "{menu} > {label} opened nothing (dialog key was empty)");
+            println!("OK {menu} > {label} -> {}", dialog_key(&h));
+            assert_eq!(dialog_key(&h), key, "{menu} > {label} opens the right dialog");
+        }
+    }
+}
