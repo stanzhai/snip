@@ -717,6 +717,7 @@ mod segment_list_1to1 {
         let mut h = seeded("segs-ctx-dup");
         open_context_menu(&mut h, 1);
         h.click(Role::MenuItem, "Duplicate segment");
+        h.frame();
         assert_eq!(segs(&h).len(), 4, "duplicated");
         assert_eq!((segs(&h)[3].0, segs(&h)[3].1), (2.5, Some(3.5)), "the copy, at the end");
         assert_eq!(h.app.state.segments.current_seg_index, 3, "and current");
@@ -815,5 +816,96 @@ mod segment_list_1to1 {
         h.click_at(remove.center());
         h.frame();
         assert_eq!(segs(&h).len(), 2, "then removed");
+    }
+}
+
+/// The timeline, driven with the mouse as a user drives it: click to seek, the wheel to seek and
+/// zoom, and Shift+drag on a cutpoint to resize the current segment.
+mod timeline_1to1 {
+    use super::*;
+
+    /// A point on the timeline at `time`, in its segments band.
+    fn at(h: &Harness<snip::SnipApp>, time: f64) -> (f32, f32) {
+        let (rect, metrics) = h.app.state.timeline_rect.clone().expect("the timeline was drawn");
+        (rect.x + metrics.x_of(time), rect.y + rect.h - 10.0)
+    }
+
+    /// Two segments [0.5,1.5] [2.5,3.5], the first current, selected.
+    fn seeded(tag: &str) -> Harness<snip::SnipApp> {
+        let mut h = harness_with_video(tag);
+        let d = h.app.state.file_duration();
+        {
+            let s = &mut h.app.state.segments;
+            s.cut_segments.clear();
+            for (start, end) in [(0.5, 1.5), (2.5, 3.5)] {
+                s.add_segment(start, d, false);
+                s.set_cut_end(end, d).expect("set end");
+            }
+            for seg in &mut s.cut_segments {
+                seg.selected = true;
+            }
+            s.current_seg_index = 0;
+        }
+        h.frame();
+        h
+    }
+
+    #[test]
+    fn clicking_the_timeline_seeks() {
+        let mut h = seeded("tl-click");
+        let t0 = h.app.state.commanded_time;
+        h.click_at(at(&h, 2.0));
+        assert!((h.app.state.commanded_time - 2.0).abs() < 0.05, "clicked at 2 s, sought there (was {t0}): {}", h.app.state.commanded_time);
+    }
+
+    #[test]
+    fn wheel_seeks_and_ctrl_wheel_zooms() {
+        // Plain wheel: seeks (the default `invertTimelineScroll` off → down is forwards).
+        let mut h = seeded("tl-wheel");
+        h.app.state.seek_abs(Some(1.0));
+        h.frame();
+        let at = at(&h, 2.0);
+        let before = h.app.state.commanded_time;
+        h.scroll_at(at, 0.0, 3.0);
+        let after = h.app.state.commanded_time;
+        assert!(after != before, "the wheel sought: {before} → {after}");
+        // The zoom modifier, held, + wheel: zooms in around the cursor. The default is `ctrl`,
+        // which on macOS is ⌃ (`ctrlKey`); the harness holds ⌘, which is `meta`, so bind zoom to
+        // meta for this check — the mapping of each modifier is LosslessCut's exact `keyMap`.
+        use snip_core::timeline::ModifierKey;
+        let zoom = h.app.state.zoom_unrounded;
+        h.app.state.cfg.mouse_wheel_zoom_modifier_key = ModifierKey::Meta;
+        h.hold_command(true);
+        h.scroll_at(at, 0.0, -3.0);
+        h.hold_command(false);
+        assert!(h.app.state.zoom_unrounded > zoom, "meta+wheel zooms in (zoom = floor(zoomUnrounded), as LosslessCut): {zoom} → {}", h.app.state.zoom_unrounded);
+        // And the default binding (`ctrl`) answers ⌃, not ⌘: on macOS ⌘ must not zoom.
+        let zoom = h.app.state.zoom();
+        h.app.state.cfg.mouse_wheel_zoom_modifier_key = ModifierKey::Ctrl;
+        h.hold_command(true);
+        h.scroll_at(at, 0.0, 3.0);
+        h.hold_command(false);
+        assert_eq!(h.app.state.zoom(), zoom, "⌘ is meta, not ctrl: no zoom");
+    }
+
+    #[test]
+    fn shift_drag_resizes_the_current_segment() {
+        let mut h = seeded("tl-drag");
+        // Shift+drag the end cutpoint of the current segment [0.5,1.5] from 1.5 to 2.2.
+        h.hold_shift(true);
+        h.drag_at(at(&h, 1.5), at(&h, 2.2));
+        h.hold_shift(false);
+        let seg = h.app.state.segments.cut_segments[0].clone();
+        assert!((seg.start - 0.5).abs() < 1e-9, "start untouched: {}", seg.start);
+        assert!((seg.end.unwrap() - 2.2).abs() < 0.1, "end dragged to 2.2: {:?}", seg.end);
+    }
+
+    /// Right click on the timeline opens the "Seek to timecode" prompt.
+    #[test]
+    fn right_click_opens_seek_to_timecode() {
+        let mut h = seeded("tl-right");
+        h.secondary_click_at(at(&h, 1.0));
+        h.frame();
+        assert_eq!(h.app.state.dialog.as_ref().map(|d| d.key()), Some("prompt"), "seek to timecode prompt");
     }
 }

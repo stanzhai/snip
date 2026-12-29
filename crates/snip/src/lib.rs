@@ -16,7 +16,7 @@ mod palette;
 mod segment_list;
 mod settings;
 mod shortcuts;
-mod timeline;
+pub mod timeline;
 mod top_menu;
 mod tracks;
 mod tracks_ui;

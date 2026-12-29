@@ -32,21 +32,28 @@ impl Drag {
 }
 
 /// Geometry of the drawn window.
-struct Metrics {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Metrics {
     /// Time at the left edge.
-    scroll: f64,
+    pub scroll: f64,
     /// Seconds visible across the width.
-    zoomed: f64,
-    width: f32,
-    height: f32,
+    pub zoomed: f64,
+    pub width: f32,
+    pub height: f32,
 }
 
 impl Metrics {
-    fn x_of(&self, time: f64) -> f32 {
+    /// The metrics for the app's current scroll and zoom across `width` pixels.
+    pub fn for_app(app: &Snip, width: f32) -> Self {
+        let duration = app.duration_non_zero();
+        Metrics { scroll: app.timeline_scroll, zoomed: duration / app.zoom(), width, height: 0.0 }
+    }
+
+    pub fn x_of(&self, time: f64) -> f32 {
         ((time - self.scroll) / self.zoomed * self.width as f64) as f32
     }
 
-    fn time_at(&self, x: f32) -> f64 {
+    pub fn time_at(&self, x: f32) -> f64 {
         self.scroll + x as f64 / self.width as f64 * self.zoomed
     }
 }
@@ -101,6 +108,9 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         draw_images(app, ui, &metrics, waveform_height, thumbnail_height, &palette);
         draw_track(app, ui, &metrics, &palette, &keyframes, images_height)
     });
+    // Where the timeline is on screen this frame, with its time↔pixel mapping (tests, and the
+    // drag handlers that need to convert a pointer position to a time).
+    app.timeline_rect = Some((response.rect(), Metrics { scroll: app.timeline_scroll, zoomed, width: response.rect().w, height: response.rect().h }));
 
     if let Some(time) = hovered_time.filter(|_| response.hovered()) {
         let text = format!("{}{}", app.format_timecode(time + app.start_time_offset, false, false), app.hover_segment_label(time));
