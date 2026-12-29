@@ -196,6 +196,8 @@ pub struct Snip {
     pub shortest_flag: bool,
     /// `encBitrate` of the export sheet (`None`: off).
     pub enc_custom_bitrate: Option<u32>,
+    /// The OpenStreetMap tiles of the GPS map.
+    pub gps_tiles: crate::gps_map::TileCache,
     /// `encBitrate` as typed in the export sheet, which ignores what is not a positive number.
     pub enc_bitrate_text: String,
     pub always_concat_multiple_files: bool,
@@ -380,6 +382,7 @@ impl Snip {
             zoom_window_start_time: 0.0,
             shortest_flag: false,
             enc_custom_bitrate: None,
+            gps_tiles: crate::gps_map::TileCache::new(),
             enc_bitrate_text: String::new(),
             always_concat_multiple_files: false,
             current_file_export_count: 0,

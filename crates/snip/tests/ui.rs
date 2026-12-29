@@ -2686,7 +2686,7 @@ mod track_row_menu_1to1 {
 
     /// A DJI flight log: `DJI_<n>SRT` is the file name the probe recognises as a GPS track; the cues are
     /// in DJI's format 1.
-    fn dji_srt(tag: &str) -> std::path::PathBuf {
+    pub(super) fn dji_srt(tag: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("snip-dji-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("DJI_001.SRT");
@@ -2707,7 +2707,7 @@ mod track_row_menu_1to1 {
         v.into_iter().map(|(_, b)| b).collect()
     }
 
-    fn harness_with_file(tag: &str, path: &std::path::PathBuf) -> Harness<snip::SnipApp> {
+    pub(super) fn harness_with_file(tag: &str, path: &std::path::PathBuf) -> Harness<snip::SnipApp> {
         let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
         let (_, mut app) = snip::testing::build_for_test(&cli);
         app.state.ff = snip_media::FfPaths::discover(None).expect("ffmpeg");
@@ -2723,7 +2723,7 @@ mod track_row_menu_1to1 {
     }
 
     /// Right-click the first track row of the tracks panel.
-    fn open_track_row_menu(h: &mut Harness<snip::SnipApp>) {
+    pub(super) fn open_track_row_menu(h: &mut Harness<snip::SnipApp>) {
         assert!(snip::testing::press(&mut h.app, "showStreamsSelector"));
         h.frame();
         h.frame();
@@ -3752,5 +3752,53 @@ mod markup_1to1 {
         assert_eq!(snip::i18n::tp("Files merged with warning(s)", 3, &[]), "Files merged with warnings");
         assert_eq!(snip::i18n::tp("Output name(s):", 1, &[]), "Output file name:");
         assert_eq!(snip::i18n::tp("Output name(s):", 2, &[]), "Output file names:");
+    }
+}
+
+mod gps_tiles_1to1 {
+    //! The GPS map's OpenStreetMap tiles, really fetched once by hand (`--ignored`): the tiles of
+    //! the view arrive, decode, and make a basemap that is not the blank background. Run with
+    //! `SNIP_TILE_URL` pointing at a local tile server when openstreetmap.org is not reachable, e.g.
+    //! a script answering every `/z/x/y.png` with a 256×256 PNG.
+    use super::track_row_menu_1to1::{dji_srt, harness_with_file, open_track_row_menu};
+    use super::*;
+
+    #[test]
+    #[ignore = "fetches tiles from tile.openstreetmap.org"]
+    fn the_opensstreetmap_tiles_arrive_under_the_track() {
+        let path = dji_srt("gps-tiles");
+        let mut h = harness_with_file("gps-tiles", &path);
+        h.app.state.gps_tiles.offline = false;
+        open_track_row_menu(&mut h);
+        h.click(Role::MenuItem, "Show GPS map");
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // centred on the first point, zoom 16, as the Leaflet map
+        h.frame();
+        assert_eq!(h.app.state.gps_tiles.zoom(), 16, "centred on the first point, zoom 16, as the Leaflet map");
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.gps_tiles.loaded() < 4 && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let loaded = h.app.state.gps_tiles.loaded();
+        assert!(loaded >= 4, "the 480×420 view spans at least 2×2 tiles; {loaded} arrived (online?)");
+        h.frame();
+        let composed = h.app.state.gps_tiles.composed().expect("the basemap is composed").clone();
+        assert_eq!(composed.size(), (480, 420));
+        let blank = 0xe9e5dc_u32.to_be_bytes();
+        assert!(composed.rgba().chunks_exact(4).any(|px| px != blank), "the tiles are in the view's pixels");
+        // zooming out keeps the centre and fetches the other zoom's tiles
+        let before = h.app.state.gps_tiles.center();
+        let zoom_out = h.all(Role::Button).into_iter().find(|b| b.name() == Some("−")).expect("Zoom out");
+        h.click_at(zoom_out.center());
+        h.frame();
+        assert_eq!(h.app.state.gps_tiles.zoom(), 15);
+        let after = h.app.state.gps_tiles.center();
+        assert!((after.0 / before.0 - 0.5).abs() < 1e-9 && (after.1 / before.1 - 0.5).abs() < 1e-9, "the same place at half the pixels: {before:?} -> {after:?}");
+        assert!(h.all(Role::Button).iter().any(|b| b.name() == Some("© OpenStreetMap contributors")), "the attribution");
     }
 }

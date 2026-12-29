@@ -10,7 +10,7 @@ name = "snip"
 path = "src/main.rs"
 
 [dependencies]
-cpui = { workspace = true, features = ["jpeg", "word-break"] }
+cpui = { workspace = true, features = ["jpeg", "png", "word-break"] }
 snip-core = { path = "../snip-core" }
 snip-media = { path = "../snip-media" }
 serde.workspace = true

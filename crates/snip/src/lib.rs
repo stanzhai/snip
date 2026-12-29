@@ -261,6 +261,9 @@ pub mod testing {
             .locale(Locale::en())
             .themes(super::palette::light_theme(), super::palette::dark_theme());
         let state = Snip::new(cfg, PathBuf::from("config.json"), ff, None);
+        let mut state = state;
+        // no network from the tests; the one test of the real tiles turns it back on
+        state.gps_tiles.offline = true;
         let files = resolve_cli_file_args(&cli.files(), "").into_iter().map(PathBuf::from).collect();
         let api = state.api.clone();
         (

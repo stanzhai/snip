@@ -1054,7 +1054,7 @@ pub fn show_gps_map(app: &mut Snip, path: &str, stream_id: u32) {
     if app.working.is_some() {
         return;
     }
-    app.dialog = Some(Dialog::GpsMap { path: path.to_owned(), stream_id, points: None, error: None, popup: None });
+    app.dialog = Some(Dialog::GpsMap { path: path.to_owned(), stream_id, points: None, error: None, popup: None, drag: None });
     read_subtitle_track(app, std::path::PathBuf::from(path), stream_id, JobKind::GpsMap, |srt| {
         snip_core::tracks::load_gps_track(&srt).map(|points| points.iter().map(|p| serde_json::to_string(p).expect("gps point")).collect())
     });

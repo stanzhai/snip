@@ -251,7 +251,7 @@ fn plays_the_real_video_and_dumps_a_frame() {
             }).collect::<String>();
             let points = snip_core::tracks::load_gps_track(&srt).expect("parsed");
             let path = app.state.file.as_ref().map(|f| f.path.to_string_lossy().into_owned()).expect("file");
-            app.state.dialog = Some(snip::dialogs::Dialog::GpsMap { path, stream_id: 0, points: Some(points), error: None, popup: Some(15) });
+            app.state.dialog = Some(snip::dialogs::Dialog::GpsMap { path, stream_id: 0, points: Some(points), error: None, popup: Some(15), drag: None });
         } else {
         assert!(snip::testing::press(&mut app, &cmd), "pressed {cmd}"); }
         for _ in 0..40 { ctx.frame(&mut target, &mut app); std::thread::sleep(std::time::Duration::from_millis(25)); }

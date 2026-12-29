@@ -289,6 +289,8 @@ pub enum Dialog {
         points: Option<Vec<snip_core::tracks::GpsPoint>>,
         error: Option<String>,
         popup: Option<usize>,
+        /// A drag of the map: where the pointer went down, and where it was last.
+        drag: Option<((f32, f32), (f32, f32))>,
     },
     Json {
         title: String,
