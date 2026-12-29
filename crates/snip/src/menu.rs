@@ -183,7 +183,7 @@ fn tools_menu(ui: &mut Ui<'_>) {
 }
 
 /// The `Help` menu.
-fn help_menu(ui: &mut Ui<'_>) {
+fn help_menu(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.menu(tr!("Help")).children(|ui| {
         let links = [
             ("How to use", "https://losslesscut.app/go/usage"),
@@ -203,15 +203,13 @@ fn help_menu(ui: &mut Ui<'_>) {
         ui.menu_separator();
         action(ui, "Report an error", Command::OpenSendReportDialog);
         ui.menu_separator();
+        // Reveals `config.json` in the file manager (`configStore.getPath`). It opened nothing:
+        // the path was an empty string.
         if ui.menu_item(tr!("Configuration file")).clicked() {
-            let _ = crate::util::show_in_folder(std::path::Path::new(&app_config_path(ui)));
+            let path = app.cfg_path.clone();
+            let _ = crate::util::show_in_folder(std::path::Path::new(&path));
         }
     });
-}
-
-fn app_config_path(ui: &Ui<'_>) -> String {
-    let _ = ui;
-    String::new()
 }
 
 /// Draws the whole menu bar.
@@ -226,6 +224,6 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             ui.menu_item(tr!("Toggle dark mode")).action(Command::ToggleDarkMode);
         });
         tools_menu(ui);
-        help_menu(ui);
+        help_menu(app, ui);
     });
 }

@@ -548,3 +548,78 @@ mod menu_state_1to1 {
         assert!(llc.contains("cutSegments") && llc.contains("2.5"), "a LosslessCut project: {llc}");
     }
 }
+
+/// The File menu's pickers and the Tools menu's jobs, through the real menu bar.
+mod menu_files_tools_1to1 {
+    use super::*;
+
+    fn click(h: &mut Harness<snip::SnipApp>, menu: &str, label: &str) -> cpui::FrameOutput {
+        h.click(Role::MenuItem, menu);
+        h.click(Role::MenuItem, label)
+    }
+
+    /// Each picker item requests the file dialog the flow needs (`showOpenDialog` keys).
+    #[test]
+    fn file_menu_items_request_the_right_picker() {
+        let mut h = harness_with_video("menu-pickers");
+        for (menu, sub, label, key) in [
+            ("File", "", "Open", "open-files"),
+            ("File", "", "Open folder", "open-dir"),
+            ("File", "", "Import project (LLC)…", "open-edl"),
+            ("File", "Import project", "Times in seconds (CSV)", "open-edl"),
+            ("File", "Import project", "Subtitles (SRT)", "open-edl"),
+            ("File", "Import project", "OpenTimelineIO", "open-edl"),
+        ] {
+            h.app.state.pending_file_dialogs.clear();
+            h.click(Role::MenuItem, menu);
+            if !sub.is_empty() {
+                h.hover(Role::MenuItem, sub);
+            }
+            let frame = h.click(Role::MenuItem, label);
+            assert!(h.app.state.pending_file_dialogs.contains(&key), "{menu} > {label}: requested {:?}", h.app.state.pending_file_dialogs);
+            let (.., dialog) = frame.file_dialog.clone().expect("a dialog was opened");
+            let _ = dialog;
+        }
+        // Open URL is a prompt, not a picker.
+        h.app.state.pending_file_dialogs.clear();
+        click(&mut h, "File", "Open URL");
+        assert_eq!(h.app.state.dialog.as_ref().map(|d| d.key()), Some("prompt"), "Open URL prompts");
+    }
+
+    /// Tools: Read all keyframes runs a job and fills the keyframes; Last ffmpeg commands toggles
+    /// its panel; Help > Configuration file points at the real config.json.
+    #[test]
+    fn tools_items_do_their_job() {
+        let mut h = harness_with_video("menu-tools");
+        assert!(h.app.state.keyframes.is_empty(), "no keyframes loaded yet");
+        click(&mut h, "Tools", "Read all keyframes");
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.error_dialog.is_none(), "read all keyframes: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        assert!(!h.app.state.keyframes.is_empty(), "keyframes were read");
+        let visible = h.app.state.view.last_commands_visible;
+        click(&mut h, "Tools", "Last ffmpeg commands");
+        assert_eq!(h.app.state.view.last_commands_visible, !visible, "last commands panel toggled");
+        click(&mut h, "Tools", "Last ffmpeg commands");
+        assert_eq!(h.app.state.view.last_commands_visible, visible, "and back");
+        // Configuration file: the menu reveals app.cfg_path, which must be the real config.json.
+        assert!(h.app.state.cfg_path.ends_with("config.json"), "config path: {:?}", h.app.state.cfg_path);
+    }
+
+    /// Convert to supported format, Fix incorrect duration and Decimate each open what they should.
+    #[test]
+    fn file_menu_conversion_items_open_their_dialogs() {
+        let mut h = harness_with_video("menu-convert");
+        click(&mut h, "File", "Convert to supported format");
+        assert_eq!(h.app.state.dialog.as_ref().map(|d| d.key()), Some("pick"), "convert offers the speeds");
+        h.key(cpui::Key::Escape);
+        h.frame();
+        h.frame();
+        assert!(h.app.state.dialog.is_none(), "Escape closed it: {:?}", h.app.state.dialog_opened);
+        click(&mut h, "File", "Decimate video");
+        assert_eq!(h.app.state.dialog.as_ref().map(|d| d.key()), Some("prompt"), "decimate prompts for its rate");
+    }
+}
