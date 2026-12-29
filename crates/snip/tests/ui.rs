@@ -909,3 +909,79 @@ mod timeline_1to1 {
         assert_eq!(h.app.state.dialog.as_ref().map(|d| d.key()), Some("prompt"), "seek to timecode prompt");
     }
 }
+
+/// The keyboard cutting flow a LosslessCut user knows: Space plays, I sets the start, O sets the
+/// end, Shift+= adds a segment, J/L change the speed, K pauses. The harness has no keymap, so each
+/// key is checked for resolving to the action, and the action is then run the way the key runs it.
+mod keyboard_cut_flow {
+    use super::*;
+    use cpui::Action as _;
+    use cpui::{KeyCode, Mods, Shortcut};
+
+    /// The actions whose shortcut on the default bindings is the bare `code` (no modifiers).
+    fn actions_on(h: &Harness<snip::SnipApp>, code: KeyCode) -> Vec<String> {
+        let bindings = &h.app.state.cfg.key_bindings;
+        let mut v: Vec<String> = Command::all().iter().filter(|c| snip::commands::shortcuts_for(bindings, **c).iter().any(|s| s.key == code && !s.mods.shift && !s.mods.cmd && !s.mods.ctrl && !s.mods.alt)).map(|c| c.name().to_owned()).collect();
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn the_default_cut_keys_resolve_to_their_actions() {
+        let h = harness_with_video("keys");
+        assert!(actions_on(&h, KeyCode::Named(cpui::Key::Space)).contains(&"togglePlayResetSpeed".to_owned()), "Space → play/pause");
+        // LosslessCut's defaults: I/O set the start/end (J/L change the playback rate).
+        assert!(actions_on(&h, KeyCode::Char('i')).contains(&"setCutStart".to_owned()), "I → set cut start: {:?}", actions_on(&h, KeyCode::Char('i')));
+        assert!(actions_on(&h, KeyCode::Char('o')).contains(&"setCutEnd".to_owned()), "O → set cut end: {:?}", actions_on(&h, KeyCode::Char('o')));
+        assert!(actions_on(&h, KeyCode::Char('k')).contains(&"togglePlayNoResetSpeed".to_owned()), "K → play/pause without resetting speed");
+        assert!(actions_on(&h, KeyCode::Char('j')).contains(&"reducePlaybackRate".to_owned()), "J → reduce playback rate");
+        assert!(actions_on(&h, KeyCode::Char('l')).contains(&"increasePlaybackRate".to_owned()), "L → increase playback rate");
+        // `addSegment` is on Shift+= (`ShiftLeft+Equal`) in the defaults.
+        let bindings = &h.app.state.cfg.key_bindings;
+        let add = Command::all().iter().find(|c| c.name() == "addSegment").expect("addSegment");
+        let shortcuts: Vec<String> = snip::commands::shortcuts_for(bindings, *add).iter().map(|s| format!("{s}")).collect();
+        assert_eq!(shortcuts, vec!["⇧=".to_owned()], "addSegment on Shift+=: {shortcuts:?}");
+        let _ = Mods::default();
+        let _ = Shortcut::parse("n");
+    }
+
+    #[test]
+    fn the_full_cut_flow_by_actions_then_export_sheet() {
+        let mut h = harness_with_video("cut-flow");
+        let out_dir = std::env::temp_dir().join(format!("snip-cut-flow-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        // Segment 1: 0.5..1.5. Segment 2: 2.5..3.5. Then a marker at 3.8.
+        for (time, action) in [(0.5, "setCutStart"), (1.5, "setCutEnd"), (2.5, "setCutStart"), (3.5, "setCutEnd")] {
+            h.app.state.seek_abs(Some(time));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, action), "{action}");
+            h.frame();
+        }
+        h.app.state.seek_abs(Some(3.8));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, "addSegment"));
+        h.frame();
+        let segs: Vec<(f64, Option<f64>)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect();
+        assert_eq!(segs, vec![(0.5, Some(1.5)), (2.5, Some(3.5)), (3.8, None)], "two segments and a marker");
+        // Export: the sheet, then its Export button. Markers export nothing; two files come out.
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)), "export sheet opens");
+        let export = h.all(Role::Button).into_iter().find(|b| b.name() == Some(&snip::tr!("Export"))).expect("Export button");
+        h.click_at(export.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() {
+            h.frame();
+            assert!(std::time::Instant::now() < deadline, "export did not finish");
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        assert!(h.app.state.error_dialog.is_none(), "export error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let files: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mp4")).collect();
+        assert_eq!(files.len(), 2, "one file per segment (the marker exports nothing): {files:?}");
+        // The finished dialog lists them.
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Finished { .. })), "the finished dialog: {:?}", h.app.state.dialog_opened);
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+}
