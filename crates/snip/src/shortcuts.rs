@@ -87,7 +87,8 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             }
         }
         ui.text_input(&mut String::new()).placeholder(tr!("Search"));
-        ui.scroll().w(640.0).h(480.0).gap(4).children(|ui| {
+        // The dialog is 512 wide (cpui); the list takes all of it, so the keys and Bind stay in view.
+        ui.scroll().w_fill().h(480.0).gap(4).children(|ui| {
             for (category, actions) in CATEGORIES {
                 let mut shown = 0;
                 for action_name in *actions {
