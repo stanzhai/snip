@@ -111,7 +111,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                                 for code in binding.keys.split('+') {
                                     ui.kbd(format_keybinding(code, mac));
                                 }
-                                if ui.icon(cpui::IconName::Close).size(14).response().clicked() {
+                                if crate::bottom_bar::icon_click(ui, cpui::IconName::Close, tr!("Remove")).size(14).response().clicked() {
                                     remove = Some(binding.keys.clone());
                                 }
                             });

@@ -1152,6 +1152,7 @@ pub fn finish_load(app: &mut Snip, meta_json: &str, ui: &mut Ui<'_>) {
         }
     }
     // The player shows the first frame; the initial segment spans the file.
+    app.ensure_player(ui);
     app.send_player(snip_media::player::Command::Load(app.player_config()));
     app.seek_abs(Some(0.0));
     if let Some(duration) = duration {

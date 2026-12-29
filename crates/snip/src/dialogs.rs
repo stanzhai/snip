@@ -295,12 +295,27 @@ pub fn open(app: &mut Snip, dialog: Dialog) {
 
 pub fn close(app: &mut Snip) {
     app.dialog = None;
+    app.dialog_opened = None;
+}
+
+/// Opens `key` in cpui if it is not the dialog already open. `ui.open_dialog` restarts the opening
+/// animation every time it runs, so calling it each frame kept the dialog at "just opened" and it
+/// was never drawn.
+pub fn open_dialog_once(app: &mut Snip, ui: &mut Ui<'_>, key: &'static str) {
+    if app.dialog_opened != Some(key) {
+        ui.open_dialog(key);
+        app.dialog_opened = Some(key);
+    }
 }
 
 /// Draws the open dialog, if any.
 pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     let Some(dialog) = app.dialog.as_ref() else { return };
     let key = dialog.key();
+    // cpui draws `ui.dialog(key)` only while the key is open; our `app.dialog` is the state, this is
+    // what shows it. Without it every dialog was set and never drawn. `open_dialog` restarts the
+    // opening animation each time it runs, so it is called on the transition only.
+    open_dialog_once(app, ui, key);
     match key {
         "settings" => crate::settings::draw(app, ui),
         "shortcuts" => crate::shortcuts::draw(app, ui),

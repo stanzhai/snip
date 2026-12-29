@@ -216,6 +216,11 @@ pub struct Snip {
     pub error_dialog: Option<ErrorDialog>,
     pub toasts: Vec<Toast>,
     pub dialog: Option<Dialog>,
+    /// The dialog key last opened in cpui (`ui.open_dialog` restarts the opening animation, so it
+    /// runs on the transition only); `None` while nothing is open.
+    pub dialog_opened: Option<&'static str>,
+    /// The theme setting last applied to cpui; `None` until the first frame.
+    pub theme_applied: Option<ThemeSetting>,
     pub last_commands: Vec<(String, String)>,
     pub ffmpeg_command_log: Vec<String>,
     pub batch_files: Vec<BatchFile>,
@@ -361,6 +366,8 @@ impl Snip {
             error_dialog: None,
             toasts: Vec::new(),
             dialog: None,
+            dialog_opened: None,
+            theme_applied: None,
             last_commands: Vec::new(),
             ffmpeg_command_log: Vec::new(),
             batch_files: Vec::new(),

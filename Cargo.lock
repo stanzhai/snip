@@ -925,6 +925,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpui-test"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca60bb157952e1cbd8d5ded2316cf0b29e495f03a2bf13cc1f379cd4eb5e32be"
+dependencies = [
+ "cpui",
+ "cpui-render",
+]
+
+[[package]]
 name = "crossbeam-utils"
 version = "0.8.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2855,6 +2865,7 @@ name = "snip"
 version = "0.1.0"
 dependencies = [
  "cpui",
+ "cpui-test",
  "indexmap",
  "regex",
  "serde",

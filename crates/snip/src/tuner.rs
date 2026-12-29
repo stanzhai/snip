@@ -27,6 +27,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) -> bool {
     let title = app.tuner.as_ref().map(|t| t.title.clone()).unwrap_or_default();
     let mut done = false;
     let mut reset = false;
+    crate::dialogs::open_dialog_once(app, ui, "tuner");
     ui.dialog("tuner").title(title.as_str()).children(|ui| {
         let Some(tuner) = app.tuner.as_mut() else { return };
         ui.text(format!("{:.*}", tuner.decimals, tuner.value)).mono();

@@ -70,13 +70,17 @@ pub fn action_titles(app: &Snip, action: Action, _second: Action) -> (String, St
 }
 
 pub fn action_title(app: &Snip, action: Action) -> String {
-    let name = action_name(action);
+    action_title_for(app, action_name(action), action)
+}
+
+/// `actionTitle(label, action)`: the label with the action's bound key, if it has one.
+pub fn action_title_for(app: &Snip, label: String, action: Action) -> String {
     match crate::commands::shortcuts_for(&app.cfg.key_bindings, action).first() {
         Some(shortcut) => match shortcut.to_text() {
-            Some(text) => format!("{name} ({})", crate::commands::format_keybinding(&text, app.mac)),
-            None => name,
+            Some(text) => format!("{label} ({})", crate::commands::format_keybinding(&text, app.mac)),
+            None => label,
         },
-        None => name,
+        None => label,
     }
 }
 
@@ -349,7 +353,7 @@ fn draw_big_waveform(app: &mut Snip, ui: &mut Ui<'_>) {
 fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
     let palette = app.palette();
     let volume = app.cfg.playback_volume as f32;
-    if ui.icon(if volume > 0.0 { cpui::IconName::VolumeHigh } else { cpui::IconName::VolumeOff }).tooltip(action_title(app, Action::ToggleMuted)).response().clicked() {
+    if crate::bottom_bar::icon_click(ui, if volume > 0.0 { cpui::IconName::VolumeHigh } else { cpui::IconName::VolumeOff }, action_title(app, Action::ToggleMuted)).response().clicked() {
         app.toggle_muted();
     }
     let mut v = volume;
@@ -402,7 +406,7 @@ fn draw_controls(app: &mut Snip, ui: &mut Ui<'_>) {
         });
     });
     if !app.view.show_right_bar {
-        if ui.icon(cpui::IconName::Menu).tooltip(tr!("Show sidebar")).response().clicked() {
+        if crate::bottom_bar::icon_click(ui, cpui::IconName::Menu, tr!("Show sidebar")).response().clicked() {
             app.view.show_right_bar = true;
         }
     }

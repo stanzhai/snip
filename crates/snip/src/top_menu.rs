@@ -65,7 +65,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             }
             if let Some(filter) = app.tracks_filter.clone() {
                 let _ = filter;
-                if ui.icon(IconName::Filter).tooltip(tr!("Toggle tracks using current filter")).response().clicked() {
+                if crate::bottom_bar::icon_click(ui, IconName::Filter, tr!("Toggle tracks using current filter")).response().clicked() {
                     app.run_command(Action::ToggleStripCurrentFilter, ui);
                 }
             }
@@ -79,7 +79,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             Some(dir) => format!("{} {}", tr!("Working dir set"), dir),
             None => tr!("Working dir unset"),
         };
-        if ui.icon(IconName::Folder).tooltip(&dir_title).response().secondary_clicked() || ui.button(if app.custom_out_dir().is_some() { tr!("Working dir set") } else { tr!("Working dir unset") }).ghost().small().tooltip(&dir_title).response().clicked() {
+        if crate::bottom_bar::icon_click(ui, IconName::Folder, dir_title.clone()).response().secondary_clicked() || ui.button(if app.custom_out_dir().is_some() { tr!("Working dir set") } else { tr!("Working dir unset") }).ghost().small().tooltip(&dir_title).response().clicked() {
             show_file_dialog(app, ui, "out-dir", cpui::FileDialog::open_folder().title(tr!("Select custom working directory")).directory(dir_title));
         }
         // Output format. `OutputFormatSelect.tsx`: a placeholder, the detected format, then the
@@ -132,7 +132,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         }
         if !simple && (app.is_custom_format_selected() || app.cfg.out_format_locked.is_some()) {
             let locked = app.cfg.out_format_locked.is_some();
-            if ui.icon(if locked { IconName::Lock } else { IconName::LockKeyhole }).tooltip(tr!("Lock/unlock output format")).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, if locked { IconName::Lock } else { IconName::LockKeyhole }, tr!("Lock/unlock output format")).response().clicked() {
                 app.cfg.out_format_locked = if locked { None } else { app.file_format.clone() };
                 app.save_config();
             }
@@ -151,11 +151,11 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             }
         }
         if !simple {
-            if ui.icon(IconName::Sun).tooltip(tr!("Toggle dark mode")).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, IconName::Sun, tr!("Toggle dark mode")).response().clicked() {
                 app.run_command(Action::ToggleDarkMode, ui);
             }
         }
-        if ui.icon(IconName::Settings).tooltip(tr!("Settings")).response().clicked() {
+        if crate::bottom_bar::icon_click(ui, IconName::Settings, tr!("Settings")).response().clicked() {
             app.run_command(Action::ToggleSettings, ui);
         }
         let _ = palette;

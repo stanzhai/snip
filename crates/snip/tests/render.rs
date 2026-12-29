@@ -111,3 +111,71 @@ fn opens_a_real_file_through_the_ui() {
     assert_eq!(file.detected_fps.map(|f| (f * 10.0).round() / 10.0), Some(25.0), "fps detected");
     assert!(file.meta.format.format_name.as_deref().is_some_and(|n| n.contains("mp4")), "container detected");
 }
+
+/// Opens a 4 s sample through the UI and returns `(app, ctx, target)` with the file loaded.
+fn open_sample(tag: &str) -> (snip::SnipApp, Context, Offscreen) {
+    let ff = snip_media::FfPaths::discover(None).expect("ffmpeg on PATH");
+    let dir = std::env::temp_dir().join(format!("snip-{tag}-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("in.mp4");
+    snip_media::process::run(
+        &ff.ffmpeg,
+        &[
+            "-hide_banner".into(), "-loglevel".into(), "error".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "testsrc=size=320x180:rate=25".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "sine=frequency=440:sample_rate=48000".into(),
+            "-t".into(), "4".into(),
+            "-c:v".into(), "libx264".into(), "-preset".into(), "ultrafast".into(), "-g".into(), "25".into(),
+            "-pix_fmt".into(), "yuv420p".into(), "-c:a".into(), "aac".into(), "-shortest".into(), "-y".into(),
+            path.to_string_lossy().into_owned(),
+        ],
+        snip_media::process::RunOptions::default(),
+    )
+    .expect("sample");
+    std::mem::forget(dir); // cleaned up by the temp dir sweeper; keep the file alive for the player
+    let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+    let (_, mut app) = snip::testing::build_for_test(&cli);
+    app.state.ff = ff.clone();
+    let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
+    let mut ctx = Context::new(Theme::light());
+    ctx.set_appearance(cpui::Appearance::Light);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        ctx.frame(&mut target, &mut app);
+        if app.state.file.is_some() || app.state.error_dialog.is_some() || std::time::Instant::now() > deadline {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(app.state.error_dialog.is_none(), "open failed: {:?}", app.state.error_dialog.as_ref().map(|e| e.message.clone()));
+    (app, ctx, target)
+}
+
+/// Play: the button's command starts the controller, frames arrive, and the clock advances.
+/// Guards the whole playback path — `ensure_player` (never called until this test), `poll_player`
+/// (same), and the Controller's Load/Play handling.
+#[test]
+fn play_advances_the_clock_and_delivers_frames() {
+    let (mut app, mut ctx, mut target) = open_sample("play");
+    assert!(app.state.player.is_some(), "player constructed on open");
+    assert!(!app.state.playing, "not playing before the first press");
+
+    // The exact command the play button runs (`bottom_bar.rs`).
+    assert!(snip::testing::press(&mut app, "togglePlayResetSpeed"), "action name resolves");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let mut frames_seen = 0usize;
+    while std::time::Instant::now() < deadline {
+        ctx.frame(&mut target, &mut app);
+        if app.state.player.as_ref().and_then(|p| p.state.lock().ok()).is_some_and(|s| s.frame.is_some()) {
+            frames_seen += 1;
+        }
+        if app.state.playing && app.state.player_time > 1.0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(app.state.playing, "playing after the command");
+    assert!(app.state.player_time > 1.0, "clock advanced, got {}", app.state.player_time);
+    assert!(frames_seen > 0, "a decoded frame reached the UI");
+    let _ = std::fs::remove_file(app.state.file.as_ref().unwrap().path.clone());
+}

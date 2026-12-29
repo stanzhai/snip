@@ -71,6 +71,7 @@ fn files(app: &Snip) -> Vec<(String, bool, Vec<snip_core::ffprobe::Stream>, File
 pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     let palette = app.palette();
     // A sheet on the right, like LosslessCut's wide dialog.
+    crate::dialogs::open_dialog_once(app, ui, "tracks");
     ui.dialog("tracks").title(tr!("Tracks")).children(|ui| {
         ui.text(tr!("Click to select which tracks to keep when exporting:")).muted();
         ui.column().w(760.0).gap(6).children(|ui| {
@@ -104,7 +105,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         } else {
                             ui.badge(tr!("edited"));
                         }
-                        if !*is_main && ui.icon(IconName::Close).size(14).response().clicked() {
+                        if !*is_main && crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Remove")).size(14).response().clicked() {
                             remove_file = Some(path.clone());
                         }
                     });

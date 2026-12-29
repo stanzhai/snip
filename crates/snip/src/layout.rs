@@ -27,6 +27,7 @@ pub fn frame(app: &mut Snip, ui: &mut Ui<'_>) {
     ensure_waker(app, ui);
     set_appearance(app, ui);
     poll_jobs(app, ui);
+    app.poll_player(ui);
     crate::top_menu::poll_file_dialogs(app, ui);
     handle_drops(app, ui);
     schedule_timeline_data(app);
@@ -355,14 +356,18 @@ pub fn playback_modes() -> [(PlaybackMode, &'static str); 5] {
     ]
 }
 
+/// Applies the configured appearance when the setting changes. The colour themes themselves are set
+/// once at startup through `Options::themes` (`build`): `ui.set_themes` called from inside `ui()`
+/// leaves cpui never drawing a dialog again (verified in isolation against 0.4.3), while
+/// `set_appearance` is safe and is how light/dark is switched at runtime.
 pub fn set_appearance(app: &mut Snip, ui: &mut Ui<'_>) {
-    let _ = Sizing::FILL;
-    ui.set_appearance(match app.cfg.theme {
-        ThemeSetting::Dark => Appearance::Dark,
-        ThemeSetting::Light => Appearance::Light,
-        ThemeSetting::System => Appearance::System,
-    });
-    let (light, dark_theme) = (crate::palette::light_theme(), crate::palette::dark_theme());
-    ui.set_themes(light, dark_theme);
+    if app.theme_applied != Some(app.cfg.theme) {
+        ui.set_appearance(match app.cfg.theme {
+            ThemeSetting::Dark => Appearance::Dark,
+            ThemeSetting::Light => Appearance::Light,
+            ThemeSetting::System => Appearance::System,
+        });
+        app.theme_applied = Some(app.cfg.theme);
+    }
     app.dark_mode = ui.theme().is_dark();
 }

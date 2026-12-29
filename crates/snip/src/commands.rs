@@ -327,6 +327,12 @@ pub fn build_keymap(bindings: &[KeyBinding]) -> Keymap {
             keymap = keymap.bind(&text, action);
         }
     }
+    // The menu's own accelerators (`menu.rs`, as `main/menu.ts` declares them): not in the user's
+    // bindings, so not in the loop above — and without a keymap entry the menu shows them but the
+    // key does nothing.
+    keymap = keymap.bind("mod-o", Command::OpenFilesDialog);
+    keymap = keymap.bind("mod-w", Command::CloseCurrentFile);
+    keymap = keymap.bind("mod-,", Command::ToggleSettings);
     keymap
 }
 

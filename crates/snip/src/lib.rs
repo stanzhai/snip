@@ -4,10 +4,10 @@ mod actions;
 mod app;
 mod batch;
 mod bottom_bar;
-mod commands;
+pub mod commands;
 mod dialogs;
 mod export;
-mod i18n;
+pub mod i18n;
 mod jobs;
 mod layout;
 mod media_jobs;
@@ -49,6 +49,8 @@ pub struct SnipApp {
     pub state: Snip,
     pending_open: Vec<PathBuf>,
     pending_keyboard_action: Option<String>,
+    /// Set by `testing::press`; dispatched next frame without the CLI path's `quit`.
+    pending_test_action: Option<String>,
     quit: bool,
 }
 
@@ -57,6 +59,11 @@ impl cpui::App for SnipApp {
         // Before any action: every job starter does `app.waker.clone().expect(..)`, and a file passed on
         // the command line (or `--keyboard-action`) runs before `layout::frame` would set it.
         layout::ensure_waker(&mut self.state, ui);
+        if let Some(action) = self.pending_test_action.take() {
+            if let Some(command) = commands::Command::from_name(&action) {
+                actions::run(&mut self.state, command, ui);
+            }
+        }
         if let Some(action) = self.pending_keyboard_action.take() {
             if let Some(command) = commands::Command::from_name(&action) {
                 actions::run(&mut self.state, command, ui);
@@ -166,7 +173,7 @@ fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
         Some(json) => Some(snip_core::cli::parse_lossy_mode(json)?),
         None => None,
     };
-    Ok((options, SnipApp { state, pending_open: files, pending_keyboard_action: keyboard_action, quit: false }))
+    Ok((options, SnipApp { state, pending_open: files, pending_keyboard_action: keyboard_action, pending_test_action: None, quit: false }))
 }
 
 /// Entry points for the offscreen render test (`tests/render.rs`); not part of the app's API.
@@ -175,6 +182,22 @@ pub mod testing {
     use super::{Appearance, Config, Locale, Options, PathBuf, Snip, resolve_cli_file_args};
 
     /// `build` with FFmpeg discovery and the startup check skipped, so it runs without ffmpeg installed.
+    /// Queues a keyboard action by name; the next `ui()` frame dispatches it through `actions::run`
+    /// with a real `Ui` — the same path the menu, buttons and shortcuts use.
+    pub fn press(app: &mut super::SnipApp, name: &str) -> bool {
+        if super::commands::Command::from_name(name).is_none() {
+            return false;
+        }
+        app.pending_test_action = Some(name.to_owned());
+        true
+    }
+
+    /// The accessible name of a toolbar button: `action_title` is what the tooltip (and so the
+    /// screen-reader name) shows.
+    pub fn action_title(app: &Snip, action: crate::commands::Command) -> String {
+        super::video_area::action_title(app, action)
+    }
+
     pub fn build_for_test(cli: &snip_core::cli::CliArgs) -> (Options, super::SnipApp) {
         let mut cfg = Config::default();
         cfg.simple_mode = false;
@@ -186,12 +209,13 @@ pub mod testing {
             .keymap(super::commands::build_keymap(&cfg.key_bindings))
             .appearance(Appearance::Light)
             .locale(Locale::en())
+            .themes(super::palette::light_theme(), super::palette::dark_theme())
             .themes(super::palette::light_theme(), super::palette::dark_theme());
         let state = Snip::new(cfg, PathBuf::from("config.json"), ff, None);
         let files = resolve_cli_file_args(&cli.files(), "").into_iter().map(PathBuf::from).collect();
         (
             options,
-            super::SnipApp { state, pending_open: files, pending_keyboard_action: cli.keyboard_action().map(str::to_owned), quit: false },
+            super::SnipApp { state, pending_open: files, pending_keyboard_action: cli.keyboard_action().map(str::to_owned), pending_test_action: None, quit: false },
         )
     }
 }

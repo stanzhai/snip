@@ -29,7 +29,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.column().w(WIDTH).h_fill().bg(palette.controls_background).border(1.0, palette.gray[6]).gap(4).children(|ui| {
         ui.row().w_fill().px(8).py(6).items_center().children(|ui| {
             ui.text(header_text.as_str()).text_sm().w_fill();
-            if ui.icon(IconName::Close).tooltip(tr!("Close sidebar")).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Close sidebar")).response().clicked() {
                 app.view.show_right_bar = false;
             }
         });
@@ -87,7 +87,7 @@ fn draw_row(app: &mut Snip, ui: &mut Ui<'_>, index: usize, is_current: bool, inv
         });
         if !invert {
             let icon = if seg.selected { IconName::Circle } else { IconName::Check };
-            if ui.icon(icon).text_color(palette.gray[11]).response().clicked() {
+            if crate::bottom_bar::icon_click(ui, icon, tr!("Toggle segment selected")).text_color(palette.gray[11]).response().clicked() {
                 app.segments.toggle_segment_selected(&seg.seg_id);
             }
         }
@@ -149,7 +149,7 @@ fn draw_context_menu(app: &mut Snip, ui: &mut Ui<'_>, index: usize) {
 }
 
 fn footer_button(app: &mut Snip, ui: &mut Ui<'_>, icon: IconName, title: String, color: cpui::Color, enabled: bool) -> bool {
-    let button = ui.icon(icon).text_color(if enabled { color } else { app.palette().gray[6] }).tooltip(title).response();
+    let button = crate::bottom_bar::icon_click(ui, icon, title.clone()).text_color(if enabled { color } else { app.palette().gray[6] }).response();
     button.clicked() && enabled
 }
 
@@ -206,7 +206,7 @@ pub fn draw_tags(app: &mut Snip, ui: &mut Ui<'_>) {
                 ui.row().gap(6).items_center().children(|ui| {
                     ui.text_input(key).placeholder(tr!("Name")).w(90.0);
                     ui.text_input(value).placeholder(tr!("Value")).w_fill();
-                    if ui.icon(IconName::Close).response().clicked() {
+                    if crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Remove")).response().clicked() {
                         remove = Some(i);
                     }
                 });

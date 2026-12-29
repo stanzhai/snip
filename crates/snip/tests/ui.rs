@@ -1,0 +1,125 @@
+//! 1:1 interaction tests. Each one does what a user does — click the widget by its accessible name,
+//! press the key — through `cpui-test`, and asserts the state LosslessCut would be in.
+//!
+//! These guard the dispatch chain the offscreen `render.rs` tests cannot reach: a click on a widget
+//! → `clicked()` → `run_command` → `actions::run`, and a menu item → `ui.action(..)` → the same.
+//! The harness has no keymap (`Options.keymap` is applied by `cpui::run`), so keyboard tests assert
+//! the binding through `Keymap::keys`, the public contract, and dispatch the resolved action.
+
+use std::time::Duration;
+
+use cpui::App;
+use cpui_test::{Harness, Role, Setup};
+use snip::commands::Command;
+
+fn sample(tag: &str) -> (std::path::PathBuf, snip_media::FfPaths) {
+    let ff = snip_media::FfPaths::discover(None).expect("ffmpeg on PATH");
+    let dir = std::env::temp_dir().join(format!("snip-ui-{tag}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("in.mp4");
+    snip_media::process::run(
+        &ff.ffmpeg,
+        &[
+            "-hide_banner".into(), "-loglevel".into(), "error".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "testsrc=size=320x180:rate=25".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "sine=frequency=440:sample_rate=48000".into(),
+            "-t".into(), "4".into(),
+            "-c:v".into(), "libx264".into(), "-preset".into(), "ultrafast".into(), "-g".into(), "25".into(),
+            "-pix_fmt".into(), "yuv420p".into(), "-c:a".into(), "aac".into(), "-shortest".into(), "-y".into(),
+            path.to_string_lossy().into_owned(),
+        ],
+        snip_media::process::RunOptions::default(),
+    )
+    .expect("sample");
+    (path, ff)
+}
+
+/// The play button is `icon_only`; its accessible name is its tooltip, `action_title(TogglePlayResetSpeed)`.
+fn play_button_name(app: &snip::Snip) -> String {
+    snip::testing::action_title(app, Command::TogglePlayResetSpeed)
+}
+
+fn harness_with_video(tag: &str) -> Harness<snip::SnipApp> {
+    let (path, ff) = sample(tag);
+    let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+    let (_, mut app) = snip::testing::build_for_test(&cli);
+    app.state.ff = ff;
+    let mut harness: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+    // The file opens on frame 1 (probe job); pump until the job is consumed.
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while harness.app.state.file.is_none() && harness.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
+        harness.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(harness.app.state.error_dialog.is_none(), "open failed: {:?}", harness.app.state.error_dialog.as_ref().map(|e| e.message.clone()));
+    assert!(harness.app.state.file.is_some(), "file opened");
+    harness
+}
+
+#[test]
+fn clicking_play_starts_playback() {
+    let mut h = harness_with_video("play");
+    assert!(!h.app.state.playing);
+    // Found by its accessible name, as a screen reader finds it.
+    h.click(Role::Button, &play_button_name(&h.app.state));
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !(h.app.state.playing && h.app.state.player_time > 0.5) && std::time::Instant::now() < deadline {
+        h.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(h.app.state.playing, "the play button started playback");
+    assert!(h.app.state.player_time > 0.5, "clock advanced: {}", h.app.state.player_time);
+}
+
+/// Every transport and list control is a real button to assistive technology: named, so `get` finds it.
+/// The frame-step buttons exist in the advanced view only (`bottom_bar.rs`, `!simple`), as LosslessCut.
+#[test]
+fn toolbar_buttons_have_names() {
+    let mut h = harness_with_video("names");
+    for action in [Command::TogglePlayResetSpeed, Command::SetCutStart, Command::SetCutEnd] {
+        let name = snip::testing::action_title(&h.app.state, action);
+        assert!(h.find(Role::Button, &name).is_some(), "no Button named {name:?}");
+    }
+    assert!(h.find(Role::Button, &snip::testing::action_title(&h.app.state, Command::SeekNextFrame)).is_none(), "frame step hidden in simple view");
+
+    h.app.state.cfg.simple_mode = false;
+    h.frame();
+    for name in [snip::tr!("One frame back"), snip::tr!("One frame forward"), snip::tr!("Seek previous keyframe"), snip::tr!("Seek next keyframe")] {
+        let with_key = h.all(Role::Button).iter().map(|b| b.name().unwrap_or("").to_owned()).find(|n| n.starts_with(&name)).unwrap_or_default();
+        assert!(!with_key.is_empty(), "advanced view: no Button starting with {name:?}");
+        assert!(with_key.contains('('), "title carries the bound key, as actionTitle: {with_key:?}");
+    }
+}
+
+#[test]
+fn space_resolves_to_play() {
+    use cpui::Action as _;
+    let keymap = snip::commands::build_keymap(&snip_core::keymap::default_key_bindings());
+    let keys: Vec<cpui::Shortcut> = keymap.keys(Command::TogglePlayResetSpeed).collect();
+    assert!(keys.contains(&cpui::Shortcut::new(cpui::Key::Space)), "space → togglePlayResetSpeed, got {keys:?}");
+    let settings: Vec<cpui::Shortcut> = keymap.keys(Command::ToggleSettings).collect();
+    assert!(settings.contains(&cpui::Shortcut::command(',')), "Cmd+, → toggleSettings, got {settings:?}");
+}
+
+#[test]
+fn settings_dialog_opens_from_its_action() {
+    let mut h = harness_with_video("settings");
+    assert!(h.find(Role::Dialog, &snip::tr!("Settings")).is_none(), "closed before");
+    assert!(snip::testing::press(&mut h.app, "toggleSettings"));
+    for _ in 0..6 { h.frame(); }
+    assert!(h.app.state.dialog.is_some(), "dialog state set: {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+    h.frame();
+    eprintln!("DIALOG AFTER 1 FRAME: {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+    let dialogs: Vec<_> = h.all(Role::Dialog).iter().map(|d| d.name().unwrap_or("<unnamed>").to_owned()).collect();
+    let buttons: Vec<_> = h.all(Role::Button).iter().map(|b| b.name().unwrap_or("<unnamed>").to_owned()).collect();
+    let _ = buttons;
+    // Dump every role present after opening settings.
+    let inputs: Vec<_> = h.all(Role::TextInput).iter().map(|i| i.name().unwrap_or("<unnamed>").to_owned()).collect();
+    if std::env::var_os("SNIP_PROBE").is_some() { let l: Vec<_> = h.all(Role::Label).iter().filter_map(|l| l.name().map(str::to_owned)).collect(); eprintln!("PROBE2 labels has PROBE_INSIDE: {}", l.iter().any(|x| x == "PROBE_INSIDE")); }
+    let labels: Vec<String> = h.all(Role::Label).iter().filter_map(|l| l.name().map(str::to_owned)).collect();
+    eprintln!("INPUTS: {inputs:?}");
+    eprintln!("SETTINGS LABELS PRESENT: {}", labels.iter().filter(|l| ["App language", "FFmpeg directory", "Working directory", "Keyboard seek interval"].contains(&l.as_str())).count());
+    // cpui's dialog exposes its contents, not a Dialog node: the settings rows are on screen.
+    assert!(labels.iter().any(|l| l == "App language"), "settings dialog is on screen; labels: {labels:?}");
+    let _ = dialogs;
+}

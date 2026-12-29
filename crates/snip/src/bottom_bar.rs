@@ -9,8 +9,17 @@ use crate::timeline;
 use crate::tr;
 use crate::video_area::action_title;
 
-fn icon_button(ui: &mut Ui<'_>, icon: IconName, title: String, color: cpui::Color) -> cpui::Response {
-    ui.icon(icon).text_color(color).tooltip(title).response()
+/// An icon that acts as a button: the drawn icon (so its exact colour and size, as LosslessCut's
+/// `<i class="fa">`), plus what `<button title="…">` gives — the PushButton role, the title as its
+/// accessible name, and a tab stop, so `clicked()` also answers Enter/Space when it has the focus.
+pub(crate) fn icon_button(ui: &mut Ui<'_>, icon: IconName, title: String, color: cpui::Color) -> cpui::Response {
+    ui.icon(icon).text_color(color).tooltip(title.clone()).aria_label(title).aria_role(cpui::accesskit::Role::Button).tab_stop(true).response()
+}
+
+/// The same for an icon drawn by the caller (`.size`, `.text_color`): `icon_click(ui, icon, title)
+/// .size(14)` then `.response()`.
+pub(crate) fn icon_click<'u, 'a>(ui: &'u mut Ui<'a>, icon: IconName, title: String) -> cpui::Element<'u, 'a, cpui::Icon> {
+    ui.icon(icon).tooltip(title.clone()).aria_label(title).aria_role(cpui::accesskit::Role::Button).tab_stop(true)
 }
 
 fn active_color(app: &Snip, on: bool) -> cpui::Color {
@@ -88,12 +97,13 @@ fn set_cutpoint_button(app: &mut Snip, ui: &mut Ui<'_>, start: bool) {
     let cur = app.segments.current_cut_seg().cloned();
     let color = cur.as_ref().map(|s| palette.seg_color(s.seg_color_index, app.cfg.prefer_strong_colors)).unwrap_or(palette.gray[9]);
     let action = if start { Action::SetCutStart } else { Action::SetCutEnd };
+    // `actionTitle(name, action)` in LosslessCut: the name with its key, once.
     let (icon, title) = if start {
-        (IconName::ArrowLeft, tr!("Start current segment at current time"))
+        (IconName::ArrowLeft, action_title(app, action))
     } else {
-        (IconName::ArrowRight, tr!("End current segment at current time"))
+        (IconName::ArrowRight, action_title(app, action))
     };
-    if icon_button(ui, icon, format!("{title} ({})", action_title(app, action)), color).clicked() {
+    if icon_button(ui, icon, title, color).clicked() {
         app.run_command(action, ui);
     }
 }
@@ -115,7 +125,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     if icon_button(ui, IconName::Image, tr!("Show thumbnails"), active_color(app, app.cfg.thumbnails_enabled)).clicked() {
                         app.run_command(Action::ToggleShowThumbnails, ui);
                     }
-                    if icon_button(ui, IconName::Key, tr!("Show keyframes"), active_color(app, app.cfg.keyframes_enabled)).clicked() {
+                    if icon_button(ui, IconName::Key, crate::video_area::action_title_for(app, tr!("Show keyframes"), Action::ToggleShowKeyframes), active_color(app, app.cfg.keyframes_enabled)).clicked() {
                         app.run_command(Action::ToggleShowKeyframes, ui);
                     }
                 }
@@ -135,26 +145,26 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                 cut_time_input(app, ui, true);
                 if app.cfg.keyframes_enabled && app.has_video() {
                     let on_keyframe = app.fps().map(|fps| (app.relevant_time() * fps).round()).zip(app.fps()).is_some_and(|(n, fps)| app.keyframes.iter().any(|k| (k * fps).round() == n));
-                    if icon_button(ui, IconName::Key, tr!("Seek previous keyframe"), active_color(app, on_keyframe)).clicked() {
+                    if icon_button(ui, IconName::Key, crate::video_area::action_title_for(app, tr!("Seek previous keyframe"), Action::SeekBackwardsKeyframe), active_color(app, on_keyframe)).clicked() {
                         app.run_command(Action::SeekBackwardsKeyframe, ui);
                     }
-                    if icon_button(ui, IconName::ChevronLeft, tr!("One frame back"), palette.gray[11]).clicked() {
+                    if icon_button(ui, IconName::ChevronLeft, crate::video_area::action_title_for(app, tr!("One frame back"), Action::SeekPreviousFrame), palette.gray[11]).clicked() {
                         app.run_command(Action::SeekPreviousFrame, ui);
                     }
                 }
             }
             let play_title = action_title(app, Action::TogglePlayResetSpeed);
             let icon = if app.playing { IconName::Pause } else { IconName::Play };
-            if ui.button("").icon_only().icon(icon).primary().tooltip(play_title).clicked() {
+            if ui.button("").icon_only().icon(icon).primary().tooltip(play_title.clone()).aria_label(play_title).clicked() {
                 app.run_command(Action::TogglePlayResetSpeed, ui);
             }
             if !simple {
                 if app.cfg.keyframes_enabled && app.has_video() {
-                    if icon_button(ui, IconName::ChevronRight, tr!("One frame forward"), palette.gray[11]).clicked() {
+                    if icon_button(ui, IconName::ChevronRight, crate::video_area::action_title_for(app, tr!("One frame forward"), Action::SeekNextFrame), palette.gray[11]).clicked() {
                         app.run_command(Action::SeekNextFrame, ui);
                     }
                     let on_keyframe = app.fps().map(|fps| (app.relevant_time() * fps).round()).zip(app.fps()).is_some_and(|(n, fps)| app.keyframes.iter().any(|k| (k * fps).round() == n));
-                    if icon_button(ui, IconName::Key, tr!("Seek next keyframe"), active_color(app, on_keyframe)).clicked() {
+                    if icon_button(ui, IconName::Key, crate::video_area::action_title_for(app, tr!("Seek next keyframe"), Action::SeekForwardsKeyframe), active_color(app, on_keyframe)).clicked() {
                         app.run_command(Action::SeekForwardsKeyframe, ui);
                     }
                 }

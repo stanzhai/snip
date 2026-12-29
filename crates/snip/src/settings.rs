@@ -51,7 +51,9 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     let search = search.clone();
     let advanced = *advanced;
     let simple_label = search.to_lowercase();
+    if std::env::var_os("SNIP_PROBE").is_some() { eprintln!("PROBE settings::draw -> ui.dialog"); }
     ui.dialog("settings").title(tr!("Settings")).children(|ui| {
+        if std::env::var_os("SNIP_PROBE").is_some() { eprintln!("PROBE settings children closure RAN"); }
         let mut changed = false;
         ui.column().w(560.0).gap(2).children(|ui| {
             let matches = |label: &str| simple_label.is_empty() || label.to_lowercase().contains(&simple_label);
