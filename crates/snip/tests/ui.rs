@@ -2355,3 +2355,136 @@ mod align_frames_settings_1to1 {
         assert!(text.contains("simpleMode"), "the setting is in the config: {text:?}");
     }
 }
+
+mod file_edit_1to1 {
+    //! `EditFileDialog`: the main file's metadata, and an external file's track offset.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn path(h: &Harness<snip::SnipApp>) -> String {
+        h.app.state.file.as_ref().expect("file").path.to_string_lossy().into_owned()
+    }
+
+    fn file_params<'a>(h: &'a Harness<snip::SnipApp>) -> snip_core::params::FileParams {
+        h.app.state.params_by_file.get(&path(h)).cloned().unwrap_or_default()
+    }
+
+    fn open_by_button(h: &mut Harness<snip::SnipApp>) {
+        h.app.state.view.tracks_open = true;
+        h.frame();
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Edit file metadata")).expect("Edit file metadata button");
+        h.click_at(b.center());
+        h.frame();
+    }
+
+    fn inputs_top_down(h: &Harness<snip::SnipApp>) -> Vec<cpui_test::Element> {
+        let mut v = h.all(Role::TextInput);
+        v.sort_by_key(|e| e.rect().y as i32);
+        v
+    }
+
+    fn type_into_top_down(h: &mut Harness<snip::SnipApp>, index: usize, text: &str) {
+        let input = inputs_top_down(h).get(index).cloned().unwrap_or_else(|| panic!("input {index}"));
+        h.click_at(input.center());
+        h.type_text(text);
+        h.frame();
+    }
+
+    fn click_last(h: &mut Harness<snip::SnipApp>, name: &str) -> cpui::FrameOutput {
+        let b = h.all(Role::Button).into_iter().filter(|b| b.name() == Some(name)).last().unwrap_or_else(|| panic!("button {name:?}"));
+        h.click_at(b.center())
+    }
+
+    #[test]
+    fn main_file_edits_its_metadata() {
+        let mut h = harness_with_video("file-edit-main");
+        open_by_button(&mut h);
+        assert!(h.find(Role::Dialog, "Edit file metadata").is_some(), "the dialog opens from the tracks panel");
+        assert!(h.find(Role::Tab, "Metadata").is_some() && h.find(Role::Tab, "Offset").is_some(), "both tabs for the main file");
+        // The file's own tags are listed with their values.
+        let major = h.all(Role::Label).into_iter().map(|l| l.name().unwrap_or_default().to_owned()).find(|t| t.starts_with("major_brand"));
+        assert!(major.is_some(), "the file's format tags are listed");
+
+        // Add a tag, type a value, confirm.
+        let key_input = inputs_top_down(&mut h).len() - 1;
+        type_into_top_down(&mut h, key_input, "title");
+        h.all(Role::Button).into_iter().find(|b| b.name() == Some("Add metadata")).map(|b| h.click_at(b.center()));
+        h.frame();
+        let value_input = inputs_top_down(&mut h).len() - 2;
+        type_into_top_down(&mut h, value_input, "My movie");
+        click_last(&mut h, "Edit");
+        h.frame();
+        assert_eq!(file_params(&h).metadata.get("title").map(String::as_str), Some("My movie"), "the tag is written to the file params");
+
+        // Reset puts the file's metadata back.
+        click_last(&mut h, "Reset");
+        h.frame();
+        assert!(file_params(&h).metadata.get("title").is_none(), "reset clears the custom tag");
+
+        click_last(&mut h, "Done");
+        h.frame();
+        assert!(h.app.state.dialog.is_none(), "Done closes the dialog");
+    }
+
+    #[test]
+    fn an_invalid_key_is_refused_with_the_losslesscut_message() {
+        let mut h = harness_with_video("file-edit-invalid");
+        open_by_button(&mut h);
+        let key_input = inputs_top_down(&mut h).len() - 1;
+        type_into_top_down(&mut h, key_input, "a=b");
+        h.all(Role::Button).into_iter().find(|b| b.name() == Some("Add metadata")).map(|b| h.click_at(b.center()));
+        h.frame();
+        // LosslessCut's English translation drops the i18next plural `(s)`: "Invalid character found in key".
+        assert!(h.find(Role::Label, &snip::tr!("Invalid character(s) found in key")).is_some(), "the message stays visible");
+        assert!(file_params(&h).metadata.get("a=b").is_none());
+    }
+}
+
+#[test]
+fn an_external_files_offset_is_edited_in_the_tracks_panel() {
+    let mut h = harness_with_video("external-offset");
+    let (ext, _ff) = sample("external-offset-ext");
+    // Include more tracks from other file → the picker → the file.
+    h.app.state.view.tracks_open = true;
+    h.frame();
+    let b = h.all(Role::Button).into_iter().find(|b| b.name().is_some_and(|n| n.starts_with("Include more tracks"))).expect("Include more tracks");
+    let out = h.click_at(b.center());
+    answer_file_dialog(&mut h, &out, "external-file", vec![ext.clone()]);
+    let ext_path = ext.to_string_lossy().into_owned();
+    // The file is probed in the background; wait for it to be listed.
+    let deadline = std::time::Instant::now() + Duration::from_secs(15);
+    while !h.app.state.external_files.contains_key(&ext_path) && std::time::Instant::now() < deadline {
+        h.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    h.frame();
+    assert!(h.app.state.external_files.contains_key(&ext_path), "the external file is listed");
+
+    // Its heading has the same Edit file metadata button (the last one: files are listed externals first).
+    let edit = h.all(Role::Button).into_iter().filter(|b| b.name() == Some("Edit file metadata")).last().expect("Edit file metadata (external)");
+    h.click_at(edit.center());
+    h.frame();
+    assert!(h.find(Role::Dialog, "Edit file metadata").is_some());
+    assert!(h.find(Role::Tab, "Metadata").is_none(), "metadata is for the main file only");
+    assert!(h.find(Role::Tab, "Offset").is_some_and(|t| t.name() == Some("Offset")), "an external file opens on Offset");
+
+    // "Shift by seconds": typed, then saved.
+    let input = h.all(Role::TextInput).into_iter().find(|i| i.rect().y > 100.0).expect("the offset field").center();
+    h.click_at(input);
+    h.type_text("1.5");
+    h.frame();
+    h.frame();
+    assert_eq!(h.app.state.params_by_file.get(&ext_path).and_then(|p| p.offset), Some(1.5), "the offset is stored on the external file");
+
+    // A non-number is refused and does not overwrite the stored offset.
+    h.ctx.input.keys.clear();
+    h.type_text("x");
+    h.frame();
+    assert!(h.find(Role::Label, "Please enter a number").is_some(), "the invalid input is flagged");
+    assert_eq!(h.app.state.params_by_file.get(&ext_path).and_then(|p| p.offset), Some(1.5), "the stored offset is kept");
+
+    h.all(Role::Button).into_iter().find(|b| b.name() == Some("Done")).map(|b| h.click_at(b.center()));
+    h.frame();
+    assert!(h.app.state.dialog.is_none(), "Done closes the dialog");
+}

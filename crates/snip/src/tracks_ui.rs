@@ -88,6 +88,9 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         let json = serde_json::to_string_pretty(&meta).unwrap_or_default();
                         app.dialog = Some(Dialog::Json { title: tr!("File info"), json });
                     }
+                    if crate::bottom_bar::icon_click(ui, IconName::Edit, tr!("Edit file metadata"), 14.0, None).clicked() {
+                        crate::file_edit::open(app, path.clone());
+                    }
                     if crate::bottom_bar::icon_click(ui, IconName::Eye, tr!("Toggle all tracks"), 14.0, None).clicked() {
                         app.toggle_copy_all_streams_for_path(path);
                     }
@@ -146,16 +149,6 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         }
                     });
                     let _ = row;
-                }
-                if !*is_main {
-                    let mut offset = params.offset.unwrap_or(0.0).to_string();
-                    ui.row().gap(6).items_center().children(|ui| {
-                        ui.text(tr!("Shift tracks by")).text_sm().muted();
-                        if ui.text_input(&mut offset).w(90.0).small().submitted() {
-                            app.params_by_file.entry(path.clone()).or_default().offset = offset.trim().parse::<f64>().ok().filter(|v| *v != 0.0);
-                            app.save_config_later();
-                        }
-                    });
                 }
             }
             if let Some(path) = remove_file {

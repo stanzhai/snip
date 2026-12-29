@@ -87,6 +87,13 @@ pub enum StreamEditTab {
     Parameters,
 }
 
+/// The tabs of `Dialog::FileEdit`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileEditTab {
+    Metadata,
+    Offset,
+}
+
 impl ExprKind {
     pub fn title(self) -> &'static str {
         match self {
@@ -276,6 +283,19 @@ pub enum Dialog {
         /// The add form's error, shown until the key changes (`Invalid character(s) found in key`).
         add_error: Option<String>,
     },
+    /// `EditFileDialog`: a file's metadata (main file only) and the offset of an external file's
+    /// tracks (`StreamsSelector.tsx` `EditFileDialog`).
+    FileEdit {
+        path: String,
+        tab: FileEditTab,
+        editing_tag: Option<String>,
+        tag_value: String,
+        new_key: String,
+        add_error: Option<String>,
+        /// The offset field's text, and whether it parses (`OffsetEditor` shows it red).
+        offset_text: String,
+        offset_valid: bool,
+    },
     /// The cleanup preferences (`openCleanupFilesDialog`).
     Cleanup {
         draft: snip_core::config::CleanupChoices,
@@ -319,6 +339,7 @@ impl Dialog {
             Dialog::OutDir => "out-dir-dialog",
             Dialog::Json { .. } => "json",
             Dialog::StreamEdit { .. } => "stream-edit",
+            Dialog::FileEdit { .. } => "file-edit",
             Dialog::Cleanup { .. } => "cleanup",
             Dialog::Pick { .. } => "pick",
         }
@@ -382,6 +403,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         "out-dir-dialog" => crate::top_menu::draw_out_dir(app, ui),
         "json" => draw_json(app, ui),
         "stream-edit" => crate::stream_edit::draw(app, ui),
+        "file-edit" => crate::file_edit::draw(app, ui),
         "cleanup" => draw_cleanup(app, ui),
         "pick" => draw_pick(app, ui),
         _ => {}

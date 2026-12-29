@@ -12,7 +12,7 @@ use crate::dialogs::{close, Dialog, StreamEditTab};
 use crate::tr;
 
 /// The `KeyValue` row of LosslessCut: a name on the left, the control on the right.
-fn key_value(ui: &mut Ui<'_>, name: &str, control: impl FnOnce(&mut Ui<'_>)) {
+pub(crate) fn key_value(ui: &mut Ui<'_>, name: &str, control: impl FnOnce(&mut Ui<'_>)) {
     // As the settings rows: the name takes half the row, the control the rest, so a field never
     // leaves the 512-wide dialog.
     ui.row().w_fill().items_center().gap(8).py(3).children(|ui| {
