@@ -1258,3 +1258,29 @@ mod tracks_1to1 {
         assert!(h.app.state.view.tracks_open, "the panel is still there");
     }
 }
+
+mod shortcuts_dialog_1to1 {
+    //! The keyboard shortcuts dialog shows every action's keys, so they can be seen and rebound.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn shows_the_default_bindings_with_a_bind_button() {
+        let mut h = harness_with_video("shortcuts-dialog");
+        assert!(snip::testing::press(&mut h.app, "toggleKeyboardShortcuts"));
+        h.frame();
+        h.frame();
+        assert!(h.find(Role::Dialog, &snip::tr!("Keyboard & mouse shortcuts")).is_some());
+        let labels: Vec<String> = h.all(Role::Label).iter().filter_map(|l| l.name().map(str::to_owned)).collect();
+        // Playback actions with their LosslessCut default keys, as keycaps.
+        for (action, key) in [("Play/pause", "space"), ("Play/pause (no reset speed)", "K")] {
+            assert!(labels.iter().any(|l| l == action), "{action} listed: {} labels", labels.len());
+            assert!(labels.iter().any(|l| l == key), "{action}'s key {key} shown: {labels:?}");
+        }
+        // Every listed action has a Bind button, and bound ones a Remove.
+        let binds = h.all(Role::Button).iter().filter(|b| b.name() == Some("Bind")).count();
+        assert!(binds >= 50, "a Bind button per action, got {binds}");
+        assert!(h.all(Role::Button).iter().any(|b| b.name() == Some("Remove")), "bound actions can be removed");
+    }
+}
