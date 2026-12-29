@@ -251,6 +251,8 @@ pub struct Snip {
     pub pending_file_dialogs: Vec<&'static str>,
     /// The EDL format chosen in File > Export project, waiting for the save picker's answer.
     pub pending_edl_export: Option<&'static str>,
+    /// The format chosen in File > Import project, for the picker's answer (`importEdlFile(type)`).
+    pub pending_edl_import: Option<snip_core::edl::EdlFileType>,
     /// The timeline's rect and time↔pixel mapping of the last frame it was drawn.
     pub timeline_rect: Option<(cpui::Rect, crate::timeline::Metrics)>,
     pub preview_file_path: Option<PathBuf>,
@@ -418,6 +420,7 @@ pending_out_dir_after_sheet: false,
             tuner: None,
             pending_file_dialogs: Vec::new(),
             pending_edl_export: None,
+            pending_edl_import: None,
             timeline_rect: None,
             preview_file_path: None,
             pending_clipboard_image: None,

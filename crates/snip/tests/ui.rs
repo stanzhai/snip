@@ -3245,3 +3245,55 @@ mod project_file_1to1 {
         assert_eq!(h2.app.state.segments.cut_segments[0].tags.as_ref().and_then(|t| t.get("kind")).map(String::as_str), Some("keep"), "the tags too");
     }
 }
+
+mod import_1to1 {
+    //! "Import segments from …": files chosen in the picker really become segments (`loadEdlFile`).
+
+    use super::*;
+
+    /// Import `text` as `format` through File > Import project, answered with a temporary file.
+    #[allow(clippy::too_many_arguments)]
+    fn import(h: &mut Harness<snip::SnipApp>, dir: &std::path::Path, format: &str, label: &str, text: &str) -> Vec<String> {
+        let path = dir.join(format!("import.{format}"));
+        std::fs::write(&path, text).unwrap();
+        h.app.state.pending_file_dialogs.clear();
+        h.click(Role::MenuItem, "File");
+        h.hover(Role::MenuItem, "Import project");
+        let frame = h.click(Role::MenuItem, label);
+        answer_file_dialog(h, &frame, "open-edl", vec![path]);
+        // the toast texts on screen in the frame that handled the import (toasts are consumed as drawn)
+        h.all(Role::Label).iter().filter_map(|l| l.name().map(str::to_owned)).filter(|n| n.contains("Failed to load segments")).collect()
+    }
+
+    #[test]
+    fn imported_files_become_segments() {
+        let mut h = harness_with_video("import");
+        let dir = std::env::temp_dir().join(format!("snip-import-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        // Times in seconds (CSV): `Start,End,Name`
+        import(&mut h, &dir, "csv", "Times in seconds (CSV)", "Start,End,Name\n0.5,1.5,First\n2,3,\n");
+        let segs: Vec<(f64, Option<f64>, String)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end, s.name.clone())).collect();
+        assert_eq!(segs, vec![(0.5, Some(1.5), "First".into()), (2.0, Some(3.0), String::new())], "CSV imported");
+
+        // Subtitles (SRT): each cue a segment, its text the name
+        import(&mut h, &dir, "srt", "Subtitles (SRT)", "1\n00:00:00,200 --> 00:00:00,800\nHello\n\n2\n00:00:01,000 --> 00:00:01,400\nWorld\n");
+        // imports append (`loadCutSegments({ append: true })`)
+        let segs: Vec<(f64, Option<f64>, String)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end, s.name.clone())).collect();
+        assert_eq!(segs[2..], vec![(0.2, Some(0.8), "Hello".into()), (1.0, Some(1.4), "World".into())], "SRT imported");
+
+        // EDL (MPlayer): its entries are the parts to CUT, in seconds; the segments are what is kept
+        // between them (0.5–1.5 s and 2–2.5 s cut out of a 4 s file)
+        import(&mut h, &dir, "edl", "EDL", "0.5\t1.5\t0\n2\t2.5\t0\n");
+        let segs: Vec<(f64, Option<f64>)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect();
+        assert_eq!(segs[4..], vec![(0.0, Some(0.5)), (1.5, Some(2.0)), (2.5, None)], "EDL imported");
+
+        // A project file that does not parse is reported, and the segments are left alone
+        // (`parseCsv` is lenient, a bad CSV still yields a segment, as in LosslessCut)
+        let before = h.app.state.segments.cut_segments.len();
+        h.app.state.toasts.clear();
+        let toasts = import(&mut h, &dir, "llc", "Import project (LLC)…", "{ not json5 ])");
+        assert_eq!(h.app.state.segments.cut_segments.len(), before, "unchanged after a bad import");
+        assert!(!toasts.is_empty(), "an error toast on screen: {toasts:?}");
+    }
+}

@@ -25,13 +25,15 @@ fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
         }
         ui.menu_separator();
         if ui.menu_item(tr!("Import project (LLC)...")).clicked() {
+            // `importEdlFile('llc')`: the format is the one chosen in the menu, not guessed from the file
+            app.pending_edl_import = Some(snip_core::edl::EdlFileType::Llc);
             crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")).filter("LosslessCut project", &["llc"]));
         }
         if ui.menu_item(tr!("Export project (LLC)...")).clicked() {
             crate::menu::export_edl(app, ui, "llc");
         }
         ui.submenu(tr!("Import project")).children(|ui| {
-            for (label, _kind) in [
+            for (label, kind) in [
                 ("Times in seconds (CSV)", snip_core::edl::EdlFileType::Csv),
                 ("Frame numbers (CSV)", snip_core::edl::EdlFileType::CsvFrames),
                 ("Cutlist", snip_core::edl::EdlFileType::Cutlist),
@@ -45,7 +47,8 @@ fn file_menu(app: &mut Snip, ui: &mut Ui<'_>) {
                 ("OpenTimelineIO", snip_core::edl::EdlFileType::Otio),
             ] {
                 if ui.menu_item(tr!(label)).clicked() {
-                                        crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")));
+                    app.pending_edl_import = Some(kind);
+                    crate::top_menu::show_file_dialog(app, ui, "open-edl", cpui::FileDialog::open_file().title(tr!("Import project")));
                 }
             }
         });
