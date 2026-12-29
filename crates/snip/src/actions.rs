@@ -643,9 +643,26 @@ pub fn cleanup_files_dialog(app: &mut Snip) {
 pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, String>) {
     match kind {
         JobKind::DetectBlack | JobKind::DetectSilence | JobKind::DetectScene => {
-            if let Err(message) = outcome {
-                if !message.is_empty() {
-                    app.error(Some(kind_title(match kind { JobKind::DetectBlack => DetectKind::Black, JobKind::DetectSilence => DetectKind::Silence, _ => DetectKind::Scene })), message);
+            let kind_of = match kind { JobKind::DetectBlack => DetectKind::Black, JobKind::DetectSilence => DetectKind::Silence, _ => DetectKind::Scene };
+            match outcome {
+                Ok(flat) => {
+                    // The detected intervals, as `start,end` pairs, become segments appended to the
+                    // list (`loadCutSegments({ append: true })` per detected segment in LosslessCut).
+                    let pairs: Vec<(f64, Option<f64>)> = flat.chunks(2).filter_map(|c| c[0].parse::<f64>().ok().map(|s| (s, c.get(1).and_then(|e| e.parse::<f64>().ok())))).collect();
+                    let segments: Vec<snip_core::segments::Segment> = pairs.iter().map(|(s, e)| snip_core::segments::Segment { start: *s, end: *e, ..Default::default() }).collect();
+                    if !segments.is_empty() {
+                        if let Err(e) = app.segments.load_cut_segments(&segments, true, app.file_duration(), Some(&|edl: &[snip_core::segments::Segment]| edl.len() - 1)) {
+                            app.toast(Toast::Error(e.0));
+                        }
+                        if let Some(first) = segments.first() {
+                            app.seek_abs(Some(first.start));
+                        }
+                    }
+                }
+                Err(message) => {
+                    if !message.is_empty() {
+                        app.error(Some(kind_title(kind_of)), message);
+                    }
                 }
             }
         }

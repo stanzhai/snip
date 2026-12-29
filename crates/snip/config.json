@@ -310,7 +310,7 @@
   "mouseWheelZoomModifierKey": "ctrl",
   "movFastStart": true,
   "outputFileNameMinZeroPadding": 1,
-  "playbackVolume": 0.3,
+  "playbackVolume": 1,
   "preferStrongColors": false,
   "preserveChapters": true,
   "preserveMetadata": "default",

@@ -1810,3 +1810,62 @@ mod merge_1to1 {
         let _ = std::fs::remove_dir_all(&out_dir);
     }
 }
+
+mod detect_1to1 {
+    //! Detect black scenes: the detection runs and the black intervals become segments.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn detected_black_scenes_become_segments() {
+        // black (0–2.5 s), picture (2.5–3.5 s), black (3.5–6 s): the default d=2 needs 2 s of black.
+        let tag = "detect-black";
+        let dir = std::env::temp_dir().join(format!("snip-ui-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("in.mp4");
+        let ff = snip_media::FfPaths::discover(None).expect("ffmpeg");
+        snip_media::process::run(&ff.ffmpeg, &[
+            "-hide_banner".into(), "-loglevel".into(), "error".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "color=black:size=320x180:rate=25:duration=2.5".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "testsrc=size=320x180:rate=25:duration=1".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "color=black:size=320x180:rate=25:duration=2.5".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "sine=frequency=440:sample_rate=48000:duration=6".into(),
+            "-filter_complex".into(), "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]".into(),
+            "-map".into(), "[v]".into(), "-map".into(), "3:a".into(),
+            "-c:v".into(), "libx264".into(), "-preset".into(), "ultrafast".into(), "-g".into(), "25".into(), "-pix_fmt".into(), "yuv420p".into(),
+            "-c:a".into(), "aac".into(), "-shortest".into(), "-y".into(), path.to_string_lossy().into_owned(),
+        ], snip_media::process::RunOptions::default()).expect("sample");
+        let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
+        let (_, mut app) = snip::testing::build_for_test(&cli);
+        app.state.ff = ff;
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(cpui::Theme::dark()), app);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h.app.state.file.is_none() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h.app.state.file.is_some(), "opened");
+
+        // Tools → Detect black scenes → the dialog's defaults → Detect black scenes.
+        h.click(Role::MenuItem, "Tools");
+        h.click(Role::MenuItem, "Detect black scenes");
+        h.settle();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Detect { .. })));
+        let detect = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Detect black scenes")).expect("the dialog's confirm button");
+        h.click_at(detect.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "detect error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let segs: Vec<(f64, Option<f64>)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect();
+        assert_eq!(segs.len(), 2, "the two black intervals: {segs:?}");
+        assert!((segs[0].0 - 0.0).abs() < 0.2 && (segs[0].1.unwrap() - 2.5).abs() < 0.2, "black at the start: {segs:?}");
+        assert!((segs[1].0 - 3.5).abs() < 0.2 && (segs[1].1.unwrap() - 6.0).abs() < 0.2, "black at the end: {segs:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

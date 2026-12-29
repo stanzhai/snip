@@ -1389,3 +1389,15 @@ fn active_disposition() {
         );
     }
 }
+
+#[test]
+fn ffmpeg_8_log_prefix_is_parsed_too() {
+    // ffmpeg 7 and earlier prefix the filter's lines with `[Parsed_<name>_<n> @ addr]`, ffmpeg 8 with
+    // `[<name> @ addr]`; the same line otherwise.
+    let old = "[Parsed_blackdetect_0 @ 0x5581e0c2e540] black_start:1.5 black_end:2 black_duration:0.5";
+    let new = "[blackdetect @ 0x7aab048180] black_start:1.5 black_end:2 black_duration:0.5";
+    assert_eq!(snip_core::detect::parse_black_detect_line(old), Some((1.5, 2.0)));
+    assert_eq!(snip_core::detect::parse_black_detect_line(new), Some((1.5, 2.0)));
+    assert_eq!(snip_core::detect::parse_silence_detect_line("[silencedetect @ 0x1] silence_end: 10 | silence_duration: 2.5"), Some((7.5, 10.0)));
+    assert_eq!(snip_core::detect::parse_black_detect_line("[blackdetect @ 0x1] black_start:1.5 black_end:2"), None, "still requires the full line");
+}

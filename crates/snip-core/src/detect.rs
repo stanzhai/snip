@@ -61,7 +61,9 @@ fn to_interval(start: f64, end: f64) -> Option<Interval> {
 }
 
 fn filter_log_prefix(name: &str) -> String {
-    format!(r"^\[Parsed_{name}_\d+ @ (?:0x)?[0-9a-fA-F]+\]")
+    // ffmpeg 7 and earlier: `[Parsed_blackdetect_0 @ 0x5581e0c2e540]`; ffmpeg 8: `[blackdetect @ 0x…]`.
+    // Either prefix, so the parser works with the bundled ffmpeg and whichever is on the user's PATH.
+    format!(r"^\[(?:Parsed_{name}_\d+|{name}) @ (?:0x)?[0-9a-fA-F]+\]")
 }
 
 static BLACK_DETECT_REGEX: LazyLock<Regex> = LazyLock::new(|| {
