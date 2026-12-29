@@ -605,8 +605,9 @@ mod menu_files_tools_1to1 {
         assert_eq!(h.app.state.view.last_commands_visible, !visible, "last commands panel toggled");
         click(&mut h, "Tools", "Last ffmpeg commands");
         assert_eq!(h.app.state.view.last_commands_visible, visible, "and back");
-        // Configuration file: the menu reveals app.cfg_path, which must be the real config.json.
-        assert!(h.app.state.cfg_path.ends_with("config.json"), "config path: {:?}", h.app.state.cfg_path);
+        // Configuration file: the menu reveals app.cfg_path — the test build's scratch file, never a config.json in the checkout.
+        let name = h.app.state.cfg_path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        assert!(name.starts_with("snip-test-config-") && name.ends_with(".json") && h.app.state.cfg_path.parent() == Some(std::env::temp_dir().as_path()), "config path: {:?}", h.app.state.cfg_path);
     }
 
     /// Convert to supported format, Fix incorrect duration and Decimate each open what they should.
@@ -3800,5 +3801,115 @@ mod gps_tiles_1to1 {
         let after = h.app.state.gps_tiles.center();
         assert!((after.0 / before.0 - 0.5).abs() < 1e-9 && (after.1 / before.1 - 0.5).abs() < 1e-9, "the same place at half the pixels: {before:?} -> {after:?}");
         assert!(h.all(Role::Button).iter().any(|b| b.name() == Some("© OpenStreetMap contributors")), "the attribution");
+    }
+}
+
+mod tuner_1to1 {
+    //! `ValueTuner`: the setting changes as the slider moves (the waveform behind the dialog grows),
+    //! "Precise" narrows the slider to 1 % of the range, Default is the default and the whole range,
+    //! and closing keeps the value.
+    use super::*;
+
+    /// The "Change value" button of the settings row titled `label`.
+    /// Settings, searched down to the rows matching `search`, and the "Change value" button of
+    /// the row titled `label` (which the search brought on screen).
+    fn open_settings_to(h: &mut Harness<snip::SnipApp>, search: &str, label: &str) -> cpui_test::Element {
+        h.click(Role::MenuItem, "File");
+        h.click(Role::MenuItem, "Settings");
+        h.frame();
+        h.frame();
+        let field = h.only(Role::TextInput);
+        h.click_at(field.center());
+        h.type_text(search);
+        h.frame();
+        h.frame();
+        let typed = match h.app.state.dialog.as_ref() { Some(snip::dialogs::Dialog::Settings { search, .. }) => search.clone(), other => format!("{:?}", other.as_ref().map(|_| "other")) };
+        assert_eq!(typed, search, "typed into the search field at {:?}", field.rect());
+        let row = h.all(Role::Label).into_iter().find(|l| l.name() == Some(label)).unwrap_or_else(|| panic!("row {label:?}"));
+        let button = h.all(Role::Button).into_iter().filter(|b| b.name() == Some("Change value")).min_by_key(|b| (b.center().1 - row.center().1).abs() as i32).unwrap_or_else(|| panic!("Change value in {label:?}"));
+        assert!((button.center().1 - row.center().1).abs() < 30.0, "the button is on the label's line: {:?} {:?}", row.rect(), button.rect());
+        assert!(button.rect().y < 780.0 && button.rect().y > 0.0, "on screen: {:?}", button.rect());
+        button
+    }
+
+    /// The play button's place, which moves down as the timeline grows.
+    fn play_button(h: &Harness<snip::SnipApp>) -> cpui::Rect {
+        h.find(Role::Button, &play_button_name(&h.app.state)).expect("the play button").rect()
+    }
+
+    #[test]
+    fn the_tuner_writes_as_the_slider_moves() {
+        let mut h = harness_with_video("tuner");
+        h.app.state.cfg.waveform_mode = Some(snip_core::config::WaveformMode::BigWaveform);
+        h.frame();
+        h.frame();
+        assert_eq!(h.app.state.cfg.waveform_height, 40.0, "LosslessCut's default");
+        let before = play_button(&h);
+        let change = open_settings_to(&mut h, "Waveform height", "Waveform height");
+        h.click_at(change.center());
+        h.frame();
+        h.frame();
+        assert!(h.find(Role::Dialog, "Waveform height").is_some(), "the tuner is titled after the setting; dialogs={:?} switches={:?} tuner={:?}", h.all(Role::Dialog).iter().map(|d| d.name().map(str::to_owned)).collect::<Vec<_>>(), h.all(Role::Switch).iter().map(|d| d.name().map(str::to_owned)).collect::<Vec<_>>(), h.app.state.tuner.is_some());
+        assert!(h.find(Role::Switch, "Precise").is_some(), "the Precise switch");
+        let slider = h.only(Role::Slider);
+        assert_eq!(slider.node.min_numeric_value(), Some(20.0), "the whole range");
+        assert_eq!(slider.node.max_numeric_value(), Some(1000.0));
+
+        // the slider moved: the setting is written at once
+        let rect = slider.rect();
+        h.click_at((rect.x + rect.w * 0.5, rect.y + rect.h / 2.0));
+        h.frame();
+        h.frame();
+        let value = h.app.state.cfg.waveform_height;
+        assert!(value > 300.0 && value < 720.0, "half way along 20..1000: {value}");
+
+        // Precise: 1 % of the range either side of the value
+        let precise = h.find(Role::Switch, "Precise").expect("Precise");
+        h.click_at(precise.center());
+        h.frame();
+        let slider = h.only(Role::Slider);
+        let window = (1000.0 - 20.0) / 100.0;
+        assert_eq!(slider.node.min_numeric_value(), Some((value - window).max(20.0)), "the precise range starts just under the value");
+        assert_eq!(slider.node.max_numeric_value(), Some((value + window).min(1000.0)));
+
+        // Default: the default value, written, and the whole range again
+        let default = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Default")).expect("Default");
+        h.click_at(default.center());
+        h.frame();
+        assert_eq!(h.app.state.cfg.waveform_height, 40.0, "the default, written at once");
+        let slider = h.only(Role::Slider);
+        assert_eq!(slider.node.min_numeric_value(), Some(20.0), "the whole range again");
+
+        // Done closes; the value stays; the timeline behind is back to its height
+        let done = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Done")).expect("Done");
+        h.click_at(done.center());
+        h.frame();
+        h.frame();
+        assert!(h.find(Role::Dialog, "Waveform height").is_none(), "closed");
+        assert_eq!(h.app.state.cfg.waveform_height, 40.0);
+        snip::dialogs::close(&mut h.app.state);
+        for _ in 0..3 { h.frame(); }
+        assert!(h.app.state.dialog.is_none(), "settings closed");
+        assert!((play_button(&h).y - before.y).abs() < 2.0, "the default again");
+
+        // again, moved, then dismissed with Escape: the moved value is kept, as it already was written
+        let change = open_settings_to(&mut h, "Waveform height", "Waveform height");
+        h.click_at(change.center());
+        h.frame();
+        h.frame();
+        let rect = h.only(Role::Slider).rect();
+        h.click_at((rect.x + rect.w * 0.9, rect.y + rect.h / 2.0));
+        h.frame();
+        let moved = h.app.state.cfg.waveform_height;
+        assert!(moved > 800.0, "{moved}");
+        h.key(cpui::Key::Escape);
+        h.frame();
+        h.frame();
+        assert!(h.find(Role::Dialog, "Waveform height").is_none(), "closed by Escape");
+        assert_eq!(h.app.state.cfg.waveform_height, moved, "kept");
+        // and the window shows it: the timeline is taller by the waveform's growth
+        snip::dialogs::close(&mut h.app.state);
+        for _ in 0..3 { h.frame(); }
+        assert!(play_button(&h).y > before.y + (moved as f32 - 40.0) - 4.0, "the waveform's height is on screen: {} -> {}", before.y, play_button(&h).y);
     }
 }

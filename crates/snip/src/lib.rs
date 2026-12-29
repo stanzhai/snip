@@ -260,7 +260,8 @@ pub mod testing {
             .appearance(appearance)
             .locale(Locale::en())
             .themes(super::palette::light_theme(), super::palette::dark_theme());
-        let state = Snip::new(cfg, PathBuf::from("config.json"), ff, None);
+        // the config is saved to a scratch file of this process, never into the checkout
+        let state = Snip::new(cfg, std::env::temp_dir().join(format!("snip-test-config-{}.json", std::process::id())), ff, None);
         let mut state = state;
         // no network from the tests; the one test of the real tiles turns it back on
         state.gps_tiles.offline = true;

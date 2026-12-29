@@ -57,6 +57,8 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.dialog("settings").title(tr!("Settings")).children(|ui| {
         if std::env::var_os("SNIP_PROBE").is_some() { eprintln!("PROBE settings children closure RAN"); }
         let mut changed = false;
+        // `Settings.tsx`: the search above the rows, not below them
+        ui.text_input(&mut search_placeholder(app)).placeholder(tr!("Search settings"));
         ui.column().w(560.0).gap(2).children(|ui| {
             let matches = |label: &str| simple_label.is_empty() || label.to_lowercase().contains(&simple_label);
 
@@ -298,13 +300,14 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                 setting_row(ui, &label, None, |ui| {
                     ui.text(format!("{:.*}", decimals, current)).text_sm().mono();
                     if ui.button(tr!("Change value")).outline().small().clicked() {
-                        app.tuner = Some(crate::tuner::Tuner { title: label.clone(), key, value: current, min, max, decimals, default });
+                        app.tuner = Some(crate::tuner::Tuner::new(label.clone(), key, current, min, max, decimals, default));
                     }
                 });
-                if crate::tuner::draw(app, ui) {
-                    // The tuner wrote `key` through `Config::set_value`; the row re-reads next frame.
-                    changed = true;
-                }
+            }
+            // The tuner dialog, once a frame (it is an overlay over these rows, and writes `key`
+            // through `Config::set_value` as its slider moves; the row re-reads next frame).
+            if crate::tuner::draw(app, ui) {
+                changed = true;
             }
             if matches("Invert timeline trackpad/wheel direction?") {
                 setting_row(ui, &tr!("Invert timeline trackpad/wheel direction?"), None, |ui| {
@@ -443,7 +446,6 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                 }
             }
         });
-        ui.text_input(&mut search_placeholder(app)).placeholder(tr!("Search settings"));
         if changed {
             app.save_config();
         }
