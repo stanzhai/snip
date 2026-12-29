@@ -245,6 +245,8 @@ pub enum Dialog {
     TracksFilter {
         text: String,
     },
+    /// `OutDirSelector`: pick the working directory from the current one, the input file's, or recents.
+    OutDir,
     /// The cleanup preferences (`openCleanupFilesDialog`).
     Cleanup {
         draft: snip_core::config::CleanupChoices,
@@ -285,6 +287,7 @@ impl Dialog {
             Dialog::Finished { .. } => "finished",
             Dialog::SegmentTags { .. } => "segment-tags",
             Dialog::TracksFilter { .. } => "tracks-filter",
+            Dialog::OutDir => "out-dir-dialog",
             Dialog::Cleanup { .. } => "cleanup",
             Dialog::Pick { .. } => "pick",
         }
@@ -339,6 +342,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         "finished" => draw_finished(app, ui),
         "segment-tags" => crate::segment_list::draw_tags(app, ui),
         "tracks-filter" => crate::tracks_ui::draw_filter(app, ui),
+        "out-dir-dialog" => crate::top_menu::draw_out_dir(app, ui),
         "cleanup" => draw_cleanup(app, ui),
         "pick" => draw_pick(app, ui),
         _ => {}

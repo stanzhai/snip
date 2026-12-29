@@ -203,12 +203,17 @@ pub mod testing {
         cfg.migrate("", super::now_ms());
         super::i18n::set_language("en");
         let ff = snip_media::FfPaths { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into() };
+        // The same appearance rule as `start`, so the harness shows what the app shows.
+        let appearance = match cfg.theme {
+            snip_core::config::Theme::Dark => Appearance::Dark,
+            snip_core::config::Theme::Light => Appearance::Light,
+            snip_core::config::Theme::System => Appearance::System,
+        };
         let options = Options::new(super::app::APP_NAME)
             .size(1024.0, 768.0)
             .keymap(super::commands::build_keymap(&cfg.key_bindings))
-            .appearance(Appearance::Light)
+            .appearance(appearance)
             .locale(Locale::en())
-            .themes(super::palette::light_theme(), super::palette::dark_theme())
             .themes(super::palette::light_theme(), super::palette::dark_theme());
         let state = Snip::new(cfg, PathBuf::from("config.json"), ff, None);
         let files = resolve_cli_file_args(&cli.files(), "").into_iter().map(PathBuf::from).collect();

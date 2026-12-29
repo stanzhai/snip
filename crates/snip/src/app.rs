@@ -229,6 +229,8 @@ pub struct Snip {
     pub pending_dropped_text: Option<String>,
     pub pending_load: Option<(PathBuf, Option<PathBuf>)>,
     pub pending_external: Option<PathBuf>,
+    /// The export sheet opened the working-directory dialog; reopen the sheet when it closes.
+    pub pending_out_dir_after_sheet: bool,
     pub detect_params_by_kind: Vec<(String, Vec<(String, String)>)>,
     pub tracks_filter: Option<String>,
     pub scrub_origin: Option<(f64, f32)>,
@@ -380,7 +382,8 @@ impl Snip {
             pending_dropped_text: None,
             pending_load: None,
             pending_external: None,
-            detect_params_by_kind: Vec::new(),
+pending_out_dir_after_sheet: false,
+                        detect_params_by_kind: Vec::new(),
             tracks_filter: None,
             scrub_origin: None,
             extract_frame_segments: Vec::new(),

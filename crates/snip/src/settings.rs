@@ -134,7 +134,8 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                         None => tr!("Same directory as input file…"),
                     };
                     if ui.button(label).outline().clicked() {
-                        crate::top_menu::show_file_dialog(app, ui, "out-dir", cpui::FileDialog::open_folder().title(tr!("Working directory")).directory(app.cfg.last_dialog_dir.clone().unwrap_or_default()));
+                        // `OutDirSelector` is a dialog (current directory, the input file's, recents).
+                        app.dialog = Some(crate::dialogs::Dialog::OutDir);
                     }
                 });
             }

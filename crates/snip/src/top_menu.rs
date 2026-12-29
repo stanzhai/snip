@@ -79,8 +79,10 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
             Some(dir) => format!("{} {}", tr!("Working dir set"), dir),
             None => tr!("Working dir unset"),
         };
-        if crate::bottom_bar::icon_click(ui, IconName::Folder, dir_title.clone(), 16.0, None).secondary_clicked() || ui.button(if app.custom_out_dir().is_some() { tr!("Working dir set") } else { tr!("Working dir unset") }).ghost().small().tooltip(&dir_title).response().clicked() {
-            show_file_dialog(app, ui, "out-dir", cpui::FileDialog::open_folder().title(tr!("Select custom working directory")).directory(dir_title));
+        // `OutDirSelector`: the button is a dialog trigger; the dialog offers the current directory,
+        // the input file's directory and the recents, or opens the folder picker.
+        if ui.button(if app.custom_out_dir().is_some() { tr!("Working dir set") } else { tr!("Working dir unset") }).ghost().small().tooltip(dir_title.as_str()).clicked() {
+            app.dialog = Some(Dialog::OutDir);
         }
         // Output format. `OutputFormatSelect.tsx`: a placeholder, the detected format, then the
         // groups "Common video/audio", "Common audio", "Common subtitle", "All other" as disabled
@@ -190,5 +192,76 @@ pub fn poll_file_dialogs(app: &mut Snip, ui: &mut Ui<'_>) {
                 crate::actions::file_dialog_result(app, key, paths, ui);
             }
         }
+    }
+}
+
+/// `OutDirSelector`: "Working directory — this is where working files and exported files are
+/// stored." A select with *Choose directory…*, the current directory, *Same directory as input
+/// file* and the recents; *Clear recents* and *Done* below.
+pub fn draw_out_dir(app: &mut Snip, ui: &mut Ui<'_>) {
+    const CHANGE: String = String::new();
+    let current = app.custom_out_dir().map(str::to_owned);
+    let history: Vec<String> = app.cfg.recent_custom_out_dirs.iter().filter(|d| current.as_deref() != Some(d.as_str())).cloned().collect();
+    let mut options: Vec<(String, String)> = vec![("__choose__".into(), tr!("Choose directory") + "...")];
+    if let Some(c) = &current {
+        options.push((c.clone(), c.clone()));
+    }
+    options.push((CHANGE.clone(), tr!("Same directory as input file")));
+    for dir in &history {
+        options.push((dir.clone(), dir.clone()));
+    }
+    // The select's value is the option's index, so the empty "same directory" value stays distinct.
+    let mut selected = options.iter().position(|(v, _)| current.as_deref() == Some(v.as_str())).unwrap_or(2usize.min(options.len() - 1)) as u32;
+    let mut action: Option<Option<String>> = None;
+    let mut done_clicked = false;
+    ui.dialog("out-dir-dialog").title(tr!("Working directory")).children(|ui| {
+        ui.text(tr!("This is where working files and exported files are stored.")).muted();
+        let opts: Vec<(String, String)> = options.iter().enumerate().map(|(i, (_, l))| (i.to_string(), l.clone())).collect();
+        let mut value = selected.to_string();
+        if ui.select(&mut value, &opts).aria_label(tr!("Working directory")).changed() {
+            selected = value.parse().unwrap_or(selected);
+            action = Some(if selected == 0 { None } else { Some(options[selected as usize].0.clone()) });
+        }
+        ui.row().justify_end().gap(8).children(|ui| {
+            if ui.button(tr!("Clear recents")).clicked() {
+                app.cfg.recent_custom_out_dirs.clear();
+            }
+            if ui.button(tr!("Done")).primary().clicked() {
+                done_clicked = true;
+            }
+        });
+    });
+    // Closing the dialog (Done, Escape, or choosing a directory) returns to the export sheet if
+    // that is where it was opened from; "Choose directory…" goes on to the picker instead.
+    let reopen_sheet = app.pending_out_dir_after_sheet;
+    let done = ui.dialog_dismissed("out-dir-dialog") || matches!(action, Some(_)) || done_clicked;
+    if done {
+        app.pending_out_dir_after_sheet = false;
+    }
+    if done && app.dialog.is_some() {
+        crate::dialogs::close(app);
+    }
+    if done && reopen_sheet && app.dialog.is_none() && !matches!(action, Some(None)) {
+        app.dialog = Some(Dialog::ExportConfirm);
+    }
+    match action {
+        // "Choose directory…": the folder picker, starting from the current output directory.
+        Some(None) => {
+            let _ = CHANGE;
+            show_file_dialog(app, ui, "out-dir", cpui::FileDialog::open_folder().title(tr!("Where do you want to save output files?")).directory(current.or_else(|| app.file.as_ref().and_then(|f| std::path::Path::new(&f.path).parent().map(|p| p.to_string_lossy().into_owned()))).unwrap_or_default()));
+        }
+        // "Same directory as input file" (`''`): no custom directory.
+        Some(Some(dir)) if dir.is_empty() => {
+            app.cfg.enable_custom_out_dir = false;
+            app.save_config();
+        }
+        Some(Some(dir)) => {
+            app.cfg.enable_custom_out_dir = true;
+            app.cfg.recent_custom_out_dirs.retain(|d| d != &dir);
+            app.cfg.recent_custom_out_dirs.insert(0, dir);
+            app.cfg.recent_custom_out_dirs.truncate(5);
+            app.save_config();
+        }
+        None => {}
     }
 }

@@ -1068,3 +1068,88 @@ mod bottom_bar_1to1 {
         assert!(labels.iter().any(|l| l.name() == Some(total.as_str())), "duration {total} on the bar");
     }
 }
+
+mod working_dir_1to1 {
+    //! `OutDirSelector`: the working directory is chosen in a dialog, from the toolbar, the settings
+    //! and the export sheet.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn click_button(h: &mut Harness<snip::SnipApp>, name: &str) -> cpui::FrameOutput {
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some(name)).unwrap_or_else(|| panic!("button {name:?}"));
+        h.click_at(b.center())
+    }
+
+    #[test]
+    fn toolbar_button_opens_the_working_directory_dialog() {
+        let mut h = harness_with_video("outdir-toolbar");
+        let out = click_button(&mut h, &snip::tr!("Working dir unset"));
+        // The button opens the dialog, not the OS picker.
+        assert!(out.file_dialog.is_none(), "the picker opened directly");
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::OutDir)));
+        assert!(h.find(Role::Dialog, &snip::tr!("Working directory")).is_some(), "titled Working directory");
+        let labels: Vec<String> = h.all(Role::Label).iter().filter_map(|l| l.name().map(str::to_owned)).collect();
+        assert!(labels.iter().any(|l| l == &*snip::tr!("This is where working files and exported files are stored.")), "the description: {labels:?}");
+        for name in ["Clear recents", "Done"] {
+            assert!(h.all(Role::Button).iter().any(|b| b.name() == Some(name)), "{name}");
+        }
+        // The directory select, opened, offers LosslessCut's choices.
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some(snip::tr!("Working directory").as_str())).expect("the directory select");
+        h.click_at(combo.center());
+        h.settle();
+        let items: Vec<String> = h.all(Role::ListBoxOption).iter().filter_map(|m| m.name().map(str::to_owned)).collect();
+        assert!(items.iter().any(|i| i == "Choose directory..."), "offers the picker: {items:?}");
+        assert!(items.iter().any(|i| i == "Same directory as input file"), "offers the input directory: {items:?}");
+        h.key(cpui::Key::Escape);
+        h.frame();
+    }
+
+    /// "Choose directory…" opens the folder picker; the chosen folder becomes the working directory.
+    #[test]
+    fn choosing_a_directory_sets_the_working_dir() {
+        let mut h = harness_with_video("outdir-choose");
+        let picked = std::env::temp_dir().join(format!("snip-outdir-{}", std::process::id()));
+        std::fs::create_dir(&picked).unwrap();
+        click_button(&mut h, &snip::tr!("Working dir unset"));
+        h.frame();
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some(snip::tr!("Working directory").as_str())).expect("the directory select");
+        h.click_at(combo.center());
+        h.settle();
+        let out = h.click(Role::ListBoxOption, "Choose directory...");
+        answer_file_dialog(&mut h, &out, "out-dir", vec![picked.clone()]);
+        h.frame();
+        h.frame();
+        assert_eq!(h.app.state.custom_out_dir(), Some(picked.to_string_lossy().as_ref()));
+        assert_eq!(h.app.state.cfg.recent_custom_out_dirs.first().map(String::as_str), Some(picked.to_string_lossy().as_ref()));
+        assert!(h.all(Role::Button).iter().any(|b| b.name() == Some(snip::tr!("Working dir set").as_str())), "the button reports it");
+        // Reopening offers "Same directory as input file".
+        click_button(&mut h, &snip::tr!("Working dir set"));
+        h.frame();
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some(snip::tr!("Working directory").as_str())).expect("the directory select");
+        h.click_at(combo.center());
+        h.settle();
+        let out = h.click(Role::ListBoxOption, "Same directory as input file");
+        h.frame();
+        assert_eq!(h.app.state.custom_out_dir(), None, "back to the input file's directory");
+        assert!(out.file_dialog.is_none());
+    }
+
+    /// From the export sheet, the path is a trigger; closing the dialog comes back to the sheet.
+    #[test]
+    fn export_sheet_path_opens_the_dialog_and_returns() {
+        let mut h = harness_with_video("outdir-sheet");
+        h.app.state.cfg.export_confirm_enabled = true;
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)));
+        click_button(&mut h, &snip::tr!("Same directory as input file"));
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::OutDir)), "the sheet's path opens the dialog");
+        click_button(&mut h, &snip::tr!("Done"));
+        h.frame();
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::ExportConfirm)), "back on the export sheet");
+    }
+}

@@ -316,7 +316,9 @@
   "preserveMetadata": "default",
   "preserveMetadataOnMerge": false,
   "preserveMovData": false,
-  "recentCustomOutDirs": [],
+  "recentCustomOutDirs": [
+    "/var/folders/bg/9bfz66511rxgz08grbkbrnv00000gn/T/snip-outdir-37443"
+  ],
   "reducedMotion": "user",
   "safeOutputFileName": true,
   "segmentMouseModifierKey": "shift",
@@ -325,7 +327,7 @@
   "simpleMode": false,
   "storeProjectInWorkingDir": true,
   "storeWindowBounds": true,
-  "theme": "light",
+  "theme": "dark",
   "thumbnailsEnabled": false,
   "timecodeFormat": "timecodeWithDecimalFraction",
   "treatInputFileModifiedTimeAsStart": true,

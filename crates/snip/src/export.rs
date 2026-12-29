@@ -60,7 +60,13 @@ pub fn draw_confirm(app: &mut Snip, ui: &mut Ui<'_>) {
         ui.column().w(520.0).gap(8).children(|ui| {
             let segments = app.segments.segments_to_export(app.cfg.segments_to_chapters_only, app.cfg.invert_cut_segments, app.file_duration());
             ui.text(format!("{} {}", crate::tr!("Segments to export:"), segments.len())).muted();
-            ui.text(format!("{} {}", crate::tr!("Output directory:"), app.custom_out_dir().map(str::to_owned).unwrap_or_else(|| crate::tr!("Same directory as input file").to_owned()))).muted();
+            // `Save output to path:` with the path as the `OutDirSelector` trigger (a dialog, LosslessCut).
+            let dir = app.custom_out_dir().map(str::to_owned).unwrap_or_else(|| crate::tr!("Same directory as input file").to_owned());
+            ui.text(crate::tr!("Save output to path:")).muted();
+            if ui.button(dir).ghost().small().tooltip(crate::tr!("Working directory")).clicked() {
+                app.pending_out_dir_after_sheet = true;
+                app.dialog = Some(crate::dialogs::Dialog::OutDir);
+            }
             ui.text(format!("{} {}", crate::tr!("Output format:"), app.file_format.clone().or_else(|| app.detected_file_format.clone()).unwrap_or_default())).muted();
             if ui.checkbox(&mut app.cfg.keyframe_cut, crate::tr!("Keyframe cut (cut at keyframes only, faster)")).changed() {
                 app.save_config();

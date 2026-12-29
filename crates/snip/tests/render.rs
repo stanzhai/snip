@@ -46,8 +46,9 @@ fn dump_frame() {
     let cli = snip_core::cli::parse_cli(&[]);
     let (_, mut app) = snip::testing::build_for_test(&cli);
     let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
-    let mut ctx = Context::new(Theme::light());
-    ctx.set_appearance(cpui::Appearance::Light);
+    let dark = app.state.cfg.theme != snip_core::config::Theme::Light;
+    let mut ctx = Context::new(if dark { Theme::dark() } else { Theme::light() });
+    ctx.set_appearance(if dark { cpui::Appearance::Dark } else { cpui::Appearance::Light });
     ctx.frame(&mut target, &mut app);
     let s = target.snapshot();
     let mut out = format!("P6\n{} {}\n255\n", s.width, s.height).into_bytes();
@@ -87,8 +88,9 @@ fn opens_a_real_file_through_the_ui() {
     let (_, mut app) = snip::testing::build_for_test(&cli);
     app.state.ff = ff.clone();
     let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
-    let mut ctx = Context::new(Theme::light());
-    ctx.set_appearance(cpui::Appearance::Light);
+    let dark = app.state.cfg.theme != snip_core::config::Theme::Light;
+    let mut ctx = Context::new(if dark { Theme::dark() } else { Theme::light() });
+    ctx.set_appearance(if dark { cpui::Appearance::Dark } else { cpui::Appearance::Light });
 
     // Frame 1 opens the file (spawns the probe job); the job finishes on its own thread, and a later
     // frame's `poll_jobs` consumes it. Pump frames with a deadline instead of sleeping blindly.
@@ -137,8 +139,9 @@ fn open_sample(tag: &str) -> (snip::SnipApp, Context, Offscreen) {
     let (_, mut app) = snip::testing::build_for_test(&cli);
     app.state.ff = ff.clone();
     let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
-    let mut ctx = Context::new(Theme::light());
-    ctx.set_appearance(cpui::Appearance::Light);
+    let dark = app.state.cfg.theme != snip_core::config::Theme::Light;
+    let mut ctx = Context::new(if dark { Theme::dark() } else { Theme::light() });
+    ctx.set_appearance(if dark { cpui::Appearance::Dark } else { cpui::Appearance::Light });
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
     loop {
         ctx.frame(&mut target, &mut app);
@@ -190,8 +193,9 @@ fn plays_the_real_video_and_dumps_a_frame() {
     app.state.ff = ff;
     if let Ok(v) = std::env::var("SNIP_SIMPLE") { app.state.cfg.simple_mode = v != "0"; }
     let mut target = Offscreen::new(1024.0, 768.0, 1.0).expect("offscreen");
-    let mut ctx = Context::new(Theme::light());
-    ctx.set_appearance(cpui::Appearance::Light);
+    let dark = app.state.cfg.theme != snip_core::config::Theme::Light;
+    let mut ctx = Context::new(if dark { Theme::dark() } else { Theme::light() });
+    ctx.set_appearance(if dark { cpui::Appearance::Dark } else { cpui::Appearance::Light });
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         ctx.frame(&mut target, &mut app);
@@ -210,6 +214,10 @@ fn plays_the_real_video_and_dumps_a_frame() {
     }
     eprintln!("REAL VIDEO: playing={} t={:.2} fps={:?}", app.state.playing, app.state.player_time, app.state.fps());
     assert!(app.state.playing && app.state.player_time >= seek_to, "played past {seek_to} s");
+    if let Ok(cmd) = std::env::var("SNIP_DIALOG") {
+        assert!(snip::testing::press(&mut app, &cmd), "pressed {cmd}");
+        for _ in 0..3 { ctx.frame(&mut target, &mut app); std::thread::sleep(std::time::Duration::from_millis(20)); }
+    }
     if let Ok(path) = std::env::var("SNIP_FRAME_DUMP") {
         let snap = target.snapshot();
         let (w, h) = (snap.width as usize, snap.height as usize);
