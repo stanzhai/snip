@@ -1523,3 +1523,132 @@ mod export_sheet_1to1 {
         let _ = std::fs::remove_dir_all(&out_dir);
     }
 }
+
+mod prompts_1to1 {
+    //! The prompt dialogs, confirmed as the user confirms them: type a value, press Confirm, and the
+    //! segments (or the file) change as LosslessCut's do.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn segs(h: &Harness<snip::SnipApp>) -> Vec<(f64, Option<f64>)> {
+        h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect()
+    }
+
+    /// Opens a prompt through its command, types `text` into its first field, confirms.
+    fn prompt(h: &mut Harness<snip::SnipApp>, command: &str, text: &str) {
+        assert!(snip::testing::press(&mut h.app, command), "{command}");
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Prompt { .. })), "{command} opens a prompt: opened");
+        let input = h.all(Role::TextInput).into_iter().next().expect("the prompt's field");
+        h.click_at(input.center());
+        h.type_text(text);
+        h.frame();
+        let confirm = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(confirm.center());
+        h.frame();
+        h.frame();
+    }
+
+    #[test]
+    fn num_fixed_and_random_segments() {
+        // 10 segments over 4 s: 0.4 s each.
+        let mut h = harness_with_video("prompt-num");
+        prompt(&mut h, "createNumSegments", "");
+        // The field starts as "10"; typing nothing keeps 10.
+        let s = segs(&h);
+        assert_eq!(s.len(), 10, "ten segments: {s:?}");
+        assert!((s[0].0 - 0.0).abs() < 1e-9 && (s[0].1.unwrap() - 0.4).abs() < 1e-6, "0.4 s each: {s:?}");
+
+        // 1 s segments: 4 of them.
+        let mut h = harness_with_video("prompt-fixed");
+        // Clear the field first: select all + type.
+        assert!(snip::testing::press(&mut h.app, "createFixedDurationSegments"));
+        h.frame();
+        let input = h.all(Role::TextInput).into_iter().next().expect("field");
+        h.click_at(input.center());
+        h.key(cpui::Key::Backspace);
+        h.key(cpui::Key::Backspace);
+        h.type_text("1");
+        h.frame();
+        let confirm = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(confirm.center());
+        h.frame();
+        h.frame();
+        let s = segs(&h);
+        assert_eq!(s.len(), 4, "four 1 s segments: {s:?}");
+
+        // Random: the default "Duration 3 to 5, Gap 0 to 2". The segments are drawn in range, then
+        // clamped to the file's duration (`clampDuration: fileDuration`), so the last one may be short.
+        let mut h = harness_with_video("prompt-random");
+        prompt(&mut h, "createRandomSegments", "");
+        let s = segs(&h);
+        assert!(!s.is_empty(), "some segments: {s:?}");
+        let duration = h.app.state.file_duration().unwrap();
+        for (i, (a, b)) in s.iter().enumerate() {
+            let b = b.expect("every segment has an end");
+            assert!(*a >= 0.0 && b <= duration + 1e-9, "within the file: {s:?}");
+            if i + 1 < s.len() {
+                assert!(b - a >= 3.0 - 1e-9 && b - a <= 5.0 + 1e-9, "an unclamped segment lasts 3 to 5 s: {s:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn label_and_select_by_label() {
+        let mut h = harness_with_video("prompt-label");
+        // One segment, labelled "intro" through the prompt.
+        h.app.state.seek_abs(Some(1.0));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, "setCutStart"));
+        h.app.state.seek_abs(Some(2.0));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, "setCutEnd"));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, "labelCurrentSegment"));
+        h.frame();
+        let input = h.all(Role::TextInput).into_iter().next().expect("field");
+        h.click_at(input.center());
+        h.type_text("intro");
+        h.frame();
+        let confirm = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(confirm.center());
+        h.frame();
+        assert_eq!(h.app.state.segments.cut_segments[0].name, "intro", "labelled");
+
+        // Deselect it, then "Select segments by label" reselects it. The prompt is prefilled with the
+        // current segment's label (`inputValue: currentName`), so confirming selects it as is.
+        h.app.state.segments.cut_segments[0].selected = false;
+        prompt(&mut h, "selectSegmentsByLabel", "");
+        assert!(h.app.state.segments.cut_segments[0].selected, "selected again by its label (prefilled)");
+        // A name no segment has selects none.
+        h.app.state.segments.cut_segments[0].selected = false;
+        prompt(&mut h, "selectSegmentsByLabel", "zzz");
+        assert!(!h.app.state.segments.cut_segments[0].selected, "an unknown label selects nothing");
+    }
+
+    #[test]
+    fn shift_and_reorder() {
+        let mut h = harness_with_video("prompt-shift");
+        h.app.state.seek_abs(Some(1.0));
+        h.frame();
+        assert!(snip::testing::press(&mut h.app, "setCutStart"));
+        h.frame();
+        // Shift by +0.5 s (both fields).
+        assert!(snip::testing::press(&mut h.app, "shiftAllSegmentTimes"));
+        h.frame();
+        let inputs = h.all(Role::TextInput);
+        assert_eq!(inputs.len(), 2, "shift start and shift end");
+        for (i, _) in inputs.iter().enumerate() {
+            let input = h.all(Role::TextInput)[i].clone();
+            h.click_at(input.center());
+            h.type_text("0.5");
+            h.frame();
+        }
+        let confirm = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Confirm")).expect("Confirm");
+        h.click_at(confirm.center());
+        h.frame();
+        h.frame();
+        assert!((h.app.state.segments.cut_segments[0].start - 1.5).abs() < 1e-9, "start shifted: {:?}", segs(&h));
+    }
+}

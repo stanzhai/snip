@@ -67,6 +67,8 @@ pub enum PromptKind {
     Expression { kind: ExprKind },
     DownloadUrl,
     ChangeFps,
+    /// `selectSegmentsByLabelDialog`: a label; the segments named exactly so are selected.
+    SelectByLabel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -348,7 +350,13 @@ pub fn open_dialog_once(app: &mut Snip, ui: &mut Ui<'_>, key: &'static str) {
 
 /// Draws the open dialog, if any.
 pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
-    let Some(dialog) = app.dialog.as_ref() else { return };
+    let Some(dialog) = app.dialog.as_ref() else {
+        // No dialog: nothing is open in cpui either. Several paths clear `app.dialog` directly, and a
+        // stale `dialog_opened` then skipped `open_dialog` for the next dialog of the same kind, so a
+        // second prompt (Label, then Select by label) never showed.
+        app.dialog_opened = None;
+        return;
+    };
     let key = dialog.key();
     // cpui draws `ui.dialog(key)` only while the key is open; our `app.dialog` is the state, this is
     // what shows it. Without it every dialog was set and never drawn. `open_dialog` restarts the
@@ -508,6 +516,7 @@ pub fn prompt_title(kind: &PromptKind) -> String {
         PromptKind::Expression { kind } => kind.title().to_owned(),
         PromptKind::DownloadUrl => tr!("Download video"),
         PromptKind::ChangeFps => tr!("Change FPS"),
+        PromptKind::SelectByLabel => tr!("Select segments by label"),
     }
 }
 
@@ -525,6 +534,7 @@ fn prompt_fields(kind: &PromptKind) -> Vec<&'static str> {
         PromptKind::Expression { .. } => vec![""],
         PromptKind::DownloadUrl => vec!["URL"],
         PromptKind::ChangeFps => vec![""],
+        PromptKind::SelectByLabel => vec![""],
     }
 }
 

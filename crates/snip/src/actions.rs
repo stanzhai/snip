@@ -420,7 +420,7 @@ pub fn label_selected_dialog(app: &mut Snip) {
 }
 
 pub fn select_by_label_dialog(app: &mut Snip, initial: Option<String>) {
-    app.dialog = Some(Dialog::Prompt { kind: PromptKind::Expression { kind: ExprKind::Select }, fields: vec![(String::new(), initial.unwrap_or_default())], error: None });
+    app.dialog = Some(Dialog::Prompt { kind: PromptKind::SelectByLabel, fields: vec![(String::new(), initial.unwrap_or_default())], error: None });
 }
 
 pub fn expression_dialog(app: &mut Snip, kind: ExprKind) {
@@ -739,6 +739,13 @@ pub fn confirm_prompt(app: &mut Snip, kind: &PromptKind, fields: &[(String, Stri
             let end = app.parse_timecode(&value(1));
             if start.is_some() || end.is_some() {
                 app.segments.shift_all_segment_times(start, end, app.file_duration());
+            }
+        }
+        PromptKind::SelectByLabel => {
+            // `selectSegments(cutSegments.filter((seg) => seg.name === value))`: an exact match on the name.
+            let name = value(0);
+            for seg in app.segments.cut_segments.iter_mut() {
+                seg.selected = seg.name == name;
             }
         }
         PromptKind::ChangeFps => {
