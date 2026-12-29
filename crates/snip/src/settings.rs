@@ -9,14 +9,16 @@ use crate::dialogs::Dialog;
 use crate::tr;
 
 fn setting_row(ui: &mut Ui<'_>, label: &str, description: Option<&str>, control: impl FnOnce(&mut Ui<'_>)) {
+    // LosslessCut's table row: the label cell takes its share, the control cell the rest, so a
+    // select as wide as its longest option is cut by the cell instead of running off the dialog.
     ui.row().w_fill().items_start().gap(12).py(4).children(|ui| {
-        ui.column().w_fill().gap(2).children(|ui| {
+        ui.column().w(cpui::Sizing::Percent(0.5)).gap(2).children(|ui| {
             ui.text(label);
             if let Some(description) = description {
                 ui.text(description).text_sm().muted();
             }
         });
-        ui.column().w(180.0).gap(4).children(control);
+        ui.column().w_fill().gap(4).children(control);
     });
 }
 
