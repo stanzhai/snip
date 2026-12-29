@@ -561,7 +561,7 @@ fn create_segments_from_keyframes(app: &mut Snip) {
     app.main_job = Some(crate::jobs::Job::spawn(waker, move |cancel, _sender| -> JobResult {
         let _ = cancel;
         let times: Vec<f64> = snip_media::probe::read_frames(&ff, &path, Some(start), Some(end), stream, start_time).map(|f| f.into_iter().filter(|fr| fr.keyframe).map(|fr| fr.time).collect()).unwrap_or_default();
-        JobResult { kind: JobKind::ReadAllKeyframes, outcome: Ok(times.iter().map(|t| t.to_string()).collect()) }
+        JobResult { kind: JobKind::CreateKeyframeSegments, outcome: Ok(times.iter().map(|t| t.to_string()).collect()) }
     }));
 }
 
@@ -666,6 +666,20 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
                 }
             }
         }
+        // `createSegmentsFromKeyframes`: the keyframes read become segments, `[t_i, t_{i+1})`, appended.
+        JobKind::CreateKeyframeSegments => match outcome {
+            Ok(times) => {
+                let times: Vec<f64> = times.iter().filter_map(|t| t.parse().ok()).collect();
+                let pairs = snip_core::detect::map_times_to_segments(&times, true);
+                let segments: Vec<snip_core::segments::Segment> = pairs.iter().map(|(s, e)| snip_core::segments::Segment { start: *s, end: *e, ..Default::default() }).collect();
+                if !segments.is_empty() {
+                    if let Err(e) = app.segments.load_cut_segments(&segments, true, app.file_duration(), Some(&|edl: &[snip_core::segments::Segment]| edl.len() - 1)) {
+                        app.toast(Toast::Error(e.0));
+                    }
+                }
+            }
+            Err(message) => app.error(None, message),
+        },
         JobKind::ReadAllKeyframes => match outcome {
             Ok(times) => {
                 let times: Vec<f64> = times.iter().filter_map(|t| t.parse().ok()).collect();

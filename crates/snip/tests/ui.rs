@@ -2044,3 +2044,59 @@ mod tools_jobs_1to1 {
         let _ = std::fs::remove_dir_all(&out_dir);
     }
 }
+
+mod keyframe_segments_1to1 {
+    //! Segments → the keyframe-based operations, after Read all keyframes.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    fn segs(h: &Harness<snip::SnipApp>) -> Vec<(f64, Option<f64>)> {
+        h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end)).collect()
+    }
+
+    #[test]
+    fn read_keyframes_then_create_and_align() {
+        let mut h = harness_with_video("keyframes");
+        h.app.state.cfg.simple_mode = false;
+        // Tools → Read all keyframes: the sample has a keyframe every second (-g 25 at 25 fps).
+        h.click(Role::MenuItem, "Tools");
+        h.click(Role::MenuItem, "Read all keyframes");
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "keyframes error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let k = &h.app.state.keyframes;
+        assert!(k.len() >= 3, "keyframes found: {k:?}");
+        assert!(k.iter().any(|t| (t - 1.0).abs() < 0.1) && k.iter().any(|t| (t - 2.0).abs() < 0.1), "at 1 s and 2 s: {k:?}");
+
+        // Segments → Create segments from keyframes: one segment per keyframe-to-keyframe interval.
+        h.click(Role::MenuItem, "Segments");
+        h.click(Role::MenuItem, "Create segments from keyframes");
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "create error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let s = segs(&h);
+        assert!(s.len() >= 3, "a segment per keyframe interval: {s:?}");
+        assert!(s.windows(2).all(|w| (w[0].1.unwrap() - w[1].0).abs() < 1e-6), "contiguous: {s:?}");
+
+        // Segments → Reorder by start time keeps them sorted; Shuffle changes the order.
+        h.app.state.segments.cut_segments.reverse();
+        h.click(Role::MenuItem, "Segments");
+        h.click(Role::MenuItem, "Reorder segments by start time");
+        h.frame();
+        let s = segs(&h);
+        assert!(s.windows(2).all(|w| w[0].0 <= w[1].0), "sorted by start: {s:?}");
+        h.click(Role::MenuItem, "Segments");
+        h.click(Role::MenuItem, "Shuffle segments order");
+        h.frame();
+        assert_eq!(segs(&h).len(), s.len(), "shuffle keeps every segment");
+    }
+}
