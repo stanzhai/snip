@@ -105,11 +105,19 @@ impl ExprKind {
         }
     }
 
+    /// LosslessCut's description, with its "View available syntax." link at `<1>`.
     pub fn description(self) -> &'static str {
         match self {
-            ExprKind::Select => "Enter a JavaScript expression which will be evaluated for each segment. Segments for which the expression returns true will be selected.",
-            ExprKind::Label => "Enter a JavaScript expression which will be evaluated for each selected segment. The returned value will be used as the segment label.",
-            ExprKind::Mutate => "Enter a JavaScript expression which will be evaluated for each selected segment. Use the 'seg' variable to mutate the segment.",
+            ExprKind::Select => "Enter a JavaScript expression which will be evaluated for each segment. Segments for which the expression evaluates to \"true\" will be selected. <1>View available syntax.</1>",
+            ExprKind::Label | ExprKind::Mutate => "Enter a JavaScript expression which will be evaluated for each selected segment. Returned properties will be edited. <1>View available syntax.</1>",
+        }
+    }
+
+    /// Where "View available syntax." leads.
+    pub fn help_url(self) -> &'static str {
+        match self {
+            ExprKind::Select => "https://losslesscut.app/go/select-segments-by-expression",
+            ExprKind::Label | ExprKind::Mutate => "https://losslesscut.app/go/edit-segments-by-expression",
         }
     }
 }
@@ -522,7 +530,14 @@ pub fn draw_prompt(app: &mut Snip, ui: &mut Ui<'_>) {
     let mut submitted = false;
     ui.dialog("prompt").title(title).children(|ui| {
         if let Some(description) = &description {
-            ui.text(description.as_str()).muted();
+            if let PromptKind::Expression { kind } = &kind {
+                // the description's "View available syntax." link opens the docs
+                if crate::i18n::trans_rich(ui, description, true, |_| crate::i18n::Tagged::Link) == Some(1) {
+                    let _ = crate::util::open_external(kind.help_url());
+                }
+            } else {
+                ui.text(description.as_str()).muted();
+            }
         }
         for (i, label) in field_labels.iter().enumerate() {
             let Dialog::Prompt { fields, .. } = app.dialog.as_mut().unwrap() else { return };
@@ -673,8 +688,21 @@ fn draw_report(app: &mut Snip, ui: &mut Ui<'_>) {
         _ => return,
     };
     ui.dialog("report").title(tr!("Send problem report")).children(|ui| {
-        ui.text(tr!("If you're having a problem or question about LosslessCut, please first check the links in the Help menu. If you cannot find any resolution, you may ask a question in GitHub discussions or on Discord."));
-        ui.text(tr!("If you believe that you found a bug in LosslessCut, you may report a bug."));
+        // `openSendReportDialog`: two `<p>` paragraphs; <1> Help is bold, the rest are links
+        let text = tr!("<p>If you're having a problem or question about LosslessCut, please first check the links in the <1>Help</1> menu. If you cannot find any resolution, you may ask a question in <3>GitHub discussions</3> or on <5>Discord.</5></p><p>If you believe that you found a bug in LosslessCut, you may <1>report a bug</1>.</p>");
+        for (paragraph, text) in crate::i18n::trans_paragraphs(&text).into_iter().enumerate() {
+            // in the first, Help is bold and the others are links; in the second, "report a bug" is a link
+            let link = crate::i18n::trans_rich(ui, &text, false, |i| if paragraph == 0 && i == 1 { crate::i18n::Tagged::Bold } else { crate::i18n::Tagged::Link });
+            let url = match (paragraph, link) {
+                (0, Some(3)) => Some("https://losslesscut.app/go/discussions"),
+                (0, Some(5)) => Some("https://losslesscut.app/go/discord"),
+                (1, Some(1)) => Some("https://losslesscut.app/go/bug-report"),
+                _ => None,
+            };
+            if let Some(url) = url {
+                let _ = crate::util::open_external(url);
+            }
+        }
         ui.row().items_center().gap(8).children(|ui| {
             ui.text(tr!("Include the following text:"));
             if ui.button(tr!("Copy to clipboard")).outline().small().clicked() {
@@ -742,10 +770,10 @@ fn draw_finished(app: &mut Snip, ui: &mut Ui<'_>) {
     let Dialog::Finished { kind, paths, warnings, notices } = app.dialog.as_ref().expect("finished") else { unreachable!() };
     let (title, body) = match kind {
         FinishedKind::Cut => (
-            if warnings.is_empty() { tr!("Export is done!") } else { tr!("Export finished with warning(s)") },
+            if warnings.is_empty() { tr!("Export is done!") } else { crate::i18n::tp("Export finished with warning(s)", warnings.len() as i64, &[]) },
             paths.first().cloned().unwrap_or_default(),
         ),
-        FinishedKind::Concat | FinishedKind::Merge => (if warnings.is_empty() { tr!("Files merged!") } else { tr!("Files merged with warning(s)") }, paths.join(", ")),
+        FinishedKind::Concat | FinishedKind::Merge => (if warnings.is_empty() { tr!("Files merged!") } else { crate::i18n::tp("Files merged with warning(s)", warnings.len() as i64, &[]) }, paths.join(", ")),
         FinishedKind::ExtractStreams => (tr!("All streams have been extracted as separate files"), String::new()),
         FinishedKind::ExtractFrames => (tr!("Frames have been extracted"), paths.join(", ")),
         FinishedKind::Snapshot => (tr!("Screenshot captured"), paths.first().cloned().unwrap_or_default()),

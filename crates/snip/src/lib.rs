@@ -28,7 +28,7 @@ mod tuner;
 mod util;
 mod video_area;
 
-pub use app::{BatchFile, Snip, Toast};
+pub use app::{BatchFile, FailedKind, Snip, Toast};
 pub use dialogs::{ConfirmAction, Dialog};
 pub use layout::frame;
 

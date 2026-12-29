@@ -23,7 +23,8 @@ fn draw_drop_zone(app: &mut Snip, ui: &mut Ui<'_>) {
         .hover(|s| s.border(8.0, palette.gray[8]))
         .children_with_response(|ui| {
             ui.heading("DROP FILE(S)").text_size(28.0);
-            ui.text(tr!("See Help menu for help")).muted();
+            // `See <b>Help</b> menu for help`
+            crate::i18n::trans_rich(ui, &tr!("See <1>Help</1> menu for help"), true, |_| crate::i18n::Tagged::Bold);
             // `NoFileLoaded.tsx`: `[Set start] [Set end], [H] [J] or [Shift]+🖱 to set cutpoints`
             // — the bound keys, then the mouse-modifier alternative. `flow` wraps when narrow.
             let (start_keys, end_keys) = (
@@ -31,22 +32,52 @@ fn draw_drop_zone(app: &mut Snip, ui: &mut Ui<'_>) {
                 crate::commands::shortcuts_for(&app.cfg.key_bindings, Action::SetCutEnd).first().and_then(|s| s.to_text()).map(|t| crate::commands::format_keybinding(&t, app.mac)),
             );
             let modifier = modifier_name(app.cfg.segment_mouse_modifier_key);
+            // the translated sentence keeps a tag where each widget goes
+            let parts = crate::i18n::trans_parts(&tr!("<0></0> <2></2>, <4></4> <6></6> or <8><0><0></0></0></8>+<10></10> to set cutpoints"));
+            let mut placed: Vec<usize> = Vec::new();
             ui.flow().gap(10).items_center().justify_center().children(|ui| {
-                ui.button(tr!("Set start")).outline().tooltip(start_title.clone());
-                ui.button(tr!("Set end")).outline().tooltip(end_title.clone());
-                ui.text(",").muted();
-                if let Some(keys) = start_keys {
-                    ui.kbd(keys);
+                for (tag, part) in &parts {
+                    match tag {
+                        // (the key's nested `<8><0><0></0></0></8>` repeats index 0: a tag is placed once)
+                        Some(i) if !placed.contains(i) => {
+                            placed.push(*i);
+                            match i {
+                                0 => {
+                                    ui.button(tr!("Set start")).outline().tooltip(start_title.clone());
+                                }
+                                2 => {
+                                    ui.button(tr!("Set end")).outline().tooltip(end_title.clone());
+                                }
+                                4 => {
+                                    if let Some(keys) = &start_keys {
+                                        ui.kbd(keys);
+                                    }
+                                }
+                                6 => {
+                                    if let Some(keys) = &end_keys {
+                                        ui.kbd(keys);
+                                    }
+                                }
+                                8 => {
+                                    ui.kbd(modifier.clone());
+                                    ui.icon(IconName::Mouse).size(16);
+                                }
+                                _ => {}
+                            }
+                        }
+                        Some(_) => {}
+                        None => {
+                            if !part.trim().is_empty() {
+                                ui.text(part.trim()).muted();
+                            }
+                        }
+                    }
                 }
-                if let Some(keys) = end_keys {
-                    ui.kbd(keys);
-                }
-                ui.text(tr!("or")).muted();
-                ui.kbd(modifier.clone());
-                ui.icon(IconName::Mouse).size(16);
-                ui.text(tr!("to set cutpoints")).muted();
             });
-            if ui.button(if app.cfg.simple_mode { tr!("Toggle advanced view") } else { tr!("Toggle simple view") }).ghost().clicked() {
+            // `<SimpleModeButton/> to show advanced view`: the icon and the words, one click target
+            let words_after_button = |key: &'static str| crate::i18n::trans_parts(&crate::i18n::t(key)).into_iter().find(|(tag, _)| tag.is_none()).map(|(_, text)| text.trim().to_owned()).unwrap_or_default();
+            let hint = if app.cfg.simple_mode { words_after_button("<0></0> to show advanced view") } else { words_after_button("<0></0> to show simple view") };
+            if ui.button(hint).icon(IconName::Smile).ghost().tooltip(if app.cfg.simple_mode { tr!("Toggle advanced view") } else { tr!("Toggle simple view") }).clicked() {
                 crate::actions::toggle_simple_mode(app);
             }
         });

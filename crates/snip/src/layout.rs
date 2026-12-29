@@ -85,9 +85,82 @@ fn draw_error(app: &mut Snip, ui: &mut Ui<'_>) {
     let Some(error) = app.error_dialog.clone() else { return };
     let title = error.title.clone().unwrap_or_else(|| tr!("Error"));
     let message = error.message.clone();
-    let confirmed = ui.alert_dialog("error", title).description(message).confirm(tr!("OK")).confirmed();
-    if confirmed || ui.dialog_dismissed("error") {
+    let Some(failed) = error.failed else {
+        let confirmed = ui.alert_dialog("error", title).description(message).confirm(tr!("OK")).confirmed();
+        if confirmed || ui.dialog_dismissed("error") {
+            app.error_dialog = None;
+        }
+        return;
+    };
+    // `showExportFailedDialog` / `showConcatFailedDialog`: what to try, as an ordered list with the
+    // settings in bold, then OK and Report (which opens the problem report with the error in it).
+    let (intro, list): (&str, Vec<&str>) = match failed {
+        crate::app::FailedKind::Export => {
+            let mp4 = app.current_format().as_deref() == Some("mp4");
+            let mut list = Vec::new();
+            if !app.cfg.safe_output_file_name {
+                list.push("Output file names are not sanitized. Try to enable sanitazion or check your segment labels for invalid characters.");
+            }
+            list.extend([
+                "Change output <1>Format</1> from <3>MP4</3> to <5>MOV</5>",
+                "Select a different output <1>Format</1> (<3>matroska</3> and <5>mp4</5> support most codecs)",
+                "Disable unnecessary <1>Tracks</1>",
+                "Try both <1>Normal cut</1> and <3>Keyframe cut</3>",
+                "Set a different <1>Working directory</1>",
+                "Try with a <1>Different file</1>",
+                "See <1>Help</1>",
+                "If nothing helps, you can send an <1>Error report</1>",
+            ]);
+            list.retain(|s| mp4 || !s.starts_with("Change output"));
+            ("Try one of the following before exporting again:", list)
+        }
+        crate::app::FailedKind::Concat => {
+            let mp4 = app.current_format().as_deref() == Some("mp4");
+            let mut list = Vec::new();
+            if mp4 {
+                list.push("Change output <1>Format</1> from <3>MP4</3> to <5>MOV</5>");
+            }
+            list.extend([
+                "Select a different output <1>Format</1> (<3>matroska</3> and <5>mp4</5> support most codecs)",
+                "Disable <1>merge options</1>",
+                "Set a different <1>Working directory</1>",
+                "Try with a <1>Different file</1>",
+                "See <1>Help</1>",
+                "If nothing helps, you can send an <1>Error report</1>",
+            ]);
+            ("Try each of the following before merging again:", list)
+        }
+    };
+    let mut report = false;
+    if !ui.is_dialog_open("error") {
+        ui.open_dialog("error");
+    }
+    ui.dialog("error").title(title).children(|ui| {
+        ui.column().w(520.0).gap(6).children(|ui| {
+            ui.text(message.as_str()).muted();
+            ui.text(tr!(intro));
+            for (i, key) in list.iter().enumerate() {
+                ui.row().gap(6).children(|ui| {
+                    ui.text(format!("{}. ", i + 1));
+                    crate::i18n::trans_rich(ui, &crate::i18n::t(key), false, |_| crate::i18n::Tagged::Bold);
+                });
+            }
+            ui.row().justify_end().gap(8).children(|ui| {
+                if ui.button(tr!("OK")).clicked() {
+                    app.error_dialog = None;
+                }
+                if ui.button(tr!("Report")).primary().clicked() {
+                    report = true;
+                }
+            });
+        });
+    });
+    if ui.dialog_dismissed("error") {
         app.error_dialog = None;
+    }
+    if report {
+        app.error_dialog = None;
+        app.dialog = Some(crate::dialogs::Dialog::Report { text: crate::actions::build_problem_report(app, Some(&message)) });
     }
 }
 

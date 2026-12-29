@@ -66,11 +66,35 @@ pub fn draw_confirm(app: &mut Snip, ui: &mut Ui<'_>) {
                 app.pending_out_dir_after_sheet = true;
                 app.dialog = Some(crate::dialogs::Dialog::OutDir);
             }
-            ui.text(format!("{} {}", crate::tr!("Output format:"), app.file_format.clone().or_else(|| app.detected_file_format.clone()).unwrap_or_default())).muted();
+            ui.text(format!("{} {}", crate::tr!("Output format:"), app.current_format().unwrap_or_default())).muted();
             if ui.checkbox(&mut app.cfg.keyframe_cut, crate::tr!("Keyframe cut (cut at keyframes only, faster)")).changed() {
                 app.save_config();
             }
             if !app.cfg.simple_mode {
+                // `ShiftTimes`: shift every start (0..10) or end (-10..10) by frames before cutting
+                let duration = app.file_duration();
+                let are_we_cutting = segments.iter().any(|s| snip_core::capture::is_cutting_start(s.start) || snip_core::capture::is_cutting_end(s.end, duration));
+                if are_we_cutting {
+                    let frames = |values: &[i32], current: f64| -> Vec<(f64, String)> {
+                        values.iter().map(|&v| (v as f64, crate::i18n::tp("{{numFrames}} frames", i64::from(v), &[("numFrames", &if v >= 0 { format!("+{v}") } else { v.to_string() })]))).collect()
+                    };
+                    let mut from = app.cfg.cut_from_adjustment_frames;
+                    let froms = frames(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], from);
+                    ui.field(crate::tr!("Shift all start times")).children(|ui| {
+                        if ui.select(&mut from, &froms).tooltip(crate::tr!("This option allows you to shift all segment start times forward by one or more frames before cutting. This can be useful if the output video starts from the wrong (preceding) keyframe.")).changed() {
+                            app.cfg.cut_from_adjustment_frames = from;
+                            app.save_config();
+                        }
+                    });
+                    let mut to = app.cfg.cut_to_adjustment_frames;
+                    let tos = frames(&[-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], to);
+                    ui.field(crate::tr!("Shift all end times")).children(|ui| {
+                        if ui.select(&mut to, &tos).changed() {
+                            app.cfg.cut_to_adjustment_frames = to;
+                            app.save_config();
+                        }
+                    });
+                }
                 let mut avoid = app.cfg.avoid_negative_ts;
                 let options = [
                     (snip_core::params::AvoidNegativeTs::MakeZero, crate::tr!("make_zero")),
@@ -119,9 +143,33 @@ pub fn draw_confirm(app: &mut Snip, ui: &mut Ui<'_>) {
                     }
                 });
             }
+            // `FileNameTemplateEditor`: "Output name(s):" with the current segment's name (the first
+            // otherwise), and the names of all of them behind a Preview button
+            let generated = segment_file_names(app);
+            if mode(app) == Mode::Separate {
+                ui.text(crate::i18n::tp("Output name(s):", generated.file_names.len() as i64, &[])).muted();
+            } else {
+                ui.text(crate::tr!("Merged output file name:")).muted();
+            }
+            ui.row().items_center().gap(8).children(|ui| {
+                let shown = generated.file_names.get(app.segments.current_seg_index_safe()).or_else(|| generated.file_names.first()).cloned().unwrap_or_default();
+                ui.text(shown);
+                if generated.file_names.len() > 1 && ui.button(crate::tr!("Preview")).icon(IconName::Eye).icon_only().outline().small().tooltip(crate::tr!("Preview")).clicked() {
+                    app.view.preview_file_names = !app.view.preview_file_names;
+                }
+            });
+            if app.view.preview_file_names {
+                ui.text(crate::i18n::tp("Resulting segment file names", generated.file_names.len() as i64, &[])).text_sm();
+                for name in &generated.file_names {
+                    ui.row().items_center().gap(6).children(|ui| {
+                        ui.icon(IconName::File).size(14);
+                        ui.text(name.as_str());
+                    });
+                }
+            }
             let template = app.cfg.out_seg_template.get_or_insert_with(|| snip_core::template::DEFAULT_CUT_FILE_TEMPLATE.to_owned());
             ui.field(crate::tr!("Output file name template")).children(|ui| {
-                ui.text_input(template);
+                ui.text_input(template).tooltip(crate::i18n::tp("You can customize the file name of the output segment(s) using special variables.", generated.file_names.len() as i64, &[]));
             });
             ui.text(crate::tr!("Variables: ${'${FILENAME}'}, ${'${CUT_FROM}'}, ${'${CUT_TO}'}, ${'${SEG_SUFFIX}'}, ${'${EXT}'}, ${'${SEG_NUM}'}, ${'${SEG_LABEL}'}, ${'${EPOCH_MS}'}, ${'${SEG_TAGS.<name>}'}")).text_sm().muted();
             ui.row().justify_end().gap(8).children(|ui| {
@@ -142,6 +190,29 @@ pub fn draw_confirm(app: &mut Snip, ui: &mut Ui<'_>) {
     if ui.dialog_dismissed("export") {
         dialogs::close(app);
     }
+}
+
+/// `generateCutFileNames` for the segments to export of the open file.
+pub fn segment_file_names(app: &Snip) -> snip_core::template::GeneratedOutFileNames {
+    let file = app.file.as_ref().expect("file open");
+    let segments = app.segments.segments_to_export(app.cfg.segments_to_chapters_only, app.cfg.invert_cut_segments, app.file_duration());
+    let out_dir = snip_core::paths::get_out_dir(app.custom_out_dir(), Some(&file.path.to_string_lossy())).expect("file open");
+    let file_format = app.current_format().unwrap_or_else(|| "mkv".to_owned());
+    let params = snip_core::template::CutFileNamesParams {
+        file_duration: file.duration,
+        segments_to_export: segments,
+        template: &app.cfg.out_seg_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_CUT_FILE_TEMPLATE.to_owned()),
+        is_custom_format_selected: app.is_custom_format_selected(),
+        file_format: &file_format,
+        source_file: snip_core::template::SourceFile { path: file.path.to_string_lossy().into_owned(), stats: None },
+        output_dir: &out_dir,
+        safe_output_file_name: app.cfg.safe_output_file_name,
+        max_label_length: if app.cfg.safe_output_file_name { 100 } else { 500 },
+        output_file_name_min_zero_padding: app.cfg.output_file_name_min_zero_padding as usize,
+        export_count: app.export_count as f64,
+        current_file_export_count: app.current_file_export_count as f64,
+    };
+    snip_core::template::generate_cut_file_names(&params, &chrono_ms, app.os(), false)
 }
 
 /// `onExportConfirm`: validates, names the files and starts the export job.
@@ -167,22 +238,8 @@ pub fn export(app: &mut Snip, ui: &mut Ui<'_>) {
     }
     let segments = app.segments.segments_to_export(chapters_only, app.cfg.invert_cut_segments, app.file_duration());
     let out_dir = snip_core::paths::get_out_dir(app.custom_out_dir(), Some(&file.path.to_string_lossy())).expect("file open");
-    let file_format = app.file_format.clone().or_else(|| app.detected_file_format.clone()).unwrap_or_else(|| "mkv".to_owned());
-    let params = snip_core::template::CutFileNamesParams {
-        file_duration: file.duration,
-        segments_to_export: segments.clone(),
-        template: &app.cfg.out_seg_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_CUT_FILE_TEMPLATE.to_owned()),
-        is_custom_format_selected: app.is_custom_format_selected(),
-        file_format: &file_format,
-        source_file: snip_core::template::SourceFile { path: file.path.to_string_lossy().into_owned(), stats: None },
-        output_dir: &out_dir,
-        safe_output_file_name: app.cfg.safe_output_file_name,
-        max_label_length: if app.cfg.safe_output_file_name { 100 } else { 500 },
-        output_file_name_min_zero_padding: app.cfg.output_file_name_min_zero_padding as usize,
-        export_count: app.export_count as f64,
-        current_file_export_count: app.current_file_export_count as f64,
-    };
-    let generated = snip_core::template::generate_cut_file_names(&params, &mut chrono_ms, app.os(), false);
+    let file_format = app.current_format().unwrap_or_else(|| "mkv".to_owned());
+    let generated = segment_file_names(app);
     if let Some(error) = generated.problems.error.clone() {
         app.toast(Toast::Warning(format!("{} {}", error, crate::tr!("Fell back to default output file name")), 5000));
     }
@@ -438,12 +495,14 @@ pub fn job_finished(app: &mut Snip, kind: JobKind, outcome: Result<Vec<String>, 
             // failure: `emitEvent({ eventName: 'export-complete' })`, no paths
             app.api.emit(snip_core::api::AppEvent::ExportComplete { paths: None });
             if !message.contains("cancelled") {
-                    app.error(Some(&crate::tr!("Unable to export this file")), message);
+                // `handleExportFailed`: the "Try one of the following" dialog, with a Report button
+                app.error_failed(crate::app::FailedKind::Export, message);
             }
         }
         (JobKind::Concat, Err(message)) => {
             if !message.contains("cancelled") {
-                    app.error(Some(&crate::tr!("Unable to export this file")), message);
+                // `handleConcatFailed`
+                app.error_failed(crate::app::FailedKind::Concat, message);
             }
         }
         (JobKind::Concat, Ok(paths)) => {

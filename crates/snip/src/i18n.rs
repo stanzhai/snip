@@ -4,6 +4,7 @@
 use std::sync::{LazyLock, Mutex, OnceLock};
 
 use indexmap::IndexMap;
+use cpui::Ui;
 use serde_json::Value;
 
 type Strings = IndexMap<String, Value>;
@@ -163,14 +164,63 @@ pub fn trans_parts(text: &str) -> Vec<(Option<usize>, String)> {
         if start > last {
             parts.push((open, text[last..start].to_owned()));
         }
-        open = if whole.as_str().starts_with("</") { None } else { Some(idx) };
+        let closing = whole.as_str().starts_with("</");
+        if closing && start == last {
+            // nothing between the tags: the tagged part is a component's place, kept empty
+            parts.push((open, String::new()));
+        }
+        open = if closing { None } else { Some(idx) };
         last = end;
     }
     if last < text.len() {
         parts.push((open, text[last..].to_owned()));
     }
-    parts.retain(|(_, s)| !s.is_empty());
+    // an empty tagged part stays: it is where a component goes (`<0></0> to show advanced view`)
+    parts.retain(|(tag, s)| tag.is_some() || !s.is_empty());
     parts
+}
+
+/// How the `<n>…</n>` tagged part of a `Trans` string is drawn. react-i18next renders a component
+/// there; LosslessCut's are `<b>` words, `<kbd>` actions and link buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tagged {
+    Bold,
+    Code,
+    Link,
+}
+
+/// A translated string with `<n>…</n>` markup as rich text: `tagged` says how the part with that
+/// index is drawn, the rest is text (muted when `muted`). Returns the index of a link that was clicked.
+pub fn trans_rich(ui: &mut Ui<'_>, text: &str, muted: bool, tagged: impl Fn(usize) -> Tagged) -> Option<usize> {
+    let parts = trans_parts(text);
+    let rich = ui.rich_text(|t| {
+        for (tag, part) in &parts {
+            match tag.map(&tagged) {
+                Some(Tagged::Bold) => {
+                    t.bold(part);
+                }
+                Some(Tagged::Code) => {
+                    t.code(part);
+                }
+                Some(Tagged::Link) => {
+                    t.link(part, tag.expect("tagged"));
+                }
+                None => {
+                    t.text(part);
+                }
+            }
+        }
+    });
+    if muted {
+        rich.muted().clicked_key()
+    } else {
+        rich.clicked_key()
+    }
+}
+
+/// `<p>…</p>` paragraphs of a `Trans` string (`openSendReportDialog`), each without its tags.
+pub fn trans_paragraphs(text: &str) -> Vec<String> {
+    text.split("<p>").map(|p| p.trim_start_matches("<p>").trim_end_matches("</p>").trim()).filter(|p| !p.is_empty()).map(str::to_owned).collect()
 }
 
 #[cfg(test)]
@@ -196,5 +246,8 @@ mod tests {
         assert_eq!(tp("{{numFrames}} frames", 2, &[("numFrames", &2)]), "2 frames");
         assert_eq!(tp("nonexistent plural", 1, &[]), "nonexistent plural");
         assert_eq!(trans_parts("Press <1>Ctrl</1> or <3>Alt</3>"), vec![(None, "Press ".into()), (Some(1), "Ctrl".into()), (None, " or ".into()), (Some(3), "Alt".into())]);
+        // an empty tag is a component's place; an empty text is nothing
+        assert_eq!(trans_parts("<0></0> to show advanced view"), vec![(Some(0), "".into()), (None, " to show advanced view".into())]);
+        assert_eq!(trans_paragraphs("<p>One <1>x</1></p><p>Two</p>"), vec!["One <1>x</1>".to_owned(), "Two".to_owned()]);
     }
 }

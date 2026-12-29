@@ -24,9 +24,22 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         Some(tr!("Segments to export:"))
     };
     let segments_to_export = app.segments.segments_to_export(app.cfg.segments_to_chapters_only, invert, app.file_duration()).len();
+    // Invert mode with nothing between the segments: LosslessCut's warning, the yin-yang icons at `<1>` and `<3>`
+    let invert_notice = (segments_to_export == 0 && invert).then(|| crate::i18n::trans_parts(&tr!("You have enabled the \"invert segments\" mode <1></1> which will cut away selected segments instead of keeping them. But there is no space between any segments, or at least two segments are overlapping. This would not produce any output. Either make room between segments or click the Yinyang <3></3> symbol below to disable this mode. Alternatively you may combine overlapping segments from the menu.")));
     let header_text = if segments_to_export == 0 && !invert { tr!("No segments to export.") } else { header.unwrap_or_default() };
 
     ui.column().w(WIDTH).h_fill().bg(palette.controls_background).border(1.0, palette.gray[6]).gap(4).children(|ui| {
+        if let Some(parts) = &invert_notice {
+            ui.flow().w_fill().px(8).py(6).gap(4).children(|ui| {
+                for (tag, part) in parts {
+                    if tag.is_some() {
+                        ui.icon(IconName::Contrast).size(14).text_color(palette.danger);
+                    } else {
+                        ui.text(part.as_str()).text_sm();
+                    }
+                }
+            });
+        }
         ui.row().w_fill().px(8).py(6).items_center().children(|ui| {
             ui.text(header_text.as_str()).text_sm().w_fill();
             if crate::bottom_bar::icon_click(ui, IconName::Close, tr!("Close sidebar"), 16.0, None).clicked() {

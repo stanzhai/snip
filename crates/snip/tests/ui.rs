@@ -3557,3 +3557,200 @@ mod export_flags_1to1 {
         assert!(command.contains(" -shortest "), "{command}");
     }
 }
+
+mod markup_1to1 {
+    //! LosslessCut's strings that are not plain text — plurals (`t(key, { count })`) and `<Trans>`
+    //! markup (`<n>…</n>`) — rendered through `tp` and `trans_rich`, and the export sheet's
+    //! file-name preview and shift-times selects that carry them.
+    use super::*;
+
+    /// Every accessible name on screen, whatever the widget's role.
+    fn names(h: &Harness<snip::SnipApp>) -> Vec<String> {
+        h.ctx.accessibility().nodes.iter().filter_map(|(_, node)| node.label().or_else(|| (node.role() == Role::Label).then(|| node.value()).flatten()).map(str::to_owned)).collect()
+    }
+
+    fn has(h: &Harness<snip::SnipApp>, name: &str) -> bool {
+        names(h).iter().any(|n| n == name)
+    }
+
+    /// No file open: `See <b>Help</b> menu for help` and `<SimpleModeButton/> to show … view`.
+    #[test]
+    fn no_file_screen_uses_losslesscut_strings() {
+        let cli = snip_core::cli::parse_cli(&[]);
+        let (_, mut app) = snip::testing::build_for_test(&cli);
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        h.frame();
+        h.frame();
+        assert!(has(&h, "See Help menu for help"), "the words, no tags: {:?}", names(&h));
+        assert!(has(&h, "Set start") && has(&h, "Set end") && has(&h, "to set cutpoints"), "{:?}", names(&h));
+        let simple = h.app.state.cfg.simple_mode;
+        let toggle = if simple { "to show advanced view" } else { "to show simple view" };
+        assert!(has(&h, toggle), "{toggle:?} on screen: {:?}", names(&h));
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some(toggle)).expect("the toggle");
+        h.click_at(b.center());
+        h.frame();
+        assert_ne!(h.app.state.cfg.simple_mode, simple, "toggled");
+        let other = if simple { "to show simple view" } else { "to show advanced view" };
+        assert!(has(&h, other) && !has(&h, toggle), "the hint follows: {:?}", names(&h));
+    }
+
+    /// The sheet's file names: `Output name(s):` in the right plural, the current segment's name,
+    /// all of them behind Preview (`Resulting segment file names`), and the two shift selects
+    /// (`{{numFrames}} frames`) writing the settings.
+    #[test]
+    fn sheet_previews_the_names_and_shifts_the_times() {
+        let mut h = harness_with_video("sheet-names");
+        h.app.state.cfg.export_confirm_enabled = true;
+        h.app.state.cfg.simple_mode = false;
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        assert!(has(&h, "Output file name:"), "one segment, singular: {:?}", names(&h));
+        assert!(!has(&h, "Preview"), "nothing else to preview");
+
+        // two segments: plural, and the list behind Preview
+        let d = h.app.state.file_duration();
+        h.app.state.segments.add_segment(2.0, d, false);
+        h.app.state.segments.set_cut_end(3.0, d).expect("set end");
+        h.app.state.segments.add_segment(1.0, d, false);
+        h.app.state.segments.set_cut_end(1.5, d).expect("set end");
+        h.frame();
+        assert!(has(&h, "Output file names:"), "two segments, plural: {:?}", names(&h));
+        let preview = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Preview")).expect("Preview");
+        h.click_at(preview.center());
+        h.frame();
+        assert!(has(&h, "Resulting file names"), "plural: {:?}", names(&h));
+        let listed = h.all(Role::Label).iter().filter_map(|l| l.name().map(str::to_owned)).filter(|n| n.ends_with(".mp4")).collect::<Vec<_>>();
+        // (the current segment's name shown above the template is a third label)
+        let mut unique = listed.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), 2, "both names: {listed:?}");
+        h.click_at(h.all(Role::Button).into_iter().find(|b| b.name() == Some("Preview")).expect("Preview").center());
+        h.frame();
+        assert!(!has(&h, "Resulting file names"), "closed again");
+
+        // `ShiftTimes`: +0 frames to start with; choosing +3 frames writes the setting
+        assert_eq!(h.app.state.cfg.cut_from_adjustment_frames, 0.0);
+        assert!(has(&h, "Shift all start times") && has(&h, "Shift all end times"), "{:?}", names(&h));
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some("Shift all start times")).expect("the start shift select");
+        h.click_at(combo.center());
+        h.settle();
+        let options: Vec<String> = h.all(Role::ListBoxOption).iter().filter_map(|m| m.name().map(str::to_owned)).collect();
+        assert_eq!(options, (0..=10).map(|v| format!("+{v} frames")).collect::<Vec<_>>(), "LosslessCut's start values");
+        h.click(Role::ListBoxOption, "+3 frames");
+        h.frame();
+        assert_eq!(h.app.state.cfg.cut_from_adjustment_frames, 3.0, "written");
+        assert_eq!(h.app.state.cfg.cut_to_adjustment_frames, 0.0, "the end shift untouched");
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some("Shift all end times")).expect("the end shift select");
+        h.click_at(combo.center());
+        h.settle();
+        let options: Vec<String> = h.all(Role::ListBoxOption).iter().filter_map(|m| m.name().map(str::to_owned)).collect();
+        assert_eq!(options, (-10..=10).map(|v| if v >= 0 { format!("+{v} frames") } else { format!("{v} frames") }).collect::<Vec<_>>(), "LosslessCut's end values");
+        h.click(Role::ListBoxOption, "-2 frames");
+        h.frame();
+        assert_eq!(h.app.state.cfg.cut_to_adjustment_frames, -2.0, "written");
+    }
+
+    /// A failed export: "Try one of the following before exporting again:" with LosslessCut's list
+    /// (mp4: all nine), the settings in bold, and Report opening the problem report with the error.
+    #[test]
+    fn failed_export_lists_what_to_try_and_offers_a_report() {
+        let mut h = harness_with_video("failed-export");
+        assert_eq!(h.app.state.current_format().as_deref(), Some("mp4"), "the sample is mp4, so the MOV suggestion is listed");
+        h.app.state.error_failed(snip::FailedKind::Export, "boom");
+        h.frame();
+        h.frame();
+        for expected in ["Try one of the following before exporting again:", "Change output Format from MP4 to MOV", "Select a different output Format (matroska and mp4 support most codecs)", "Disable unnecessary Tracks", "Try both Normal cut and Keyframe cut", "Set a different Working directory", "Try with a Different file", "See Help", "If nothing helps, you can send an Error report", "8. ", "Report", "OK"] {
+            assert!(has(&h, "1. ") && !has(&h, "9. "), "eight with sanitized names on: {:?}", names(&h));
+            assert!(has(&h, expected), "{expected:?}: {:?}", names(&h));
+        }
+        assert!(has(&h, "Unable to export this file"), "LosslessCut's title");
+        let report = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Report")).expect("Report");
+        h.click_at(report.center());
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Report { ref text }) if text.contains("boom")), "{:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        assert!(h.app.state.error_dialog.is_none(), "the failure dialog is gone");
+
+        // a failed merge: its own title and list
+        h.app.state.dialog = None;
+        h.app.state.error_failed(snip::FailedKind::Concat, "boom");
+        h.frame();
+        assert!(has(&h, "Unable to merge files") && has(&h, "Try each of the following before merging again:") && has(&h, "Disable merge options") && !has(&h, "Try one of the following before exporting again:"), "{:?}", names(&h));
+
+        // with sanitized names off, the first suggestion is the unsanitized-names one
+        h.app.state.cfg.safe_output_file_name = false;
+        h.app.state.error_failed(snip::FailedKind::Export, "boom");
+        h.frame();
+        assert!(has(&h, "Output file names are not sanitized. Try to enable sanitazion or check your segment labels for invalid characters.") && has(&h, "9. ") && !has(&h, "10. "), "nine: {:?}", names(&h));
+    }
+
+    /// Invert mode with nothing left between the segments: LosslessCut's warning (its two yin-yang
+    /// icons at `<1>` and `<3>`), instead of the "Segments to export:" header.
+    #[test]
+    fn invert_mode_without_gaps_shows_the_notice() {
+        let mut h = harness_with_video("invert-notice");
+        h.app.state.cfg.invert_cut_segments = true;
+        h.frame();
+        // the whole file is one segment: nothing is left between the segments
+        let notice: Vec<String> = names(&h).into_iter().filter(|n| n.starts_with("You have enabled the \"invert segments\" mode") || n.starts_with(" which will cut away")).collect();
+        assert_eq!(notice, ["You have enabled the \"invert segments\" mode ".to_owned(), " which will cut away selected segments instead of keeping them. But there is no space between any segments, or at least two segments are overlapping. This would not produce any output. Either make room between segments or click the Yinyang ".to_owned()], "{notice:?}");
+        assert!(names(&h).iter().any(|n| n == " symbol below to disable this mode. Alternatively you may combine overlapping segments from the menu."), "{:?}", names(&h));
+        // a gap between the segments: the complement is exported, the header is back
+        let d = h.app.state.file_duration();
+        h.app.state.segments.cut_segments.clear();
+        h.app.state.segments.add_segment(1.0, d, false);
+        h.app.state.segments.set_cut_end(2.0, d).expect("set end");
+        h.frame();
+        assert!(!names(&h).iter().any(|n| n.starts_with("You have enabled the \"invert segments\" mode")), "{:?}", names(&h));
+        assert!(has(&h, "Segments to export:"), "{:?}", names(&h));
+    }
+
+    /// The expression prompts and the tracks filter: LosslessCut's descriptions with their
+    /// "View available syntax." link.
+    #[test]
+    fn expression_descriptions_link_to_the_docs() {
+        let mut h = harness_with_video("expression-links");
+        // the tracks filter dialog, from the tracks panel's button
+        h.app.state.view.tracks_open = true;
+        h.frame();
+        let b = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Filter tracks")).expect("Filter tracks");
+        h.click_at(b.center());
+        h.frame();
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::TracksFilter { .. })), "{:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        assert!(has(&h, "View available syntax."), "{:?}", names(&h));
+        assert!(names(&h).iter().any(|n| n.starts_with("Enter a JavaScript filter expression which will be evaluated for each track of the current file.")), "{:?}", names(&h));
+        let link = h.all(Role::Button).into_iter().find(|b| b.name() == Some("View available syntax.")).expect("the docs link");
+        h.click_at(link.center());
+        h.frame();
+
+        // select by expression: the link is the tagged part of the description
+        assert!(snip::testing::press(&mut h.app, "selectSegmentsByExpr"));
+        h.frame();
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Prompt { kind: snip::dialogs::PromptKind::Expression { kind: snip::dialogs::ExprKind::Select }, .. })), "{:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        assert!(names(&h).iter().any(|n| n.starts_with("Enter a JavaScript expression which will be evaluated for each segment.") && n.ends_with("View available syntax.")), "{:?}", names(&h));
+    }
+
+    /// The problem report: LosslessCut's two paragraphs, the links in them.
+    #[test]
+    fn problem_report_has_losslesscut_paragraphs() {
+        let mut h = harness_with_video("report-paragraphs");
+        h.app.state.dialog = Some(snip::dialogs::Dialog::Report { text: "report".into() });
+        h.frame();
+        let n = names(&h);
+        assert!(n.iter().any(|x| x.starts_with("If you're having a problem or question about LosslessCut, please first check the links in the Help menu. If you cannot find any resolution, you may ask a question in GitHub discussions or on Discord.")), "{n:?}");
+        assert!(n.iter().any(|x| x == "If you believe that you found a bug in LosslessCut, you may report a bug."), "{n:?}");
+    }
+
+    /// The finished dialogs' titles are plural: one warning, several warnings.
+    #[test]
+    fn finished_titles_are_plural() {
+        assert_eq!(snip::i18n::tp("Export finished with warning(s)", 1, &[]), "Export finished with a warning");
+        assert_eq!(snip::i18n::tp("Export finished with warning(s)", 2, &[]), "Export finished with warnings");
+        assert_eq!(snip::i18n::tp("Files merged with warning(s)", 1, &[]), "Files merged with a warning");
+        assert_eq!(snip::i18n::tp("Files merged with warning(s)", 3, &[]), "Files merged with warnings");
+        assert_eq!(snip::i18n::tp("Output name(s):", 1, &[]), "Output file name:");
+        assert_eq!(snip::i18n::tp("Output name(s):", 2, &[]), "Output file names:");
+    }
+}

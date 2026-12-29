@@ -237,7 +237,14 @@ pub fn draw_filter(app: &mut Snip, ui: &mut Ui<'_>) {
     let mut value = text.clone();
     let mut apply = false;
     ui.dialog("tracks-filter").title(tr!("Filter tracks")).children(|ui| {
-        ui.text(tr!("Enter a JavaScript expression which will be evaluated for each track. Tracks for which the expression returns true will be kept.")).muted();
+        // LosslessCut's description, with the keys of the `toggleStripCurrentFilter` action at `<1>`,
+        // then its "View available syntax." link (translated inside the select-by-expression string)
+        let keys = crate::commands::shortcuts_for(&app.cfg.key_bindings, crate::commands::Command::ToggleStripCurrentFilter).first().and_then(|s| s.to_text()).map(|t| crate::commands::format_keybinding(&t, app.mac)).unwrap_or_default();
+        let description = tr!("Enter a JavaScript filter expression which will be evaluated for each track of the current file. Tracks for which the expression evaluates to \"true\" will be selected or deselected. You may also the <1></1> keyboard action to run this filter.").replace("<1></1>", &format!("<1>{keys}</1>"));
+        crate::i18n::trans_rich(ui, &description, true, |_| crate::i18n::Tagged::Code);
+        if ui.button(tr!("View available syntax.")).link().small().clicked() {
+            let _ = crate::util::open_external("https://losslesscut.app/go/select-tracks-by-expression");
+        }
         let input = ui.textarea(&mut value).h(120.0).response();
         if input.submitted() {
             apply = true;

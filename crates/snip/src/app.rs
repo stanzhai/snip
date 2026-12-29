@@ -115,6 +115,15 @@ pub struct BatchFile {
 pub struct ErrorDialog {
     pub title: Option<String>,
     pub message: String,
+    /// A failed export or merge (`showExportFailedDialog` / `showConcatFailedDialog`): the dialog
+    /// lists what to try, and has a Report button.
+    pub failed: Option<FailedKind>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailedKind {
+    Export,
+    Concat,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -127,6 +136,8 @@ pub enum Toast {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ViewFlags {
     pub show_right_bar: bool,
+    /// The export sheet lists all the segment file names it will make.
+    pub preview_file_names: bool,
     pub fullscreen_video: bool,
     pub last_commands_visible: bool,
     pub tracks_open: bool,
@@ -382,7 +393,7 @@ impl Snip {
             last_saved_segments: None,
             last_saved_path: None,
             last_autosave: Instant::now(),
-            view: ViewFlags { show_right_bar: true, fullscreen_video: false, last_commands_visible: false, tracks_open: false, playback_streams_open: false },
+            view: ViewFlags { show_right_bar: true, preview_file_names: false, fullscreen_video: false, last_commands_visible: false, tracks_open: false, playback_streams_open: false },
             simple_mode: true,
             dark_mode,
             thumbnails: Vec::new(),
@@ -488,6 +499,11 @@ pending_out_dir_after_sheet: false,
 
     pub fn comfort_zoom(&self) -> f64 {
         (self.file_duration().unwrap_or(0.0) / 100.0).max(1.0)
+    }
+
+    /// The output container: the chosen one, else the input's own.
+    pub fn current_format(&self) -> Option<String> {
+        self.file_format.clone().or_else(|| self.detected_file_format.clone())
     }
 
     pub fn fps(&self) -> Option<f64> {
@@ -884,7 +900,16 @@ pending_out_dir_after_sheet: false,
     }
 
     pub fn error(&mut self, title: Option<&str>, message: impl Into<String>) {
-        self.error_dialog = Some(ErrorDialog { title: title.map(str::to_owned), message: message.into() });
+        self.error_dialog = Some(ErrorDialog { title: title.map(str::to_owned), message: message.into(), failed: None });
+    }
+
+    /// A failed export or merge, with LosslessCut's "Try one of the following" dialog.
+    pub fn error_failed(&mut self, failed: FailedKind, message: impl Into<String>) {
+        let title = match failed {
+            FailedKind::Export => crate::tr!("Unable to export this file"),
+            FailedKind::Concat => crate::tr!("Unable to merge files"),
+        };
+        self.error_dialog = Some(ErrorDialog { title: Some(title), message: message.into(), failed: Some(failed) });
     }
 
     pub fn log_command(&mut self, command: String) {
