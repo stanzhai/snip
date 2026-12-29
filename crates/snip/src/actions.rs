@@ -925,6 +925,11 @@ pub fn file_dialog_result(app: &mut Snip, key: &'static str, paths: Vec<PathBuf>
     match key {
         "open-files" | "open-dir" => open_paths(app, paths, ui),
         "out-dir" => {
+            // The merge dialog returns after its "Choose directory…" picker.
+            if app.concat_before_out_dir {
+                app.concat_before_out_dir = false;
+                crate::export::open_concat_dialog(app);
+            }
             if let Some(dir) = paths.first() {
                 app.cfg.enable_custom_out_dir = true;
                 let dir = dir.to_string_lossy().into_owned();

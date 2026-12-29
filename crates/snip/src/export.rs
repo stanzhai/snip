@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cpui::Ui;
+use cpui::{IconName, Ui};
 use snip_core::export::{CutMultipleInput, SmartCutProbes};
 use snip_core::params::{AllFilesMeta, PreserveMetadata};
 use std::path::Path;
@@ -536,44 +536,256 @@ pub fn capture_snapshot_as_cover_art(app: &mut Snip) {
 /// `openConcatDialog` / `concatBatch`.
 pub fn open_concat_dialog(app: &mut Snip) {
     let paths: Vec<String> = app.batch_files.iter().map(|f| f.path.clone()).collect();
-    app.dialog = Some(Dialog::Concat { files: paths, chapters: app.cfg.segments_to_chapters, stream_ids: Vec::new(), include_all: true, preserve_metadata: app.cfg.preserve_metadata_on_merge, out_path: String::new(), clear_batch_after: false, error: None });
+    app.dialog = Some(Dialog::Concat { files: paths, enable_read_file_meta: app.cfg.simple_mode, include_all: true, clear_batch_after: false, always_concat: false, file_metas: Vec::new(), show_problems: None, show_options: false, error: None });
 }
 
-/// The merge dialog.
+/// The merge dialog (`ConcatDialog`).
 pub fn draw_concat(app: &mut Snip, ui: &mut Ui<'_>) {
     let Some(Dialog::Concat { files, .. }) = app.dialog.as_ref() else { return };
     let files = files.clone();
     let mut go = false;
-    ui.dialog("concat").title(crate::tr!("Merge/concatenate files")).children(|ui| {
-        ui.column().w(560.0).gap(8).children(|ui| {
-            ui.text(crate::tr!("Merge/concatenate files with the same codecs and parameters. Files will be merged in the order listed below.")).muted();
-            for (i, file) in files.iter().enumerate() {
-                ui.text(format!("{}. {}", i + 1, snip_core::util::basename(file)));
+    let mut probe_files: Option<Vec<String>> = None;
+
+    // The compatibility check's background probe (`readFileMeta`), polled like the main job.
+    if let Some(mut job) = app.concat_probe.take() {
+        if let Some(metas) = job.poll(&mut |_| {}, &mut |_| {}) {
+            if let Some(Dialog::Concat { file_metas, .. }) = app.dialog.as_mut() {
+                *file_metas = metas;
             }
-            let Dialog::Concat { chapters, include_all, preserve_metadata, clear_batch_after, out_path, .. } = app.dialog.as_mut().unwrap() else { return };
-            ui.checkbox(chapters, crate::tr!("Create chapters from the merged files"));
-            ui.checkbox(include_all, crate::tr!("Include all tracks"));
-            ui.checkbox(preserve_metadata, crate::tr!("Preserve metadata"));
-            ui.checkbox(clear_batch_after, crate::tr!("Clear the batch list after merging"));
-            ui.field(crate::tr!("Output file name")).children(|ui| {
-                ui.text_input(out_path).placeholder(crate::tr!("merged.mkv"));
+        } else {
+            app.concat_probe = Some(job);
+        }
+    }
+
+    // Mutable dialog state, read from the variant and written back below.
+    let (mut enable_read_file_meta, include_all, clear_batch_after, always_concat, mut show_problems, mut show_options) = match app.dialog.as_mut() {
+        Some(Dialog::Concat { enable_read_file_meta, include_all, clear_batch_after, always_concat, show_problems, show_options, .. }) => {
+            (*enable_read_file_meta, *include_all, *clear_batch_after, *always_concat, show_problems.take(), *show_options)
+        }
+        _ => return,
+    };
+    let file_metas = match app.dialog.as_ref() {
+        Some(Dialog::Concat { file_metas, .. }) => file_metas.clone(),
+        _ => return,
+    };
+
+    // The compatibility check runs when enabled and not yet done.
+    if enable_read_file_meta && app.concat_probe.is_none() && file_metas.len() != files.len() {
+        probe_files = Some(files.clone());
+    }
+
+    // `matchingFilesMeta`: all files probed, or nothing.
+    let matching: Vec<(String, snip_core::params::FileMeta)> = if file_metas.len() == files.len() { file_metas.clone() } else { Vec::new() };
+    let problems: Vec<(String, Vec<snip_core::tracks::MergeProblem>)> = if matching.is_empty() {
+        Vec::new()
+    } else {
+        let refs: Vec<(&str, &snip_core::params::FileMeta)> = matching.iter().map(|(p, m)| (p.as_str(), m)).collect();
+        snip_core::tracks::find_merge_problems(&refs).into_iter().map(|(p, v)| (p.to_owned(), v)).collect()
+    };
+    let mismatched = !matching.is_empty() && !problems.is_empty();
+    let simple = app.cfg.simple_mode;
+    let palette = app.palette();
+    let first = files.first().cloned().unwrap_or_default();
+    let out_dir = app.custom_out_dir().map(str::to_owned).or_else(|| first.rsplit_once(['/', '\\']).map(|(d, _)| d.to_owned()));
+    let dir_label = out_dir.clone().unwrap_or_else(|| crate::tr!("Same directory as input file").to_owned());
+    let file_format = app.file_format.clone().or_else(|| app.detected_file_format.clone());
+
+    ui.dialog("concat").title(crate::tr!("Merge/concatenate files")).children(|ui| {
+        ui.column().w(520.0).gap(8).children(|ui| {
+            ui.text(crate::tr!("This dialog can be used to concatenate files in series, e.g. one after the other:\n[file1][file2][file3]\nIt can NOT be used for merging tracks in parallell (like adding an audio track to a video).\nMake sure all files are of the exact same codecs & codec parameters (fps, resolution etc).")).muted();
+            // The files, each with its compatibility indicator: ✓ probed and fine, ⚠ problems, ❓ not probed.
+            ui.column().gap(2).children(|ui| {
+                for (i, file) in files.iter().enumerate() {
+                    ui.row().items_center().gap(6).children(|ui| {
+                        ui.text(format!("{}. {}", i + 1, snip_core::util::basename(file))).w(cpui::Sizing::Percent(0.7));
+                        match matching.iter().find(|(p, _)| p == file) {
+                            Some((_, _)) if problems.iter().any(|(p, _)| p == file) => {
+                                if crate::bottom_bar::icon_click(ui, IconName::Warning, crate::tr!("Mismatches detected"), 14.0, Some(palette.warning)).clicked() {
+                                    show_problems = Some(file.clone());
+                                }
+                            }
+                            Some((_, _)) => {
+                                crate::bottom_bar::icon_click(ui, IconName::Check, crate::tr!("Compatible"), 14.0, Some(palette.save));
+                            }
+                            None => {
+                                crate::bottom_bar::icon_click(ui, IconName::Alert, crate::tr!("Not checked"), 14.0, Some(palette.warning));
+                            }
+                        }
+                    });
+                }
             });
+            // `Save output to path:` with the path as the `OutDirSelector` trigger.
+            ui.text(crate::tr!("Save output to path:")).muted();
+            if ui.button(dir_label).ghost().small().tooltip(crate::tr!("Working directory")).clicked() {
+                // The concat dialog comes back when the working-directory dialog closes.
+                app.concat_before_out_dir = true;
+                app.dialog = Some(Dialog::OutDir);
+            }
+            // The merged file name template (`FileNameTemplateEditor mode="merge-files"`).
+            let mut template = app.cfg.merged_files_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_MERGED_FILE_TEMPLATE.to_owned());
+            ui.field(crate::tr!("File name template")).children(|ui| {
+                ui.text_input(&mut template);
+            });
+            if app.cfg.merged_files_template.as_deref() != Some(template.as_str()) {
+                app.cfg.merged_files_template = Some(template);
+                app.save_config_later();
+            }
+            // The compatibility warnings.
+            if enable_read_file_meta && mismatched {
+                ui.text(crate::tr!("A mismatch was detected in at least one file. You may proceed, but the resulting file might not be playable.")).text_sm().text_color(palette.danger);
+            }
+            if !enable_read_file_meta {
+                ui.text(crate::tr!("File compatibility check is not enabled, so the merge operation might not produce a valid output. Enable \"Check compatibility\" below to check file compatibility before merging.")).text_sm().text_color(palette.danger);
+            }
+            if simple {
+                ui.text(crate::tr!("You are in simple mode, meaning some functionality has been simplified or hidden.")).text_sm().muted();
+            }
+            // Toggling the check on probes the files; off discards the probe.
+            if ui.checkbox(&mut enable_read_file_meta, crate::tr!("Check compatibility")).changed() && !enable_read_file_meta {
+                if let Some(Dialog::Concat { file_metas, .. }) = app.dialog.as_mut() {
+                    file_metas.clear();
+                }
+            }
             ui.row().justify_end().gap(8).children(|ui| {
                 if ui.button(crate::tr!("Cancel")).clicked() {
                     dialogs::close(app);
                 }
-                if ui.button(crate::tr!("Merge")).primary().clicked() {
+                if ui.button(crate::tr!("Options")).outline().clicked() {
+                    show_options = true;
+                }
+                if ui.button(crate::tr!("Merge files")).icon(IconName::GitMerge).primary().clicked() {
                     go = true;
                 }
             });
         });
     });
-    if go {
-        let Some(Dialog::Concat { files, chapters, include_all, preserve_metadata, out_path, clear_batch_after, .. }) = app.dialog.take() else { return };
-        concat_files_dialog(app, files, chapters, include_all, preserve_metadata, out_path, clear_batch_after);
-    }
     if ui.dialog_dismissed("concat") {
         dialogs::close(app);
+    }
+
+    // Write the dialog state back.
+    if let Some(Dialog::Concat { enable_read_file_meta: e, include_all: i, clear_batch_after: c, always_concat: a, show_problems: sp, show_options: so, .. }) = app.dialog.as_mut() {
+        *e = enable_read_file_meta;
+        *i = include_all;
+        *c = clear_batch_after;
+        *a = always_concat;
+        *sp = show_problems;
+        *so = show_options;
+    }
+
+    // The compatibility check's probe.
+    if let Some(paths) = probe_files {
+        let ff = app.ff.clone();
+        let waker = app.waker.clone().expect("waker");
+        app.concat_probe = Some(Job::spawn(waker, move |_, _| {
+            let mut out = Vec::new();
+            for path in paths {
+                // A file that cannot be probed is left out: it shows as not checked.
+                if let Ok(meta) = snip_media::probe::probe_file(&ff, std::path::Path::new(&path), snip_media::probe::PROBE_TIMEOUT) {
+                    out.push((path, snip_core::params::FileMeta { streams: meta.streams, format: meta.format, chapters: meta.chapters }));
+                }
+            }
+            out
+        }));
+    }
+
+    if go {
+        let Some(Dialog::Concat { files, include_all, clear_batch_after, .. }) = app.dialog.take() else { return };
+        concat_files_dialog(app, files, app.cfg.segments_to_chapters, include_all, app.cfg.preserve_metadata_on_merge, String::new(), clear_batch_after);
+    }
+}
+
+/// The "Mismatches detected" table and the "Merge options" sub-dialog, drawn over the merge dialog.
+pub fn draw_concat_sub_dialogs(app: &mut Snip, ui: &mut Ui<'_>) {
+    let Some(Dialog::Concat { show_problems, show_options, file_metas, .. }) = app.dialog.as_ref() else { return };
+    let show_problems = show_problems.clone();
+    let show_options = *show_options;
+    let file_metas = file_metas.clone();
+    let palette = app.palette();
+
+    if let Some(path) = show_problems {
+        let files = match app.dialog.as_ref() {
+            Some(Dialog::Concat { files, .. }) => files.clone(),
+            _ => return,
+        };
+        let matching: Vec<(String, snip_core::params::FileMeta)> = file_metas.clone();
+        let refs: Vec<(&str, &snip_core::params::FileMeta)> = matching.iter().map(|(p, m)| (p.as_str(), m)).collect();
+        let problems = snip_core::tracks::find_merge_problems(&refs).into_iter().find(|(p, _)| *p == path).map(|(_, v)| v).unwrap_or_default();
+        let _ = files;
+        ui.dialog("concat-problems").title(crate::tr!("Mismatches detected")).children(|ui| {
+            ui.column().gap(6).children(|ui| {
+                ui.row().gap(8).children(|ui| {
+                    ui.text(crate::tr!("Track")).w(60.0);
+                    ui.text(crate::tr!("Parameter")).w(110.0);
+                    ui.text(crate::tr!("Expected")).w(120.0);
+                    ui.heading(crate::tr!("Actual"));
+                });
+                for problem in &problems {
+                    match problem {
+                        snip_core::tracks::MergeProblem::Extraneous { index } => {
+                            ui.row().gap(8).children(|ui| {
+                                ui.text(format!("#{index}")).w(60.0);
+                                ui.heading(crate::tr!("Extraneous"));
+                            });
+                        }
+                        snip_core::tracks::MergeProblem::ParameterMismatch { index, key, values } => {
+                            ui.row().gap(8).children(|ui| {
+                                ui.text(format!("#{index}")).w(60.0);
+                                ui.text(*key).w(110.0);
+                                ui.text(if values[1].is_empty() { crate::tr!("N/A") } else { values[1].clone() }).w(120.0);
+                                ui.text(if values[0].is_empty() { crate::tr!("N/A") } else { values[0].clone() });
+                            });
+                        }
+                    }
+                }
+                if ui.button(crate::tr!("Close")).clicked() {
+                    if let Some(Dialog::Concat { show_problems, .. }) = app.dialog.as_mut() {
+                        *show_problems = None;
+                    }
+                }
+            });
+        });
+    }
+
+    if show_options {
+        ui.dialog("concat-options").title(crate::tr!("Merge options")).children(|ui| {
+            ui.column().gap(8).children(|ui| {
+                let (mut include_all, mut clear_batch_after, mut always_concat) = match app.dialog.as_ref() {
+                    Some(Dialog::Concat { include_all, clear_batch_after, always_concat, .. }) => (*include_all, *clear_batch_after, *always_concat),
+                    _ => return,
+                };
+                let mut preserve_metadata = app.cfg.preserve_metadata_on_merge;
+                let mov = app.file_format.clone().or_else(|| app.detected_file_format.clone()).is_some_and(|f| snip_core::streams::is_mov(Some(&f)));
+                let mut preserve_mov = app.cfg.preserve_mov_data;
+                let mut chapters = app.cfg.segments_to_chapters;
+                ui.checkbox(&mut include_all, format!("{} - {}", crate::tr!("Include all tracks?"), crate::tr!("If this is checked, all audio/video/subtitle/data tracks will be included. This may not always work for all file types. If not checked, only default streams will be included.")));
+                ui.checkbox(&mut preserve_metadata, crate::tr!("Preserve original metadata when merging? (slow)"));
+                if mov {
+                    ui.checkbox(&mut preserve_mov, crate::tr!("Preserve all MP4/MOV metadata?"));
+                }
+                ui.checkbox(&mut chapters, crate::tr!("Create chapters from merged segments? (slow)"));
+                ui.checkbox(&mut always_concat, crate::tr!("Always open this dialog when opening multiple files"));
+                ui.checkbox(&mut clear_batch_after, crate::tr!("Clear batch file list after merge"));
+                let changed = app.cfg.preserve_metadata_on_merge != preserve_metadata || app.cfg.preserve_mov_data != preserve_mov || app.cfg.segments_to_chapters != chapters;
+                app.cfg.preserve_metadata_on_merge = preserve_metadata;
+                app.cfg.preserve_mov_data = preserve_mov;
+                app.cfg.segments_to_chapters = chapters;
+                if changed {
+                    app.save_config();
+                }
+                if let Some(Dialog::Concat { include_all: i, clear_batch_after: c, always_concat: a, .. }) = app.dialog.as_mut() {
+                    *i = include_all;
+                    *c = clear_batch_after;
+                    *a = always_concat;
+                }
+                ui.text(crate::tr!("Note that also other settings from the normal export dialog apply to this merge function. For more information about all options, see the export dialog.")).text_sm().muted();
+                if ui.button(crate::tr!("Close")).primary().clicked() {
+                    if let Some(Dialog::Concat { show_options, .. }) = app.dialog.as_mut() {
+                        *show_options = false;
+                    }
+                }
+            });
+        });
     }
 }
 

@@ -237,6 +237,8 @@ pub fn draw_out_dir(app: &mut Snip, ui: &mut Ui<'_>) {
     // Closing the dialog (Done, Escape, or choosing a directory) returns to the export sheet if
     // that is where it was opened from; "Choose directory…" goes on to the picker instead.
     let reopen_sheet = app.pending_out_dir_after_sheet;
+    // The merge dialog comes back the same way (and after its picker, if "Choose directory…" was chosen).
+    let reopen_concat = app.concat_before_out_dir;
     let done = ui.dialog_dismissed("out-dir-dialog") || matches!(action, Some(_)) || done_clicked;
     if done {
         app.pending_out_dir_after_sheet = false;
@@ -246,6 +248,10 @@ pub fn draw_out_dir(app: &mut Snip, ui: &mut Ui<'_>) {
     }
     if done && reopen_sheet && app.dialog.is_none() && !matches!(action, Some(None)) {
         app.dialog = Some(Dialog::ExportConfirm);
+    }
+    if done && reopen_concat && app.dialog.is_none() && !matches!(action, Some(None)) {
+        app.concat_before_out_dir = false;
+        crate::export::open_concat_dialog(app);
     }
     match action {
         // "Choose directory…": the folder picker, starting from the current output directory.

@@ -192,14 +192,20 @@ pub enum Dialog {
         bind: Option<(String, Vec<String>, bool)>,
     },
     ExportConfirm,
+    /// The merge dialog (`ConcatDialog`).
     Concat {
         files: Vec<String>,
-        chapters: bool,
-        stream_ids: Vec<u32>,
+        /// Session state of the merge options (LosslessCut keeps these in component state, not settings).
+        enable_read_file_meta: bool,
         include_all: bool,
-        preserve_metadata: bool,
-        out_path: String,
         clear_batch_after: bool,
+        always_concat: bool,
+        /// The probed files, once the compatibility check has run: `(path, meta)` in `files` order.
+        file_metas: Vec<(String, snip_core::params::FileMeta)>,
+        /// The "Mismatches detected" table of one file is open.
+        show_problems: Option<String>,
+        /// The "Merge options" sub-dialog is open.
+        show_options: bool,
         error: Option<String>,
     },
     Detect {
@@ -371,14 +377,13 @@ pub fn open_dialog_once(app: &mut Snip, ui: &mut Ui<'_>, key: &'static str) {
 
 /// Draws the open dialog, if any.
 pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
-    let Some(dialog) = app.dialog.as_ref() else {
+    let Some(key) = app.dialog.as_ref().map(Dialog::key) else {
         // No dialog: nothing is open in cpui either. Several paths clear `app.dialog` directly, and a
         // stale `dialog_opened` then skipped `open_dialog` for the next dialog of the same kind, so a
         // second prompt (Label, then Select by label) never showed.
         app.dialog_opened = None;
         return;
     };
-    let key = dialog.key();
     // cpui draws `ui.dialog(key)` only while the key is open; our `app.dialog` is the state, this is
     // what shows it. Without it every dialog was set and never drawn. `open_dialog` restarts the
     // opening animation each time it runs, so it is called on the transition only.
@@ -407,6 +412,21 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         "cleanup" => draw_cleanup(app, ui),
         "pick" => draw_pick(app, ui),
         _ => {}
+    }
+    // The merge dialog's "Mismatches detected" table and "Merge options": separate cpui dialogs
+    // drawn over it, opened here on their transition.
+    if matches!(app.dialog, Some(Dialog::Concat { .. })) {
+        let (problems_open, options_open) = match app.dialog.as_ref() {
+            Some(Dialog::Concat { show_problems, show_options, .. }) => (show_problems.is_some(), *show_options),
+            _ => (false, false),
+        };
+        if problems_open {
+            open_dialog_once(app, ui, "concat-problems");
+        }
+        if options_open {
+            open_dialog_once(app, ui, "concat-options");
+        }
+        crate::export::draw_concat_sub_dialogs(app, ui);
     }
     let _ = key;
 }

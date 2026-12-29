@@ -1297,3 +1297,107 @@ pub fn load_gps_track(srt: &str) -> Result<Vec<GpsPoint>, String> {
     }
     Ok(points)
 }
+
+// ------------------------- merge compatibility (ConcatDialog) -------------------------
+
+/// One problem found when comparing a later file's streams with the first file's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MergeProblem {
+    /// The file has a stream the first file doesn't have.
+    Extraneous { index: u32 },
+    /// A stream's parameter differs from the first file's stream at the same position.
+    ParameterMismatch { index: u32, key: &'static str, values: [String; 2] },
+}
+
+/// `problemsByFile`: the first file is the reference; every later file's streams are compared with
+/// the first file's streams at the same position. `avg_frame_rate` is not checked, because it often
+/// differs slightly between files that merge fine (LosslessCut #2759). Returns the problems per
+/// file path (only files with problems have an entry).
+pub fn find_merge_problems<'a>(files: &[(&'a str, &'a FileMeta)]) -> Vec<(&'a str, Vec<MergeProblem>)> {
+    const KEYS: [&str; 9] = ["codec_name", "width", "height", "pix_fmt", "level", "profile", "sample_fmt", "r_frame_rate", "time_base"];
+    let Some((_, first)) = files.first() else { return Vec::new() };
+    let mut out = Vec::new();
+    for (path, meta) in files.iter().skip(1) {
+        let mut problems = Vec::new();
+        for (i, stream) in meta.streams.iter().enumerate() {
+            let Some(reference) = first.streams.get(i) else {
+                problems.push(MergeProblem::Extraneous { index: stream.index });
+                continue;
+            };
+            for key in KEYS {
+                let (val, reference_val) = (stream_param(stream, key), stream_param(reference, key));
+                if val != reference_val {
+                    problems.push(MergeProblem::ParameterMismatch { index: stream.index, key, values: [val, reference_val] });
+                }
+            }
+        }
+        if !problems.is_empty() {
+            out.push((*path, problems));
+        }
+    }
+    out
+}
+
+/// `String(stream[key])`: a missing value is the string "undefined", as in LosslessCut.
+fn stream_param(stream: &Stream, key: &str) -> String {
+    let text: Option<String> = match key {
+        "codec_name" => stream.codec_name.clone(),
+        "width" => stream.width.map(|v| v.to_string()),
+        "height" => stream.height.map(|v| v.to_string()),
+        "pix_fmt" => stream.pix_fmt.clone(),
+        "level" => stream.level.map(|v| v.to_string()),
+        "profile" => stream.profile.clone(),
+        "sample_fmt" => stream.sample_fmt.clone(),
+        "r_frame_rate" => stream.r_frame_rate.clone(),
+        "time_base" => stream.time_base.clone(),
+        _ => None,
+    };
+    text.unwrap_or_else(|| "undefined".to_owned())
+}
+
+#[cfg(test)]
+mod merge_problems_tests {
+    use super::*;
+
+    fn stream(index: u32, codec: &str, width: Option<u32>) -> Stream {
+        let mut s = Stream::default();
+        s.index = index;
+        s.codec_name = Some(codec.to_owned());
+        s.width = width;
+        s.time_base = Some("1/25".to_owned());
+        s
+    }
+
+    fn meta(streams: Vec<Stream>) -> FileMeta {
+        let mut m = FileMeta::default();
+        m.streams = streams;
+        m
+    }
+
+    #[test]
+    fn identical_files_have_no_problems() {
+        let a = meta(vec![stream(0, "h264", Some(320)), stream(1, "aac", None)]);
+        let b = a.clone();
+        assert!(find_merge_problems(&[("a", &a), ("b", &b)]).is_empty());
+    }
+
+    #[test]
+    fn a_different_parameter_is_reported_with_both_values() {
+        let a = meta(vec![stream(0, "h264", Some(320))]);
+        let b = meta(vec![stream(0, "h264", Some(640))]);
+        let problems = find_merge_problems(&[("a", &a), ("b", &b)]);
+        assert_eq!(problems, vec![("b", vec![MergeProblem::ParameterMismatch { index: 0, key: "width", values: ["640".to_owned(), "320".to_owned()] }])]);
+    }
+
+    #[test]
+    fn an_extra_stream_is_extraneous_and_a_missing_value_is_undefined() {
+        let a = meta(vec![stream(0, "h264", Some(320))]);
+        let mut b = meta(vec![stream(0, "h264", Some(320)), stream(1, "aac", None)]);
+        b.streams[0].profile = Some("High".to_owned());
+        let problems = find_merge_problems(&[("a", &a), ("b", &b)]);
+        assert_eq!(problems.len(), 1);
+        assert_eq!(problems[0].0, "b");
+        assert!(problems[0].1.contains(&MergeProblem::Extraneous { index: 1 }));
+        assert!(problems[0].1.contains(&MergeProblem::ParameterMismatch { index: 0, key: "profile", values: ["High".to_owned(), "undefined".to_owned()] }));
+    }
+}

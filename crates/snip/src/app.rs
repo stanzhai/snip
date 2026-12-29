@@ -213,6 +213,8 @@ pub struct Snip {
     // ---- jobs and overlays
     pub working: Option<Working>,
     pub main_job: Option<Job<JobResult>>,
+    /// The merge dialog's background probe of the files to merge (`readFileMeta`).
+    pub concat_probe: Option<Job<Vec<(String, snip_core::params::FileMeta)>>>,
     pub error_dialog: Option<ErrorDialog>,
     pub toasts: Vec<Toast>,
     pub dialog: Option<Dialog>,
@@ -231,6 +233,8 @@ pub struct Snip {
     pub pending_external: Option<PathBuf>,
     /// The export sheet opened the working-directory dialog; reopen the sheet when it closes.
     pub pending_out_dir_after_sheet: bool,
+    /// The merge dialog is waiting for the working-directory dialog to close.
+    pub concat_before_out_dir: bool,
     pub detect_params_by_kind: Vec<(String, Vec<(String, String)>)>,
     pub tracks_filter: Option<String>,
     pub scrub_origin: Option<(f64, f32)>,
@@ -370,6 +374,7 @@ impl Snip {
             debounced_since: None,
             working: None,
             main_job: None,
+            concat_probe: None,
             error_dialog: None,
             toasts: Vec::new(),
             dialog: None,
@@ -384,6 +389,7 @@ impl Snip {
             pending_load: None,
             pending_external: None,
 pending_out_dir_after_sheet: false,
+        concat_before_out_dir: false,
                         detect_params_by_kind: Vec::new(),
             tracks_filter: None,
             scrub_origin: None,

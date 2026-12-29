@@ -143,7 +143,7 @@ fn every_dialog_is_drawn() {
         ("settings", Dialog::Settings { search: String::new(), advanced: true }),
         ("shortcuts", Dialog::KeyboardShortcuts { search: String::new(), bind: None }),
         ("export", Dialog::ExportConfirm),
-        ("concat", Dialog::Concat { files: Vec::new(), chapters: false, stream_ids: Vec::new(), include_all: false, preserve_metadata: false, out_path: String::new(), clear_batch_after: false, error: None }),
+        ("concat", Dialog::Concat { files: Vec::new(), enable_read_file_meta: false, include_all: true, clear_batch_after: false, always_concat: false, file_metas: Vec::new(), show_problems: None, show_options: false, error: None }),
         ("detect", Dialog::Detect { kind: snip::dialogs::DetectKind::Black, params: Default::default(), error: None }),
         ("extract-frames", Dialog::ExtractFrames { every_frame: true, frame_step: String::new(), seconds_step: String::new(), scene: false, best: false, frame_pts: false, quality: "95".into(), sample_rate: String::new(), error: None }),
         ("align", Dialog::AlignSegments { mode: 0, start: true, end: true }),
@@ -1793,7 +1793,7 @@ mod merge_1to1 {
         h.click_at(merge_files.center());
         h.settle();
         assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Concat { .. })), "the merge dialog");
-        let merge = h.all(Role::Button).into_iter().find(|b| b.name() == Some(&snip::tr!("Merge"))).expect("the Merge button");
+        let merge = h.all(Role::Button).into_iter().find(|b| b.name() == Some(&snip::tr!("Merge files"))).expect("the Merge files button");
         h.click_at(merge.center());
         let deadline = std::time::Instant::now() + Duration::from_secs(60);
         while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
@@ -2487,4 +2487,138 @@ fn an_external_files_offset_is_edited_in_the_tracks_panel() {
     h.all(Role::Button).into_iter().find(|b| b.name() == Some("Done")).map(|b| h.click_at(b.center()));
     h.frame();
     assert!(h.app.state.dialog.is_none(), "Done closes the dialog");
+}
+
+mod concat_dialog_1to1 {
+    //! `ConcatDialog`: the file list with its compatibility check, the working directory, the
+    //! options, and the merge.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    /// Puts `extra` files in the batch list, one picker at a time ("Add the file to the batch list").
+    fn add_to_batch(h: &mut Harness<snip::SnipApp>, files: &[std::path::PathBuf]) {
+        for file in files {
+            h.app.state.dialog = Some(snip::dialogs::Dialog::FileOpenAction { options: vec![snip::dialogs::FileOpenOption::AddToBatch], paths: vec![file.clone()] });
+            h.frame();
+            h.click(Role::Button, "Add the file to the batch list");
+            h.frame();
+        }
+    }
+
+    fn open_merge(h: &mut Harness<snip::SnipApp>) {
+        let b = h.all(Role::Button).into_iter().find(|b| b.name().is_some_and(|n| n.starts_with("Merge/concatenate"))).expect("Merge/concatenate files...");
+        h.click_at(b.center());
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Concat { .. })), "the merge dialog");
+    }
+
+    fn wait_probed(h: &mut Harness<snip::SnipApp>, n: usize) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        loop {
+            let done = matches!(&h.app.state.dialog, Some(snip::dialogs::Dialog::Concat { file_metas, .. }) if file_metas.len() == n);
+            if done || std::time::Instant::now() > deadline {
+                break;
+            }
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        h.frame();
+    }
+
+    fn wait_not_working(h: &mut Harness<snip::SnipApp>) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        h.frame();
+    }
+
+    #[test]
+    fn two_files_merge_into_one_through_the_dialog() {
+        let mut h = harness_with_video("concat-dialog");
+        let (a, _) = sample("concat-dialog-a");
+        let (b, _) = sample("concat-dialog-b");
+        add_to_batch(&mut h, &[a, b]);
+        // Simple mode forces the compatibility check on (`useEffect` on `simpleMode`).
+        h.app.state.cfg.simple_mode = true;
+        h.frame();
+        open_merge(&mut h);
+        assert!(h.find(Role::Dialog, "Merge/concatenate files").is_some());
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Concat { enable_read_file_meta: true, .. })), "simple mode checks compatibility");
+        wait_probed(&mut h, 2);
+        let compatible = h.all(Role::Button).into_iter().filter(|b| b.name() == Some("Compatible")).count();
+        assert_eq!(compatible, 2, "both files show as compatible");
+
+        h.click(Role::Button, "Merge files");
+        wait_not_working(&mut h);
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Finished { .. })), "the finished dialog: {:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
+        // Default: "Same directory as input file", next to the first file of the merge.
+        let dir = h.app.state.custom_out_dir().map(str::to_owned).unwrap_or_else(|| h.app.state.batch_files[0].path.rsplit_once(['/', '\\']).map(|(d, _)| d.to_owned()).expect("the first file's directory"));
+        let out: Vec<std::path::PathBuf> = std::fs::read_dir(&dir)
+            .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().contains("merged"))).collect())
+            .unwrap_or_default();
+        assert_eq!(out.len(), 1, "one merged file: {out:?}");
+        let ff = snip_media::FfPaths::discover(None).unwrap();
+        let meta = snip_media::probe::probe_file(&ff, &out[0], snip_media::probe::PROBE_TIMEOUT).expect("probe");
+        let duration = meta.format.duration_num().unwrap_or(0.0);
+        assert!((7.5..=8.5).contains(&duration), "two 4 s files, stream-copied: {duration}");
+    }
+
+    #[test]
+    fn a_mismatched_file_is_flagged_and_its_problems_listed() {
+        let mut h = harness_with_video("concat-mismatch");
+        // A file with a different resolution: the first file is 320x180.
+        let ff = snip_media::FfPaths::discover(None).expect("ffmpeg on PATH");
+        let dir = std::env::temp_dir().join(format!("snip-ui-concat-mismatch-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let odd = dir.join("odd.mp4");
+        snip_media::process::run(&ff.ffmpeg, &["-hide_banner".into(), "-loglevel".into(), "error".into(), "-f".into(), "lavfi".into(), "-i".into(), "testsrc=size=640x360:rate=25".into(), "-f".into(), "lavfi".into(), "-i".into(), "sine=frequency=440:sample_rate=48000".into(), "-t".into(), "2".into(), "-c:v".into(), "libx264".into(), "-preset".into(), "ultrafast".into(), "-pix_fmt".into(), "yuv420p".into(), "-c:a".into(), "aac".into(), "-shortest".into(), "-y".into(), odd.to_string_lossy().into_owned()], snip_media::process::RunOptions::default()).expect("odd");
+        let (a, _) = sample("concat-mismatch-a");
+        add_to_batch(&mut h, &[a, odd]);
+        // Advanced mode: the check is off until the user turns it on with its checkbox.
+        h.app.state.cfg.simple_mode = false;
+        h.frame();
+        open_merge(&mut h);
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Concat { enable_read_file_meta: false, .. })), "off by default in advanced mode");
+        let cb = h.all(Role::CheckBox).into_iter().find(|c| c.name() == Some("Check compatibility")).expect("the Check compatibility checkbox");
+        h.click_at((cb.rect().x + cb.rect().w - 8.0, cb.rect().y + cb.rect().h / 2.0));
+        h.frame();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Concat { enable_read_file_meta: true, .. })), "turned on");
+        wait_probed(&mut h, 2);
+        assert!(h.find(Role::Label, &snip::tr!("A mismatch was detected in at least one file. You may proceed, but the resulting file might not be playable.")).is_some(), "the warning");
+        let flagged = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Mismatches detected")).expect("the warning icon");
+        h.click_at(flagged.center());
+        h.frame();
+        assert!(h.find(Role::Dialog, "Mismatches detected").is_some(), "the problems table opens");
+        let rows = h.all(Role::Label).into_iter().filter_map(|l| l.name().map(str::to_owned)).collect::<Vec<_>>();
+        assert!(rows.iter().any(|r| r == "width") && rows.iter().any(|r| r == "640") && rows.iter().any(|r| r == "320"), "width 640 vs 320 is listed: {rows:?}");
+        assert!(rows.iter().any(|r| r == "height") && rows.iter().any(|r| r == "360") && rows.iter().any(|r| r == "180"), "height too");
+        h.click(Role::Button, "Close");
+        h.frame();
+    }
+
+    #[test]
+    fn the_options_set_the_merge_settings() {
+        let mut h = harness_with_video("concat-options");
+        h.app.state.cfg.simple_mode = false;
+        h.app.state.dialog = Some(snip::dialogs::Dialog::Concat { files: vec![], enable_read_file_meta: false, include_all: true, clear_batch_after: false, always_concat: false, file_metas: vec![], show_problems: None, show_options: false, error: None });
+        h.frame();
+        h.frame();
+        assert!(h.find(Role::Label, &snip::tr!("File compatibility check is not enabled, so the merge operation might not produce a valid output. Enable \"Check compatibility\" below to check file compatibility before merging.")).is_some(), "the check is off: the warning says so");
+        h.click(Role::Button, "Options");
+        h.frame();
+        h.frame();
+        assert!(h.find(Role::Dialog, "Merge options").is_some(), "the options dialog");
+        assert!(!h.app.state.cfg.preserve_metadata_on_merge);
+        // The checkbox is toggled by clicking its box (right end of the row, as in the cleanup dialog).
+        let cb = h.all(Role::CheckBox).into_iter().find(|c| c.name().is_some_and(|n| n.starts_with("Preserve original metadata"))).expect("the Preserve original metadata checkbox");
+        h.click_at((cb.rect().x + cb.rect().w - 8.0, cb.rect().y + cb.rect().h / 2.0));
+        h.frame();
+        assert!(h.app.state.cfg.preserve_metadata_on_merge, "the setting is saved");
+        h.click(Role::Button, "Close");
+        h.frame();
+        assert!(h.find(Role::Dialog, "Merge/concatenate files").is_some(), "back to the merge dialog");
+    }
 }
