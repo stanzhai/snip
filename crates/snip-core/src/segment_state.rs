@@ -596,7 +596,18 @@ impl SegmentsState {
         }
         let existing = std::mem::take(&mut self.cut_segments);
         let need_to_append = append && !is_initial_segment(&existing);
-        let mut new: Vec<Segment> = segments.iter().enumerate().map(|(i, s)| self.create_indexed_segment(self.new_segment(Some(s.start), s.end, Some(&s.name), false), need_to_append || i > 0)).collect();
+        // `createIndexedSegment({ segment })`: the whole segment, `tags` and `selected` included, with a
+        // fresh id (not `initial`; `create_segment` makes one).
+        let mut new: Vec<Segment> = segments
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let mut seg = self.new_segment(Some(s.start), s.end, Some(&s.name), false);
+                seg.tags = s.tags.clone();
+                seg.selected = s.selected;
+                self.create_indexed_segment(seg, need_to_append || i > 0)
+            })
+            .collect();
         if need_to_append {
             let mut v = existing;
             v.append(&mut new);

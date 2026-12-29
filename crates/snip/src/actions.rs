@@ -1193,7 +1193,8 @@ pub fn open_single(app: &mut Snip, path: PathBuf, ui: &mut Ui<'_>) {
 fn open_single_no_ui(app: &mut Snip, path: PathBuf) {
     let lower = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     if lower == "llc" {
-        let project = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).map(|v| snip_core::edl::js_val_from_json(&v)).and_then(|j| snip_core::project::load_llc_project(&j).ok());
+        // a `.llc` project is JSON5 (`JSON5.stringify`), not JSON: parse it as such
+        let project = std::fs::read_to_string(&path).ok().and_then(|t| snip_core::project::json5_parse(&t).ok()).and_then(|j| snip_core::project::load_llc_project(&j).ok());
         let Some(project) = project else { return };
         let Some(media) = project.media_file_name.filter(|n| !n.is_empty()) else { return };
         let media_path = path.parent().map(|d| d.join(&media)).unwrap_or_else(|| PathBuf::from(&media));

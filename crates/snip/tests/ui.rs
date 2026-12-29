@@ -3194,3 +3194,54 @@ mod subtitles_1to1 {
         assert_eq!(shown(&h), None);
     }
 }
+
+mod project_file_1to1 {
+    //! "Segments are saved per file in a project file (.llc)": a project written by Export is opened
+    //! again and its segments come back.
+
+    use super::*;
+
+    #[test]
+    fn opening_a_saved_project_restores_its_segments() {
+        // 1. make segments, label one, export the project next to the video
+        let mut h = harness_with_video("llc-roundtrip");
+        let path = h.app.state.file.as_ref().map(|f| f.path.clone()).unwrap();
+        let dir = path.parent().unwrap().to_path_buf();
+        for (time, action) in [(1.0, "setCutStart"), (3.0, "setCutEnd"), (1.0, "addSegment"), (1.5, "setCutEnd")] {
+            h.app.state.seek_abs(Some(time));
+            h.frame();
+            assert!(snip::testing::press(&mut h.app, action), "{action}");
+            h.frame();
+        }
+        h.app.state.segments.cut_segments[0].name = "Intro".into();
+        h.app.state.segments.cut_segments[0].tags = Some([("kind".to_owned(), "keep".to_owned())].into_iter().collect());
+        let expected: Vec<(f64, Option<f64>, String)> = h.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end, s.name.clone())).collect();
+        assert!(expected.len() >= 2, "{expected:?}");
+        let project = dir.join("roundtrip.llc");
+        // File > Export project (LLC)… asks where to save: answer with our path
+        h.click(Role::MenuItem, "File");
+        let frame = h.click(Role::MenuItem, "Export project (LLC)…");
+        answer_file_dialog(&mut h, &frame, "save-edl", vec![project.clone()]);
+        assert!(project.is_file(), "the project was written: {:?}", std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect::<Vec<_>>());
+        let text = std::fs::read_to_string(&project).unwrap();
+        // JSON5, pretty printed like LosslessCut's `JSON5.stringify(json, null, 2)`
+        assert!(text.contains("name: 'Intro'") && text.contains("kind: 'keep'") && text.contains("mediaFileName: 'in.mp4'"), "{text}");
+
+        // 2. a fresh app opens the project file: its media and its segments come back
+        let cli = snip_core::cli::parse_cli(&[project.to_string_lossy().into_owned()]);
+        let (_, mut app) = snip::testing::build_for_test(&cli);
+        app.state.ff = snip_media::FfPaths::discover(None).expect("ffmpeg");
+        let mut h2: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while h2.app.state.file.is_none() && h2.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
+            h2.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(h2.app.state.file.is_some(), "the project's media opened: {:?}", h2.app.state.error_dialog.as_ref().map(|e| &e.message));
+        assert_eq!(h2.app.state.file.as_ref().map(|f| f.path.clone()), Some(path), "the media the project refers to");
+        assert_eq!(h2.app.state.file.as_ref().and_then(|f| f.opened_project_path.clone()), Some(project), "opened as a project");
+        let restored: Vec<(f64, Option<f64>, String)> = h2.app.state.segments.cut_segments.iter().map(|s| (s.start, s.end, s.name.clone())).collect();
+        assert_eq!(restored, expected, "the segments, labels included");
+        assert_eq!(h2.app.state.segments.cut_segments[0].tags.as_ref().and_then(|t| t.get("kind")).map(String::as_str), Some("keep"), "the tags too");
+    }
+}
