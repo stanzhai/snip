@@ -1760,3 +1760,53 @@ mod volume_rate_1to1 {
         assert_eq!(h.app.state.playback_rate, 0.1, "floored at 0.1: {}", h.app.state.playback_rate);
     }
 }
+
+mod merge_1to1 {
+    //! Tools → Merge/concatenate files: pick two files, merge them, get one file with both.
+
+    use super::*;
+    use cpui::accesskit::Role;
+
+    #[test]
+    fn merging_two_files_makes_one() {
+        let (a, _) = sample("merge-a");
+        let (b, _) = sample("merge-b");
+        let out_dir = std::env::temp_dir().join(format!("snip-merge-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut h = harness_with_video("merge");
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        // Tools → Merge/concatenate files (no batch yet) → the file picker → two files → the batch panel.
+        h.click(Role::MenuItem, "Tools");
+        let out = h.click(Role::MenuItem, "Merge/concatenate files");
+        answer_file_dialog(&mut h, &out, "open-files", vec![a.clone(), b.clone()]);
+        h.frame();
+        h.settle();
+        // `askForFileOpenAction`: add them to the batch list.
+        let add = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Add the file to the batch list")).expect("the add-to-batch choice");
+        h.click_at(add.center());
+        h.frame();
+        h.settle();
+        assert_eq!(h.app.state.batch_files.len(), 2, "both files are in the batch");
+        // The batch panel's merge button → the merge dialog (`concatBatch`).
+        let merge_files = h.all(Role::Button).into_iter().find(|b| b.name() == Some(&snip::tr!("Merge/concatenate files..."))).expect("the batch panel's merge button");
+        h.click_at(merge_files.center());
+        h.settle();
+        assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Concat { .. })), "the merge dialog");
+        let merge = h.all(Role::Button).into_iter().find(|b| b.name() == Some(&snip::tr!("Merge"))).expect("the Merge button");
+        h.click_at(merge.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() && std::time::Instant::now() < deadline {
+            h.frame();
+        }
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "merge error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let files: Vec<_> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mp4")).collect();
+        assert_eq!(files.len(), 1, "one merged file: {files:?}");
+        // The two 4 s files make one 8 s file (stream-copied).
+        let probe = std::process::Command::new("ffprobe").args(["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0"]).arg(&files[0]).output().unwrap();
+        let duration: f64 = String::from_utf8_lossy(&probe.stdout).trim().parse().unwrap_or(0.0);
+        assert!((duration - 8.0).abs() < 0.5, "8 s long: {duration}");
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+}
