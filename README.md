@@ -65,7 +65,7 @@ On top of that:
   and drag; the tiles are fetched one at a time with the system `curl` and kept in memory for the
   session only. Where `tile.openstreetmap.org` is unreachable the track is drawn on the plain
   background; `SNIP_TILE_URL` points at another tile server.
-- **HTTP API.** Served on `127.0.0.1` with `--http-api[=<port>]` as in `docs/api.md`: the three
+- **HTTP API.** Served on `127.0.0.1` with `--http-api[=<port>]`: three
   routes, the browser guard, `export-start`/`export-complete` and client-disconnect abort are
   tested over a real socket. Error pages are a status and content type, not exact bytes.
 
