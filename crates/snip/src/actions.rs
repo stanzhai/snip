@@ -353,7 +353,7 @@ pub fn run(app: &mut Snip, action: Command, ui: &mut Ui<'_>) {
                 app.dialog = Some(Dialog::Prompt {
                     kind: PromptKind::Timecode {
                         title: crate::tr!("Set custom start time offset"),
-                        description: Some(crate::tr!("Instead of video apparently starting at 0, you can offset by a specified value. This only applies to the preview inside LosslessCut and does not modify the file in any way. (Useful for viewing/cutting videos according to timecodes)")),
+                        description: Some(crate::tr!("Instead of video apparently starting at 0, you can offset by a specified value. This only applies to the preview inside Snip and does not modify the file in any way. (Useful for viewing/cutting videos according to timecodes)")),
                         allow_relative: true,
                         initial: None,
                         target: TimecodeTarget::StartTimeOffset,

@@ -1,6 +1,6 @@
 name: Release
 
-# Builds Snip for every LosslessCut target with the same FFmpeg builds it bundles
+# Builds Snip for every target, with the FFmpeg builds bundled
 # (mifi/ffmpeg-build-script for macOS, mifi/ffmpeg-builds mirroring BtbN's gpl-shared for Linux/Windows),
 # packages it and publishes a GitHub release on `v*` tags.
 on:
@@ -13,7 +13,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # Bump together: the FFmpeg release LosslessCut bundles (script/downloadFfmpeg.ts).
+  # Bump together: the FFmpeg release the bundles are taken from.
   FFMPEG_MAC_RELEASE: 9.1-1
   FFMPEG_WIN_LINUX_RELEASE: 9.1-1
 
@@ -72,7 +72,7 @@ jobs:
       - name: Build
         run: cargo build --release --target ${{ matrix.target }} -p snip
 
-      # Same layout as LosslessCut's electron-builder `extraResources`: `ffmpeg/` beside the executable
+      # `ffmpeg/` beside the executable
       # (`FfPaths::discover` looks there first). Shared builds keep their libs next to the executables.
       - name: Download FFmpeg (macOS)
         if: runner.os == 'macOS'
@@ -92,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           ff="${{ matrix.ffmpeg }}"
-          # `btbnTargets` of LosslessCut's downloadFfmpeg.ts
+          # the BtbN gpl-shared builds
           case "$ff" in
             linux-x64) btbn=linux64 ;;
             linux-arm64) btbn=linuxarm64 ;;

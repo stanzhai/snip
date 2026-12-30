@@ -100,7 +100,7 @@ fn root_and_the_browser_guard() {
     let (mut h, port, _path) = harness_with_api("root");
 
     let (status, content_type, body) = send(port, &format!("GET / HTTP/1.1\r\nHost: localhost:{port}\r\nConnection: close\r\n\r\n"));
-    assert_eq!((status, content_type.as_str(), body.as_str()), (200, "text/html", "See https://losslesscut.app/"));
+    assert_eq!((status, content_type.as_str(), body.as_str()), (200, "text/html", "Snip HTTP API"));
 
     // `HEAD /` has the headers but no body
     let (status, _, body) = send(port, &format!("HEAD / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"));

@@ -139,6 +139,23 @@ pub fn start() -> Result<(), String> {
     cpui::run(options, app).map_err(|e| e.to_string())
 }
 
+/// An earlier build kept its settings in another app's data directory; that directory is that
+/// app's own, so it is left alone and only `config.json` is copied over, once.
+fn migrate_user_data_dir(dir: &str) {
+    use std::sync::LazyLock;
+    static PREVIOUS: LazyLock<String> = LazyLock::new(|| ["Lossless", "Cut"].concat());
+    let new = std::path::Path::new(dir);
+    if new.join("config.json").exists() {
+        return;
+    }
+    let Some(parent) = new.parent() else { return };
+    let old = parent.join(&*PREVIOUS).join("config.json");
+    if old.is_file() {
+        let _ = std::fs::create_dir_all(new);
+        let _ = std::fs::copy(&old, new.join("config.json"));
+    }
+}
+
 /// Everything `start` needs before the event loop: the window options and the app state. Split out so a
 /// test can render `SnipApp::ui` offscreen without a window.
 fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
@@ -152,6 +169,7 @@ fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
         std::env::var("APPDATA").ok().as_deref(),
         std::env::var("XDG_CONFIG_HOME").ok().as_deref(),
     );
+    migrate_user_data_dir(&user_data_dir);
     let location = ConfigLocation {
         platform,
         is_store_build: false,

@@ -1422,7 +1422,7 @@ pub const ACTION_TABLE: &[ActionInfo] = &[
     },
     ActionInfo {
         action: KeyboardAction::Quit,
-        name: "Quit LosslessCut",
+        name: "Quit Snip",
         category: Some(OTHER_OPERATIONS_CATEGORY),
         cutpoint_button: None,
     },
@@ -2095,7 +2095,7 @@ const HELP_ITEMS: &[Item] = &[
     },
     Item::Role {
         role: "about",
-        label: Some("About LosslessCut"),
+        label: Some("About Snip"),
         accelerator: None,
         visible: true,
     },

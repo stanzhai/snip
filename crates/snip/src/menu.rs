@@ -27,7 +27,7 @@ fn import_project(app: &mut Snip, ui: &mut Ui<'_>, kind: snip_core::edl::EdlFile
         E::Edl => Some(("EDL", &["*"])),
         E::DvAnalyzerSummaryTxt => Some(("DV Analyzer Summary.txt", &["txt"])),
         E::Srt => Some(("Subtitles (SRT)", &["srt"])),
-        E::Llc => Some(("LosslessCut project", &["llc"])),
+        E::Llc => Some(("Snip project", &["llc"])),
         E::Cutlist | E::Otio => None,
     };
     let file_path = app.file.as_ref().map(|f| f.path.to_string_lossy().into_owned());
@@ -130,7 +130,7 @@ pub fn edl_format(kind: &str) -> Option<(&'static str, &'static str, &'static st
         "csv" | "csv-human" | "csv-frames" => Some(("csv", "CSV files", "csv,txt")),
         "tsv-human" => Some(("tsv", "TXT files", "tsv,txt")),
         "srt" => Some(("srt", "Subtitles (SRT)", "srt,txt")),
-        "llc" => Some(("llc", "LosslessCut project", "llc")),
+        "llc" => Some(("llc", "Snip project", "llc")),
         _ => None,
     }
 }
@@ -227,20 +227,6 @@ fn tools_menu(ui: &mut Ui<'_>) {
 /// The `Help` menu.
 fn help_menu(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.menu(tr!("Help")).children(|ui| {
-        let links = [
-            ("How to use", "https://losslesscut.app/go/usage"),
-            ("FAQ", "https://losslesscut.app/go/faq"),
-            ("Troubleshooting", "https://losslesscut.app/go/troubleshooting"),
-            ("Learn More", "https://losslesscut.app/"),
-            ("Feature request", "https://losslesscut.app/go/feature-request"),
-            ("Source code", "https://github.com/mifi/lossless-cut"),
-            ("Licenses", "https://losslesscut.app/go/licenses"),
-        ];
-        for (label, url) in links {
-            if ui.menu_item(tr!(label)).clicked() {
-                let _ = crate::util::open_external(url);
-            }
-        }
         action(ui, "Keyboard & mouse shortcuts", Command::ToggleKeyboardShortcuts);
         ui.menu_separator();
         action(ui, "Report an error", Command::OpenSendReportDialog);

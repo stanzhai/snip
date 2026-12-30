@@ -288,7 +288,7 @@ mod menu_1to1 {
     }
 
     #[test]
-    fn menu_bar_has_every_losslesscut_menu() {
+    fn menu_bar_has_every_reference_menu() {
         let mut h = harness_with_video("menu-bar");
         for menu in ["File", "Edit", "Segments", "View", "Tools", "Help"] {
             assert!(h.find(Role::MenuItem, menu).is_some(), "menu {menu} on the bar");
@@ -545,7 +545,7 @@ mod menu_state_1to1 {
         let _ = std::fs::remove_file(&out);
         answer_file_dialog(&mut h, &frame, "save-edl", vec![out.clone()]);
         let llc = std::fs::read_to_string(&out).expect("llc written");
-        assert!(llc.contains("cutSegments") && llc.contains("2.5"), "a LosslessCut project: {llc}");
+        assert!(llc.contains("cutSegments") && llc.contains("2.5"), "a Snip project: {llc}");
     }
 }
 
@@ -697,7 +697,7 @@ mod segment_list_1to1 {
     }
 
     #[test]
-    fn context_menu_has_every_losslesscut_item() {
+    fn context_menu_has_every_reference_item() {
         let mut h = seeded("segs-ctx");
         let items = open_context_menu(&mut h, 0);
         for expected in [
@@ -879,7 +879,7 @@ mod timeline_1to1 {
         h.hold_command(true);
         h.scroll_at(at, 0.0, -3.0);
         h.hold_command(false);
-        assert!(h.app.state.zoom_unrounded > zoom, "meta+wheel zooms in (zoom = floor(zoomUnrounded), as LosslessCut): {zoom} → {}", h.app.state.zoom_unrounded);
+        assert!(h.app.state.zoom_unrounded > zoom, "meta+wheel zooms in (zoom = floor(zoomUnrounded), as Snip): {zoom} → {}", h.app.state.zoom_unrounded);
         // And the default binding (`ctrl`) answers ⌃, not ⌘: on macOS ⌘ must not zoom.
         let zoom = h.app.state.zoom();
         h.app.state.cfg.mouse_wheel_zoom_modifier_key = ModifierKey::Ctrl;
@@ -1162,7 +1162,7 @@ mod format_select_1to1 {
     use cpui::accesskit::Role;
 
     #[test]
-    fn options_match_losslesscut() {
+    fn options_match_reference() {
         let mut h = harness_with_video("format-select");
         let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some(snip::tr!("Output container format:").as_str())).expect("format select");
         h.click_at(combo.center());
@@ -2429,7 +2429,7 @@ mod file_edit_1to1 {
     }
 
     #[test]
-    fn an_invalid_key_is_refused_with_the_losslesscut_message() {
+    fn an_invalid_key_is_refused_with_the_reference_message() {
         let mut h = harness_with_video("file-edit-invalid");
         open_by_button(&mut h);
         let key_input = inputs_top_down(&mut h).len() - 1;
@@ -2653,7 +2653,7 @@ mod batch_convert_1to1 {
         let speeds: Vec<&String> = names.iter().filter(|n| n.starts_with("Fast") || n.starts_with("Slow")).collect();
         assert_eq!(speeds.len(), 6, "the six real modes (no `fastest`): {speeds:?}");
         assert!(!speeds.iter().any(|n| n.starts_with("Fastest")), "no FFmpeg-assisted `fastest` in a batch");
-        assert!(speeds.iter().any(|n| n.contains("Slow: Low quality encode (no audio)") || n.contains(&snip::tr!("Slow: Low quality encode (no audio)"))), "LosslessCut's labels");
+        assert!(speeds.iter().any(|n| n.contains("Slow: Low quality encode (no audio)") || n.contains(&snip::tr!("Slow: Low quality encode (no audio)"))), "Snip's labels");
 
         // "Fast: Full quality remux, likely to fail".
         let fast = names.iter().find(|n| n.starts_with("Fast: Full quality remux, likely")).expect("the remux option").clone();
@@ -3323,7 +3323,7 @@ mod import_1to1 {
     /// picker carries its filter and opens in the media's directory, and the segments that appear
     /// are exactly what LosslessCut's own parser made of the same file.
     #[test]
-    fn every_other_format_through_the_menu_matches_losslesscut() {
+    fn every_other_format_through_the_menu_matches_reference() {
         let mut h = harness_with_video("import-all");
         let dir = std::env::temp_dir().join(format!("snip-import-all-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -3382,7 +3382,7 @@ mod import_1to1 {
         h.frame();
         assert!(h.app.state.pending_file_dialogs.is_empty(), "no file picker");
         assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Prompt { kind: snip::dialogs::PromptKind::YoutubeChapters, .. })), "{:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
-        assert!(h.find(Role::Dialog, &snip::tr!("Import text chapters / YouTube")).is_some(), "titled as LosslessCut's");
+        assert!(h.find(Role::Dialog, &snip::tr!("Import text chapters / YouTube")).is_some(), "titled as Snip's");
         let input = h.all(Role::MultilineTextInput).into_iter().next().expect("the textarea");
         assert!(input.rect().h > 40.0, "a textarea, not a one-line field: {:?}", input.rect());
         assert_eq!(input.node.label(), None, "nothing typed yet");
@@ -3576,7 +3576,7 @@ mod markup_1to1 {
 
     /// No file open: `See <b>Help</b> menu for help` and `<SimpleModeButton/> to show … view`.
     #[test]
-    fn no_file_screen_uses_losslesscut_strings() {
+    fn no_file_screen_uses_reference_strings() {
         let cli = snip_core::cli::parse_cli(&[]);
         let (_, mut app) = snip::testing::build_for_test(&cli);
         let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
@@ -3637,7 +3637,7 @@ mod markup_1to1 {
         h.click_at(combo.center());
         h.settle();
         let options: Vec<String> = h.all(Role::ListBoxOption).iter().filter_map(|m| m.name().map(str::to_owned)).collect();
-        assert_eq!(options, (0..=10).map(|v| format!("+{v} frames")).collect::<Vec<_>>(), "LosslessCut's start values");
+        assert_eq!(options, (0..=10).map(|v| format!("+{v} frames")).collect::<Vec<_>>(), "Snip's start values");
         h.click(Role::ListBoxOption, "+3 frames");
         h.frame();
         assert_eq!(h.app.state.cfg.cut_from_adjustment_frames, 3.0, "written");
@@ -3646,7 +3646,7 @@ mod markup_1to1 {
         h.click_at(combo.center());
         h.settle();
         let options: Vec<String> = h.all(Role::ListBoxOption).iter().filter_map(|m| m.name().map(str::to_owned)).collect();
-        assert_eq!(options, (-10..=10).map(|v| if v >= 0 { format!("+{v} frames") } else { format!("{v} frames") }).collect::<Vec<_>>(), "LosslessCut's end values");
+        assert_eq!(options, (-10..=10).map(|v| if v >= 0 { format!("+{v} frames") } else { format!("{v} frames") }).collect::<Vec<_>>(), "Snip's end values");
         h.click(Role::ListBoxOption, "-2 frames");
         h.frame();
         assert_eq!(h.app.state.cfg.cut_to_adjustment_frames, -2.0, "written");
@@ -3665,7 +3665,7 @@ mod markup_1to1 {
             assert!(has(&h, "1. ") && !has(&h, "9. "), "eight with sanitized names on: {:?}", names(&h));
             assert!(has(&h, expected), "{expected:?}: {:?}", names(&h));
         }
-        assert!(has(&h, "Unable to export this file"), "LosslessCut's title");
+        assert!(has(&h, "Unable to export this file"), "Snip's title");
         let report = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Report")).expect("Report");
         h.click_at(report.center());
         h.frame();
@@ -3706,10 +3706,10 @@ mod markup_1to1 {
         assert!(has(&h, "Segments to export:"), "{:?}", names(&h));
     }
 
-    /// The expression prompts and the tracks filter: LosslessCut's descriptions with their
-    /// "View available syntax." link.
+    /// The expression prompts and the tracks filter show their description as text, with no
+    /// link to a documentation site (there is none).
     #[test]
-    fn expression_descriptions_link_to_the_docs() {
+    fn expression_descriptions_are_text_without_links() {
         let mut h = harness_with_video("expression-links");
         // the tracks filter dialog, from the tracks panel's button
         h.app.state.view.tracks_open = true;
@@ -3719,29 +3719,27 @@ mod markup_1to1 {
         h.frame();
         h.frame();
         assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::TracksFilter { .. })), "{:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
-        assert!(has(&h, "View available syntax."), "{:?}", names(&h));
         assert!(names(&h).iter().any(|n| n.starts_with("Enter a JavaScript filter expression which will be evaluated for each track of the current file.")), "{:?}", names(&h));
-        let link = h.all(Role::Button).into_iter().find(|b| b.name() == Some("View available syntax.")).expect("the docs link");
-        h.click_at(link.center());
-        h.frame();
+        assert!(!names(&h).iter().any(|n| n.contains("syntax")), "no docs link: {:?}", names(&h));
 
-        // select by expression: the link is the tagged part of the description
+        // select by expression
         assert!(snip::testing::press(&mut h.app, "selectSegmentsByExpr"));
         h.frame();
         h.frame();
         assert!(matches!(h.app.state.dialog, Some(snip::dialogs::Dialog::Prompt { kind: snip::dialogs::PromptKind::Expression { kind: snip::dialogs::ExprKind::Select }, .. })), "{:?}", h.app.state.dialog.as_ref().map(|d| d.key()));
-        assert!(names(&h).iter().any(|n| n.starts_with("Enter a JavaScript expression which will be evaluated for each segment.") && n.ends_with("View available syntax.")), "{:?}", names(&h));
+        let n = names(&h);
+        assert!(n.iter().any(|x| x.starts_with("Enter a JavaScript expression which will be evaluated for each segment.") && !x.contains("syntax")), "{n:?}");
     }
 
-    /// The problem report: LosslessCut's two paragraphs, the links in them.
+    /// The problem report says what it is for, in a sentence with no link and no other name.
     #[test]
-    fn problem_report_has_losslesscut_paragraphs() {
+    fn problem_report_explains_itself() {
         let mut h = harness_with_video("report-paragraphs");
         h.app.state.dialog = Some(snip::dialogs::Dialog::Report { text: "report".into() });
         h.frame();
         let n = names(&h);
-        assert!(n.iter().any(|x| x.starts_with("If you're having a problem or question about LosslessCut, please first check the links in the Help menu. If you cannot find any resolution, you may ask a question in GitHub discussions or on Discord.")), "{n:?}");
-        assert!(n.iter().any(|x| x == "If you believe that you found a bug in LosslessCut, you may report a bug."), "{n:?}");
+        assert!(n.iter().any(|x| x == "Something went wrong. The text below describes your setup; include it when you ask for help."), "{n:?}");
+        assert!(n.iter().all(|x| !x.contains("Snip")), "{n:?}");
     }
 
     /// The finished dialogs' titles are plural: one warning, several warnings.
@@ -3843,7 +3841,7 @@ mod tuner_1to1 {
         h.app.state.cfg.waveform_mode = Some(snip_core::config::WaveformMode::BigWaveform);
         h.frame();
         h.frame();
-        assert_eq!(h.app.state.cfg.waveform_height, 40.0, "LosslessCut's default");
+        assert_eq!(h.app.state.cfg.waveform_height, 40.0, "Snip's default");
         let before = play_button(&h);
         let change = open_settings_to(&mut h, "Waveform height", "Waveform height");
         h.click_at(change.center());
@@ -4112,5 +4110,42 @@ mod waveform_and_frames_1to1 {
         let y = (rect.y + rect.h / 2.0) as i32;
         let line = at(x.round() as i32, y);
         assert_eq!(line, [0xee, 0xee, 0xee], "gray-12, not red");
+    }
+}
+
+mod no_other_names_1to1 {
+    //! The app speaks of itself only: no link to, or mention of, the project it was modelled on.
+    use super::*;
+
+    #[test]
+    fn the_help_menu_has_no_web_links() {
+        let mut h = harness_with_video("help-menu");
+        h.frame();
+        h.click(Role::MenuItem, "Help");
+        let items = h.all(Role::MenuItem).into_iter().filter_map(|m| m.name().map(str::to_owned)).collect::<Vec<_>>();
+        for gone in ["How to use", "FAQ", "Troubleshooting", "Learn More", "Feature request", "Source code", "Licenses"] {
+            assert!(!items.contains(&gone.to_owned()), "{gone} is gone: {items:?}");
+        }
+        assert!(items.contains(&"Keyboard & mouse shortcuts".to_owned()) && items.contains(&"Report an error".to_owned()) && items.contains(&"Configuration file".to_owned()), "{items:?}");
+    }
+
+    #[test]
+    fn no_string_on_screen_or_in_the_tables_names_another_app() {
+        let mut h = harness_with_video("no-names");
+        h.frame();
+        for menu in ["File", "Edit", "Segments", "View", "Tools", "Help"] {
+            h.click(Role::MenuItem, menu);
+            h.frame();
+        }
+        h.app.state.dialog = Some(snip::dialogs::Dialog::Report { text: "report".into() });
+        h.frame();
+        let on_screen: Vec<String> = h.ctx.accessibility().nodes.iter().filter_map(|(_, n)| n.label().map(str::to_owned)).collect();
+        assert!(on_screen.iter().all(|s| !s.to_lowercase().contains("lossless") && !s.contains("mifi")), "{on_screen:?}");
+        // and the link tables are empty
+        for name in ["usage", "faq", "licenses", "bug-report", "latest-release"] {
+            assert_eq!(snip_core::config::get_app_link_url(name), "");
+        }
+        assert_eq!(snip_core::config::GITHUB_URL, "");
+        assert_eq!(snip_core::api::ROOT_BODY, "Snip HTTP API");
     }
 }

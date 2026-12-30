@@ -10,7 +10,7 @@ pub const DEFAULT_HTTP_API_PORT: f64 = 8080.0;
 /// The server only listens on IPv4 loopback.
 pub const API_HOST: &str = "127.0.0.1";
 /// `GET /` body.
-pub const ROOT_BODY: &str = "See https://losslesscut.app/";
+pub const ROOT_BODY: &str = "Snip HTTP API";
 /// 403 body of the browser guard.
 pub const FORBIDDEN_BODY: &str = "Forbidden: the HTTP API can only be called by programs running on this computer, not from a web browser.";
 /// morgan access-log format written to the app log for every request.

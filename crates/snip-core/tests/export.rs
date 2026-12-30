@@ -812,7 +812,7 @@ impl Attempt {
         if self.error.is_some() {
             assert!(
                 actual.is_none(),
-                "{name}: LosslessCut throws here ({:?}), Rust gave {actual:?}",
+                "{name}: Snip throws here ({:?}), Rust gave {actual:?}",
                 self.error
             );
         } else {

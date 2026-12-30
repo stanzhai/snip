@@ -2128,76 +2128,59 @@ pub fn map_lang(lng: &str) -> &str {
     }
 }
 
-// ---- links (`src/common/links.ts`, `websiteUrls.ts`, `constants.ts`) ----
+// ---- links ----
+// Snip has no website, issue tracker or release feed yet, so every link is empty; `open_external`
+// opens nothing for an empty or non-http target. The names stay: the key map's menu entries and the
+// settings refer to them.
 
-pub const GITHUB_URL: &str = "https://github.com/mifi/lossless-cut";
-pub const SUPPORT_EMAIL: &str = "losslesscut@mifi.no";
-pub const DISCORD_INVITE_URL: &str = "https://discord.gg/fhnEREfUJ3";
-pub const WEBSITE_URL: &str = "https://losslesscut.app";
+pub const GITHUB_URL: &str = "";
+pub const SUPPORT_EMAIL: &str = "";
+pub const DISCORD_INVITE_URL: &str = "";
+pub const WEBSITE_URL: &str = "";
 pub const APP_LINK_PREFIX: &str = "/go/";
-/// `appLinkTargets`, in source order.
+/// Named link targets (usage, faq, …), each empty for now.
 pub const APP_LINK_TARGETS: &[(&str, &str)] = &[
-    ("usage", "/docs/getting-started#your-first-cut"),
-    ("faq", "/docs/faq"),
-    ("troubleshooting", "/docs/troubleshooting"),
-    ("file-name-template", "/docs/file-name-template"),
-    (
-        "select-segments-by-expression",
-        "/docs/expressions#select-segments-by-expression",
-    ),
-    (
-        "edit-segments-by-expression",
-        "/docs/expressions#edit-segments-by-expression",
-    ),
-    (
-        "select-tracks-by-expression",
-        "/docs/expressions#select-tracks-by-expression",
-    ),
-    ("privacy-policy", "/privacy-policy"),
-    (
-        "licenses",
-        "https://github.com/mifi/lossless-cut/releases/latest/download/licenses.txt",
-    ),
-    (
-        "latest-release",
-        "https://api.github.com/repos/mifi/lossless-cut/releases/latest",
-    ),
-    (
-        "discussions",
-        "https://github.com/mifi/lossless-cut/discussions",
-    ),
-    ("bug-report", "https://github.com/mifi/lossless-cut/issues"),
-    (
-        "feature-request",
-        "https://github.com/mifi/lossless-cut/issues/new?template=3-feature.yml",
-    ),
-    ("thanks", "https://mifi.no/thanks/"),
-    ("discord", "https://discord.gg/fhnEREfUJ3"),
+    ("usage", ""),
+    ("faq", ""),
+    ("troubleshooting", ""),
+    ("file-name-template", ""),
+    ("select-segments-by-expression", ""),
+    ("edit-segments-by-expression", ""),
+    ("select-tracks-by-expression", ""),
+    ("privacy-policy", ""),
+    ("licenses", ""),
+    ("latest-release", ""),
+    ("discussions", ""),
+    ("bug-report", ""),
+    ("feature-request", ""),
+    ("thanks", ""),
+    ("discord", ""),
 ];
 
-/// `getAppLinkUrl(name)`: `https://losslesscut.app/go/<name>`; unknown names go through unchanged.
+/// The URL of a named link target; empty when there is none.
 pub fn get_app_link_url(name: &str) -> String {
-    format!("{WEBSITE_URL}{APP_LINK_PREFIX}{name}")
+    APP_LINK_TARGETS.iter().find(|(n, _)| *n == name).map(|(_, url)| (*url).to_owned()).unwrap_or_default()
 }
 
-/// `homepageUrl`.
+/// The home page; empty for now.
 pub fn homepage_url() -> String {
-    format!("{WEBSITE_URL}/")
+    WEBSITE_URL.to_owned()
 }
 
-/// `getReleaseUrl(version)`.
+/// The release page of `version`; empty for now.
 pub fn get_release_url(version: &str) -> String {
-    format!("{GITHUB_URL}/releases/tag/v{version}")
+    let _ = version;
+    GITHUB_URL.to_owned()
 }
 
-/// `compareReleasesUrl(fromVersion, toVersion)`.
+/// The comparison of two releases; empty for now.
 pub fn compare_releases_url(from_version: &str, to_version: &str) -> String {
-    format!("{GITHUB_URL}/compare/v{from_version}...v{to_version}")
+    let _ = (from_version, to_version);
+    GITHUB_URL.to_owned()
 }
 
-/// The update checker's `GET` (`losslesscut.app/go/latest-release` redirects to the GitHub API).
-pub const LATEST_RELEASE_API_URL: &str =
-    "https://api.github.com/repos/mifi/lossless-cut/releases/latest";
+/// Where the update checker would look for a new release; empty: there is no checker.
+pub const LATEST_RELEASE_API_URL: &str = "";
 
 // ---- persistence paths ----
 
@@ -2209,9 +2192,8 @@ pub enum Platform {
     Linux,
 }
 
-/// electron-store's default directory (`app.getPath('userData')` = `<appData>/LosslessCut`):
-/// `%APPDATA%\LosslessCut` on Windows, `~/Library/Application Support/LosslessCut` on macOS,
-/// `$XDG_CONFIG_HOME/LosslessCut` or `~/.config/LosslessCut` on Linux.
+/// The per-user data directory: `%APPDATA%\Snip` on Windows,
+/// `~/Library/Application Support/Snip` on macOS, `$XDG_CONFIG_HOME/Snip` or `~/.config/Snip` on Linux.
 pub fn default_user_data_dir(
     platform: Platform,
     home: &str,
@@ -2220,13 +2202,13 @@ pub fn default_user_data_dir(
 ) -> String {
     match platform {
         Platform::Windows => format!(
-            "{}\\LosslessCut",
+            "{}\\Snip",
             app_data.unwrap_or(&format!("{home}\\AppData\\Roaming"))
         ),
-        Platform::Mac => format!("{home}/Library/Application Support/LosslessCut"),
+        Platform::Mac => format!("{home}/Library/Application Support/Snip"),
         Platform::Linux => match xdg_config_home {
-            Some(dir) if !dir.is_empty() => format!("{dir}/LosslessCut"),
-            _ => format!("{home}/.config/LosslessCut"),
+            Some(dir) if !dir.is_empty() => format!("{dir}/Snip"),
+            _ => format!("{home}/.config/Snip"),
         },
     }
 }
@@ -2319,7 +2301,7 @@ impl<'a> ConfigLocation<'a> {
 }
 
 /// `packageFamilyName` of `devirtualizePath.ts`.
-pub const PACKAGE_FAMILY_NAME: &str = "57275mifi.no.LosslessCut_eg8x93dt4dxje";
+pub const PACKAGE_FAMILY_NAME: &str = "app.snip.lossless";
 
 /// Node `path.isAbsolute` for the platform's paths.
 pub fn is_absolute(p: &str, platform: Platform) -> bool {
@@ -2492,7 +2474,7 @@ pub const SETTINGS_ROWS: &[SettingRow] = &[
     SettingRow { header: false, key: Some("storeProjectInWorkingDir"), label: "Store project file (.llc) in the working directory or next to loaded media file?", visibility: Visibility::Advanced, control: Control::Button("Store in working directory") },
     SettingRow { header: false, key: Some("customFfPath"), label: "Custom FFmpeg directory (experimental)", visibility: Visibility::AdvancedNotMas, control: Control::Button("Using built-in ffmpeg") },
     SettingRow { header: false, key: Some("enableUpdateCheck"), label: "Check for updates on startup?", visibility: Visibility::AdvancedNotStore, control: Control::Switch },
-    SettingRow { header: false, key: Some("allowMultipleInstances"), label: "Allow multiple instances of LosslessCut to run concurrently? (experimental)", visibility: Visibility::Advanced, control: Control::Switch },
+    SettingRow { header: false, key: Some("allowMultipleInstances"), label: "Allow multiple instances of Snip to run concurrently? (experimental)", visibility: Visibility::Advanced, control: Control::Switch },
     SettingRow { header: true, key: None, label: "Options affecting exported files", visibility: Visibility::Always, control: Control::Switch },
     SettingRow { header: false, key: Some("invertCutSegments"), label: "Choose cutting mode: Remove or keep selected segments from video when exporting?", visibility: Visibility::Always, control: Control::Button("Keep") },
     SettingRow { header: false, key: Some("recentCustomOutDirs"), label: "Working directory", visibility: Visibility::Always, control: Control::Button("Custom working directory") },

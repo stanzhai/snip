@@ -22,6 +22,9 @@ pub fn show_in_folder(path: &Path) -> std::io::Result<()> {
 
 /// Opens a path or URL with the default application (`openExternal` / `openPath`).
 pub fn open_external(target: &str) -> std::io::Result<()> {
+    if !target.starts_with("http://") && !target.starts_with("https://") {
+        return Ok(());
+    }
     #[cfg(target_os = "macos")]
     {
         Command::new("open").arg(target).spawn().map(|_| ())

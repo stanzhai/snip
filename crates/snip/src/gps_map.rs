@@ -86,7 +86,7 @@ impl TileCache {
         let url = std::env::var("SNIP_TILE_URL").unwrap_or_else(|_| "https://tile.openstreetmap.org/{z}/{x}/{y}.png".to_owned());
         let output = std::process::Command::new("curl")
             .args(["--fail", "--silent", "--location", "--max-time", "20", "--user-agent"])
-            .arg(format!("snip/{} (LosslessCut's GPS map)", env!("CARGO_PKG_VERSION")))
+            .arg(format!("snip/{}", env!("CARGO_PKG_VERSION")))
             .arg(url.replace("{z}", &z.to_string()).replace("{x}", &x.to_string()).replace("{y}", &y.to_string()))
             .output()
             .ok()?;

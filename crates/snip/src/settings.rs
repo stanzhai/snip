@@ -118,7 +118,7 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                 setting_row(ui, &tr!("Check for updates on startup?"), None, |ui| toggle(ui, &mut app.cfg.enable_update_check));
             }
             if advanced && matches("Allow multiple instances") {
-                setting_row(ui, &tr!("Allow multiple instances of LosslessCut to run concurrently? (experimental)"), None, |ui| toggle(ui, &mut app.cfg.allow_multiple_instances));
+                setting_row(ui, &tr!("Allow multiple instances of Snip to run concurrently? (experimental)"), None, |ui| toggle(ui, &mut app.cfg.allow_multiple_instances));
             }
 
             header(ui, &tr!("Options affecting exported files"));

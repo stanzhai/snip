@@ -258,9 +258,9 @@ pub fn create_chapters_from_segments(
 
 // ───────────────────────── lossless cut (§10) ─────────────────────────
 
-/// Arguments of [`lossless_cut_single_args`]: the `losslessCutSingle` parameters plus the hook settings
+/// Arguments of [`snip_single_args`]: the `losslessCutSingle` parameters plus the hook settings
 /// it reads.
-pub struct LosslessCutSingleParams<'a> {
+pub struct SnipSingleParams<'a> {
     pub file_path: &'a str,
     /// `-ss` before `-i` (keyframe cut) instead of after it.
     pub keyframe_cut: bool,
@@ -288,9 +288,9 @@ pub struct LosslessCutSingleParams<'a> {
     pub output_playback_rate: f64,
 }
 
-/// Result of [`lossless_cut_single_args`]: the argv and the durations progress / timestamp transfer use.
+/// Result of [`snip_single_args`]: the argv and the durations progress / timestamp transfer use.
 #[derive(Debug, Clone, PartialEq)]
-pub struct LosslessCutSingle {
+pub struct SnipSingle {
     pub args: Vec<String>,
     /// `cutDuration`: the segment length after frame adjustments, at least one frame.
     pub duration: f64,
@@ -425,9 +425,9 @@ fn push_stream_params(
 
 /// `losslessCutSingle` as a pure builder: the exact ffmpeg argv for one segment. `Err` where LosslessCut
 /// fails an invariant (no input file at all, a copied stream unknown to `all_files_meta`).
-pub fn lossless_cut_single_args(
-    p: &LosslessCutSingleParams<'_>,
-) -> Result<LosslessCutSingle, String> {
+pub fn snip_single_args(
+    p: &SnipSingleParams<'_>,
+) -> Result<SnipSingle, String> {
     let frame_duration = get_frame_duration(p.detected_fps);
 
     let cutting_start = is_cutting_start(p.cut_from);
@@ -633,7 +633,7 @@ pub fn lossless_cut_single_args(
         p.out_path.to_owned(),
     ]);
 
-    Ok(LosslessCutSingle {
+    Ok(SnipSingle {
         args,
         duration: cut_duration,
         seek_compensation,
@@ -1032,7 +1032,7 @@ fn cut_segment(
     if !i.is_encoding {
         // simple lossless cut
         let out_format = i.out_format.ok_or("Invariant failed")?;
-        let single = lossless_cut_single_args(&LosslessCutSingleParams {
+        let single = snip_single_args(&SnipSingleParams {
             file_path: i.file_path,
             keyframe_cut: i.keyframe_cut,
             avoid_negative_ts: i.avoid_negative_ts,
@@ -1157,7 +1157,7 @@ fn cut_segment(
         final_out_path.clone()
     };
     // for smart cut we need to use keyframe cut here, and no avoid_negative_ts
-    let single = lossless_cut_single_args(&LosslessCutSingleParams {
+    let single = snip_single_args(&SnipSingleParams {
         file_path: i.file_path,
         keyframe_cut: true,
         avoid_negative_ts: None,

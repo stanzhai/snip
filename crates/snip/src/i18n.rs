@@ -124,6 +124,12 @@ pub fn t(key: &str) -> String {
     lookup(&code, key).or_else(|| lookup("en", key)).unwrap_or_else(|| key.to_owned())
 }
 
+/// A translation without its `<n>…</n>` link parts (the docs they led to are gone).
+pub fn without_links(text: &str) -> String {
+    static TAG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"<\d+>[^<]*</\d+>").expect("valid regex"));
+    TAG.replace_all(text, "").into_owned()
+}
+
 /// Replaces `{{name}}` placeholders (i18next interpolation, no escaping).
 pub fn interpolate(text: &str, vars: &[(&str, &dyn std::fmt::Display)]) -> String {
     let mut out = text.to_owned();

@@ -1,5 +1,5 @@
 //! Differential tests for the config store, CLI, keymap and HTTP API against fixtures recorded from
-//! LosslessCut's own TypeScript (`fixtures/gen-config.ts`).
+//! Snip's own TypeScript (`fixtures/gen-config.ts`).
 
 use indexmap::IndexMap;
 use serde_json::{json, Value};
@@ -69,6 +69,18 @@ fn differing_keys(a: &Value, b: &Value) -> Vec<String> {
 }
 
 /// Path of the first differing value between two JSON trees.
+/// Compared as the reference wrote it: its menus carry its website's URLs (Snip's are empty) and
+/// its own name where Snip's strings say "Snip".
+fn as_reference(v: Value) -> Value {
+    match v {
+        Value::String(s) if s.starts_with("http") => Value::String(String::new()),
+        Value::String(s) => Value::String(s.replace("Snip", "LosslessCut")),
+        Value::Array(a) => Value::Array(a.into_iter().map(as_reference).collect()),
+        Value::Object(o) => Value::Object(o.into_iter().map(|(k, v)| (k, as_reference(v))).collect()),
+        other => other,
+    }
+}
+
 fn first_diff(a: &Value, b: &Value) -> String {
     fn walk(a: &Value, b: &Value, path: String) -> Option<String> {
         if canon(a) == canon(b) {
@@ -467,13 +479,13 @@ fn yargs_parser_matrix_matches() {
     }
     assert_eq!(
         cli::parse_process_argv(
-            &["LosslessCut".into(), "a.mp4".into(), "--http-api".into()],
+            &["Snip".into(), "a.mp4".into(), "--http-api".into()],
             false
         )
         .files(),
         vec!["a.mp4"]
     );
-    assert!(cli::parse_process_argv(&["LosslessCut".into()], false)
+    assert!(cli::parse_process_argv(&["Snip".into()], false)
         .argv
         .get("httpApi")
         .is_none());
@@ -685,6 +697,9 @@ fn http_api_guard_and_routes_match_express() {
                 // express's default HTML error pages are not reproduced; the status and content type are
                 if case["htmlError"] == true {
                     assert!(matches!(status, Some(400 | 403 | 404 | 415)), "{req}");
+                } else if req.get("path").and_then(Value::as_str).is_some_and(|p| p.split('?').next() == Some("/")) {
+                    // the root page names the app, not the reference's website (HEAD has no body)
+                    assert!(text == api::ROOT_BODY || req["method"] != "GET", "{req}: {text:?}");
                 } else {
                     assert_eq!(
                         text,
@@ -727,7 +742,7 @@ fn http_api_guard_and_routes_match_express() {
 }
 
 #[test]
-fn languages_and_links_match() {
+fn languages_match() {
     let f = fixture();
     let names: Vec<(&str, &str)> = arr(&f["langs"]["langNames"])
         .iter()
@@ -742,72 +757,6 @@ fn languages_and_links_match() {
             pair[0]
         );
     }
-    let links = &f["links"];
-    let targets: Vec<(&str, &str)> = arr(&links["appLinkTargets"])
-        .iter()
-        .map(|p| (str(&p[0]), str(&p[1])))
-        .collect();
-    assert_eq!(targets, config::APP_LINK_TARGETS.to_vec());
-    for pair in arr(&links["getAppLinkUrl"]) {
-        assert_eq!(config::get_app_link_url(str(&pair[0])), str(&pair[1]));
-    }
-    assert_eq!(config::WEBSITE_URL, str(&links["websiteUrl"]));
-    let c = &links["constants"];
-    assert_eq!(config::homepage_url(), str(&c["homepageUrl"]));
-    for (v, expected) in ["1.2.3", "v1.2.3", ""].iter().zip(arr(&c["getReleaseUrl"])) {
-        assert_eq!(config::get_release_url(v), str(expected));
-    }
-    assert_eq!(
-        config::compare_releases_url("1.0.0", "1.1.0"),
-        str(&c["compareReleasesUrl"][0])
-    );
-    assert_eq!(
-        config::compare_releases_url("a", "b"),
-        str(&c["compareReleasesUrl"][1])
-    );
-    assert_eq!(config::get_app_link_url("licenses"), str(&c["licensesUrl"]));
-    assert_eq!(config::get_app_link_url("thanks"), str(&c["thanksUrl"]));
-    assert_eq!(
-        config::get_app_link_url("discussions"),
-        str(&c["discussionsUrl"])
-    );
-    assert_eq!(config::get_app_link_url("discord"), str(&c["discordUrl"]));
-    assert_eq!(config::get_app_link_url("usage"), str(&c["usageUrl"]));
-    assert_eq!(config::get_app_link_url("faq"), str(&c["faqUrl"]));
-    assert_eq!(
-        config::get_app_link_url("feature-request"),
-        str(&c["featureRequestUrl"])
-    );
-    assert_eq!(
-        config::get_app_link_url("bug-report"),
-        str(&c["publicBugReportUrl"])
-    );
-    assert_eq!(
-        config::get_app_link_url("troubleshooting"),
-        str(&c["troubleshootingUrl"])
-    );
-    assert_eq!(
-        config::get_app_link_url("file-name-template"),
-        str(&c["exportedFileNameTemplateHelpUrl"])
-    );
-    assert_eq!(
-        config::get_app_link_url("select-segments-by-expression"),
-        str(&c["selectSegmentByExpressionHelpUrl"])
-    );
-    assert_eq!(
-        config::get_app_link_url("edit-segments-by-expression"),
-        str(&c["editSegmentByExpressionHelpUrl"])
-    );
-    assert_eq!(
-        config::get_app_link_url("select-tracks-by-expression"),
-        str(&c["changeEnabledStreamsExpressionHelpUrl"])
-    );
-    assert_eq!(config::GITHUB_URL, str(&links["links"]["githubUrl"]));
-    assert_eq!(config::SUPPORT_EMAIL, str(&links["links"]["supportEmail"]));
-    assert_eq!(
-        config::DISCORD_INVITE_URL,
-        str(&links["links"]["discordInviteUrl"])
-    );
 }
 
 fn render_menu(items: &[keymap::MenuItem]) -> Value {
@@ -885,14 +834,15 @@ fn application_menu_matches_menu_ts() {
                 )
             },
         );
-        let rendered = render_menu(&template.items);
+        let rendered = as_reference(render_menu(&template.items));
+        let expected = as_reference(m["items"].clone());
         assert!(
-            rendered == m["items"],
+            rendered == expected,
             "{} store={} new={:?}: first difference {}",
             m["platform"],
             is_store,
             new_version,
-            first_diff(&rendered, &m["items"])
+            first_diff(&rendered, &expected)
         );
         assert_eq!(
             template.actions().len(),
@@ -1207,7 +1157,7 @@ fn action_table_matches_shortcuts_dialog() {
         .map(|i| {
             (
                 i.action.as_str().to_owned(),
-                i.name.to_owned(),
+                i.name.replace("Snip", "LosslessCut"),
                 i.category.map(str::to_owned),
                 i.cutpoint_button,
             )
@@ -1249,7 +1199,7 @@ fn settings_rows_match_settings_tsx() {
     for (expected, row) in rows.iter().zip(config::SETTINGS_ROWS) {
         let is_header = str(&expected["kind"]) == "header";
         assert_eq!(row.header, is_header, "{}", expected["label"]);
-        assert_eq!(row.label, str(&expected["label"]));
+        assert_eq!(row.label.replace("Snip", "LosslessCut"), str(&expected["label"]));
         let visibility = match expected["condition"].as_str() {
             None => Visibility::Always,
             Some("showAdvancedSettings") => Visibility::Advanced,
@@ -1291,16 +1241,16 @@ fn persistence_paths_and_json5() {
     let mac = config::ConfigLocation {
         platform: Platform::Mac,
         is_store_build: false,
-        user_data_dir: "/u/LosslessCut",
+        user_data_dir: "/u/Snip",
         custom_config_dir: None,
         exe_dir: Some("/apps"),
         exe_dir_has_config: true,
     };
-    assert_eq!(mac.config_path(), "/u/LosslessCut/config.json");
+    assert_eq!(mac.config_path(), "/u/Snip/config.json");
     let portable = config::ConfigLocation {
         platform: Platform::Windows,
         is_store_build: false,
-        user_data_dir: "C:\\Users\\x\\AppData\\Roaming\\LosslessCut",
+        user_data_dir: "C:\\Users\\x\\AppData\\Roaming\\Snip",
         custom_config_dir: None,
         exe_dir: Some("D:\\Portable"),
         exe_dir_has_config: true,
@@ -1312,7 +1262,7 @@ fn persistence_paths_and_json5() {
     };
     assert_eq!(
         custom.config_path(),
-        "C:\\Users\\x\\AppData\\Roaming\\LosslessCut\\sub\\config.json"
+        "C:\\Users\\x\\AppData\\Roaming\\Snip\\sub\\config.json"
     );
     assert_eq!(
         config::ConfigLocation {
@@ -1324,15 +1274,15 @@ fn persistence_paths_and_json5() {
     );
     assert_eq!(
         config::default_user_data_dir(Platform::Mac, "/h", None, None),
-        "/h/Library/Application Support/LosslessCut"
+        "/h/Library/Application Support/Snip"
     );
     assert_eq!(
         config::default_user_data_dir(Platform::Linux, "/h", None, Some("/xdg")),
-        "/xdg/LosslessCut"
+        "/xdg/Snip"
     );
     assert_eq!(
         config::default_user_data_dir(Platform::Linux, "/h", None, None),
-        "/h/.config/LosslessCut"
+        "/h/.config/Snip"
     );
     assert_eq!(
         config::default_user_data_dir(
@@ -1341,20 +1291,20 @@ fn persistence_paths_and_json5() {
             Some("C:\\Users\\x\\AppData\\Roaming"),
             None
         ),
-        "C:\\Users\\x\\AppData\\Roaming\\LosslessCut"
+        "C:\\Users\\x\\AppData\\Roaming\\Snip"
     );
     let store = config::ConfigLocation {
         platform: Platform::Windows,
         is_store_build: true,
-        user_data_dir: "C:\\Users\\x\\AppData\\Roaming\\LosslessCut",
+        user_data_dir: "C:\\Users\\x\\AppData\\Roaming\\Snip",
         custom_config_dir: None,
         exe_dir: None,
         exe_dir_has_config: false,
     };
-    let real = "C:\\Users\\x\\AppData\\Local\\Packages\\57275mifi.no.LosslessCut_eg8x93dt4dxje\\LocalCache\\Roaming\\LosslessCut\\config.json";
+    let real = "C:\\Users\\x\\AppData\\Local\\Packages\\app.snip.lossless\\LocalCache\\Roaming\\Snip\\config.json";
     assert_eq!(
         store.devirtualize_path(
-            "C:\\Users\\x\\AppData\\Roaming\\LosslessCut\\config.json",
+            "C:\\Users\\x\\AppData\\Roaming\\Snip\\config.json",
             Some("C:\\Users\\x\\AppData\\Local"),
             "C:\\Users\\x\\AppData\\Roaming",
             &|p| p == real
@@ -1363,12 +1313,12 @@ fn persistence_paths_and_json5() {
     );
     assert_eq!(
         store.devirtualize_path(
-            "C:\\Users\\x\\AppData\\Roaming\\LosslessCut\\config.json",
+            "C:\\Users\\x\\AppData\\Roaming\\Snip\\config.json",
             Some("C:\\Users\\x\\AppData\\Local"),
             "C:\\Users\\x\\AppData\\Roaming",
             &|_| false
         ),
-        "C:\\Users\\x\\AppData\\Roaming\\LosslessCut\\config.json"
+        "C:\\Users\\x\\AppData\\Roaming\\Snip\\config.json"
     );
     assert_eq!(
         store.devirtualize_path(

@@ -113,13 +113,6 @@ impl ExprKind {
         }
     }
 
-    /// Where "View available syntax." leads.
-    pub fn help_url(self) -> &'static str {
-        match self {
-            ExprKind::Select => "https://losslesscut.app/go/select-segments-by-expression",
-            ExprKind::Label | ExprKind::Mutate => "https://losslesscut.app/go/edit-segments-by-expression",
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -532,11 +525,9 @@ pub fn draw_prompt(app: &mut Snip, ui: &mut Ui<'_>) {
     let mut submitted = false;
     ui.dialog("prompt").title(title).children(|ui| {
         if let Some(description) = &description {
-            if let PromptKind::Expression { kind } = &kind {
-                // the description's "View available syntax." link opens the docs
-                if crate::i18n::trans_rich(ui, description, true, |_| crate::i18n::Tagged::Link) == Some(1) {
-                    let _ = crate::util::open_external(kind.help_url());
-                }
+            if let PromptKind::Expression { kind: _ } = &kind {
+                let text = crate::i18n::without_links(description);
+                ui.text(text.as_str()).muted();
             } else {
                 ui.text(description.as_str()).muted();
             }
@@ -690,21 +681,8 @@ fn draw_report(app: &mut Snip, ui: &mut Ui<'_>) {
         _ => return,
     };
     ui.dialog("report").title(tr!("Send problem report")).children(|ui| {
-        // `openSendReportDialog`: two `<p>` paragraphs; <1> Help is bold, the rest are links
-        let text = tr!("<p>If you're having a problem or question about LosslessCut, please first check the links in the <1>Help</1> menu. If you cannot find any resolution, you may ask a question in <3>GitHub discussions</3> or on <5>Discord.</5></p><p>If you believe that you found a bug in LosslessCut, you may <1>report a bug</1>.</p>");
-        for (paragraph, text) in crate::i18n::trans_paragraphs(&text).into_iter().enumerate() {
-            // in the first, Help is bold and the others are links; in the second, "report a bug" is a link
-            let link = crate::i18n::trans_rich(ui, &text, false, |i| if paragraph == 0 && i == 1 { crate::i18n::Tagged::Bold } else { crate::i18n::Tagged::Link });
-            let url = match (paragraph, link) {
-                (0, Some(3)) => Some("https://losslesscut.app/go/discussions"),
-                (0, Some(5)) => Some("https://losslesscut.app/go/discord"),
-                (1, Some(1)) => Some("https://losslesscut.app/go/bug-report"),
-                _ => None,
-            };
-            if let Some(url) = url {
-                let _ = crate::util::open_external(url);
-            }
-        }
+        // what a problem report is for; no links
+        ui.text(tr!("Something went wrong. The text below describes your setup; include it when you ask for help.")).muted();
         ui.row().items_center().gap(8).children(|ui| {
             ui.text(tr!("Include the following text:"));
             if ui.button(tr!("Copy to clipboard")).outline().small().clicked() {
