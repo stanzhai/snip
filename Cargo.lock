@@ -2885,7 +2885,7 @@ dependencies = [
 
 [[package]]
 name = "snip"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cpui",
  "cpui-test",
@@ -2900,7 +2900,7 @@ dependencies = [
 
 [[package]]
 name = "snip-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "boa_engine",
  "indexmap",
@@ -2912,7 +2912,7 @@ dependencies = [
 
 [[package]]
 name = "snip-media"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cpal",
  "libc",
