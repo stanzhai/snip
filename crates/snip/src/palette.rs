@@ -1,11 +1,11 @@
-//! LosslessCut's look: the Radix gray scale with a cyan accent, in dark (default) and light.
+//! LosslessCut's look: the Radix gray scale with a blue accent, in dark (default) and light.
 
 use cpui::{BaseColor, Color, Theme};
 
 pub const GRAY_DARK: [u32; 12] = [0x111111, 0x191919, 0x222222, 0x2a2a2a, 0x313131, 0x3a3a3a, 0x484848, 0x606060, 0x6e6e6e, 0x7b7b7b, 0xb4b4b4, 0xeeeeee];
 pub const GRAY_LIGHT: [u32; 12] = [0xfcfcfc, 0xf9f9f9, 0xf0f0f0, 0xe8e8e8, 0xe0e0e0, 0xd9d9d9, 0xcecece, 0xbbbbbb, 0x8d8d8d, 0x838383, 0x646464, 0x202020];
-pub const CYAN_DARK: [u32; 12] = [0x0b161a, 0x101b20, 0x082c36, 0x003848, 0x004558, 0x045468, 0x12677e, 0x11809c, 0x00a2c7, 0x23afd0, 0x4ccce6, 0xb6ecf7];
-pub const CYAN_LIGHT: [u32; 12] = [0xfafdfe, 0xf2fafb, 0xdef7f9, 0xcaf1f6, 0xb5e9f0, 0x9ddde7, 0x7dcedc, 0x3db9cf, 0x00a2c7, 0x0797b9, 0x107d98, 0x0d3c48];
+pub const BLUE_DARK: [u32; 12] = [0x0d1520, 0x111927, 0x0d2847, 0x003362, 0x004074, 0x104d87, 0x205d9e, 0x2870bd, 0x0090ff, 0x3b9eff, 0x70b8ff, 0xc2e6ff];
+pub const BLUE_LIGHT: [u32; 12] = [0xfbfdff, 0xf4faff, 0xe6f4fe, 0xd5efff, 0xc2e5ff, 0xacd8fc, 0x8ec8f6, 0x5eb1ef, 0x0090ff, 0x0588f0, 0x0d74ce, 0x113264];
 pub const RED_11_DARK: u32 = 0xff9592;
 pub const RED_11_LIGHT: u32 = 0xce2c31;
 pub const ORANGE_9: u32 = 0xf76b15;
@@ -38,12 +38,12 @@ pub struct Palette {
 
 impl Palette {
     pub fn new(dark: bool) -> Self {
-        let (g, cyan, danger, save) = if dark { (GRAY_DARK, CYAN_DARK, RED_11_DARK, GREEN_11_DARK) } else { (GRAY_LIGHT, CYAN_LIGHT, RED_11_LIGHT, GREEN_11_LIGHT) };
+        let (g, blue, danger, save) = if dark { (GRAY_DARK, BLUE_DARK, RED_11_DARK, GREEN_11_DARK) } else { (GRAY_LIGHT, BLUE_LIGHT, RED_11_LIGHT, GREEN_11_LIGHT) };
         let gray = std::array::from_fn(|i| Color::hex(g[i]));
         Self {
             dark,
-            primary: Color::hex(cyan[8]),
-            primary_text: Color::hex(cyan[10]),
+            primary: Color::hex(blue[8]),
+            primary_text: Color::hex(blue[10]),
             danger: Color::hex(danger),
             warning: Color::hex(ORANGE_9),
             save: Color::hex(save),
@@ -69,7 +69,7 @@ impl Palette {
 }
 
 pub fn dark_theme() -> Theme {
-    let t = Theme::dark().with_base_color(BaseColor::Gray).with_accent(Color::hex(CYAN_DARK[8]));
+    let t = Theme::dark().with_base_color(BaseColor::Gray).with_accent(Color::hex(BLUE_DARK[8]));
     Theme {
         background: gray(&GRAY_DARK, 1),
         surface: gray(&GRAY_DARK, 2),
@@ -78,9 +78,9 @@ pub fn dark_theme() -> Theme {
         border: gray(&GRAY_DARK, 6),
         border_strong: gray(&GRAY_DARK, 7),
         foreground: gray(&GRAY_DARK, 12),
-        accent: Color::hex(CYAN_DARK[8]),
-        accent_hover: Color::hex(CYAN_DARK[9]),
-        accent_active: Color::hex(CYAN_DARK[10]),
+        accent: Color::hex(BLUE_DARK[8]),
+        accent_hover: Color::hex(BLUE_DARK[9]),
+        accent_active: Color::hex(BLUE_DARK[10]),
         danger: Color::hex(RED_11_DARK),
         success: Color::hex(GREEN_11_DARK),
         warning: Color::hex(ORANGE_9),
@@ -89,7 +89,7 @@ pub fn dark_theme() -> Theme {
 }
 
 pub fn light_theme() -> Theme {
-    let t = Theme::light().with_base_color(BaseColor::Gray).with_accent(Color::hex(CYAN_LIGHT[8]));
+    let t = Theme::light().with_base_color(BaseColor::Gray).with_accent(Color::hex(BLUE_LIGHT[8]));
     Theme {
         background: gray(&GRAY_LIGHT, 1),
         surface: gray(&GRAY_LIGHT, 2),
@@ -98,9 +98,9 @@ pub fn light_theme() -> Theme {
         border: gray(&GRAY_LIGHT, 6),
         border_strong: gray(&GRAY_LIGHT, 7),
         foreground: gray(&GRAY_LIGHT, 12),
-        accent: Color::hex(CYAN_LIGHT[8]),
-        accent_hover: Color::hex(CYAN_LIGHT[9]),
-        accent_active: Color::hex(CYAN_LIGHT[10]),
+        accent: Color::hex(BLUE_LIGHT[8]),
+        accent_hover: Color::hex(BLUE_LIGHT[9]),
+        accent_active: Color::hex(BLUE_LIGHT[10]),
         danger: Color::hex(RED_11_LIGHT),
         success: Color::hex(GREEN_11_LIGHT),
         warning: Color::hex(ORANGE_9),

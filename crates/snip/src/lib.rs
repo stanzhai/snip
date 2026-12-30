@@ -156,6 +156,13 @@ fn migrate_user_data_dir(dir: &str) {
     }
 }
 
+/// The window's icon (the title bar and the taskbar on Windows and Linux; macOS takes the app
+/// bundle's): `icon.png` of the repository at 256 px.
+fn window_icon() -> cpui::Bitmap {
+    static PNG: &[u8] = include_bytes!("../assets/icon-256.png");
+    cpui::Bitmap::from_png(PNG).expect("icon.png is a valid PNG")
+}
+
 /// Everything `start` needs before the event loop: the window options and the app state. Split out so a
 /// test can render `SnipApp::ui` offscreen without a window.
 fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
@@ -215,6 +222,7 @@ fn build(cli: &snip_core::cli::CliArgs) -> Result<(Options, SnipApp), String> {
         .size(1024.0, 768.0)
         .min_size(640.0, 480.0)
         .centered()
+        .icon(window_icon())
         .keymap(commands::build_keymap(&cfg.key_bindings))
         .appearance(appearance)
         .locale(Locale::en())
@@ -274,6 +282,7 @@ pub mod testing {
         };
         let options = Options::new(super::app::APP_NAME)
             .size(1024.0, 768.0)
+            .icon(super::window_icon())
             .keymap(super::commands::build_keymap(&cfg.key_bindings))
             .appearance(appearance)
             .locale(Locale::en())
