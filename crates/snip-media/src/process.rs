@@ -207,11 +207,28 @@ pub fn split_lines(buf: &[u8]) -> Vec<String> {
 }
 
 /// Reads a pipe line by line, reporting each line and keeping at most `cap` bytes of the raw output.
+/// Collects a child's output: raw bytes when no line callback is given (an image, a frame), else
+/// as text, line by line. The text path rewrites what it collects (lossy UTF-8, line ends joined to
+/// `\n`), so it must never carry a picture.
 fn pump<R: Read + Send + 'static>(reader: R, cap: usize, mut on_line: Option<LineCallback>) -> std::thread::JoinHandle<Vec<u8>> {
     std::thread::spawn(move || {
         let mut collected: Vec<u8> = Vec::new();
         let mut reader = BufReader::new(reader);
         let mut chunk = [0_u8; 16 * 1024];
+        if on_line.is_none() {
+            loop {
+                match reader.read(&mut chunk) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => {
+                        if collected.len() < cap {
+                            let room = cap - collected.len();
+                            collected.extend_from_slice(&chunk[..n.min(room)]);
+                        }
+                    }
+                }
+            }
+            return collected;
+        }
         let mut pending: Vec<u8> = Vec::new();
         let mut skip_lf = false;
         fn emit(pending: &mut Vec<u8>, collected: &mut Vec<u8>, cap: usize, on_line: &mut Option<LineCallback>) {

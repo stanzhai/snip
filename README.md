@@ -95,10 +95,13 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
     time (and not in the gaps); Default forgets it.
   - **capture and time** — a snapshot is a real image of the current frame and gets the source's
     mtime plus the frame's time; cover art becomes an `attached_pic` track source.
+  - **pictures from ffmpeg** — the timeline's waveform slices render (none failed), a captured
+    frame of a red clip is red in every pixel (both came out corrupt through a text-mode pipe),
+    and the playhead is LosslessCut's gray-12 line.
   - **merge** — the dialog checks the files' compatibility (✓ / ⚠ with the mismatch table), and
     merging two files makes one stream-copied file.
 - `snip/tests/api.rs` — the HTTP API over a real socket (`curl`-like raw requests).
-- 237 tests, 0 failures, 1 ignored (`cargo test --workspace`).
+- 240 tests, 0 failures, 1 ignored (`cargo test --workspace`).
 
 ## Known gaps
 

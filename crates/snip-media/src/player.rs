@@ -597,9 +597,9 @@ pub fn capture_frame(ff: &FfPaths, path: &std::path::Path, stream: Option<u32>, 
     }
     args.extend(["-ss".into(), format!("{timestamp}")]);
     args.extend(["-i".into(), path.to_string_lossy().into_owned()]);
-    match stream {
-        Some(index) => args.extend(["-map".into(), format!("0:v:{index}")]),
-        None => args.push("-map".into()),
+    // `captureFrame` maps nothing (the first video stream); the thumbnails map their stream
+    if let Some(index) = stream {
+        args.extend(["-map".into(), format!("0:v:{index}")]);
     }
     let mut filters = vec![format!("scale={scale_w}:{scale_h}:flags=bicubic")];
     let transpose = transpose_filter(rotate);

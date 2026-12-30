@@ -251,9 +251,11 @@ fn draw_track(app: &mut Snip, ui: &mut Ui<'_>, metrics: &Metrics, palette: &Pale
                 }
             }
         }
+        // The playhead: a gray-12 line with a gray-1 outline (`CurrentTime`), not red
         let px = x_of(playhead);
         if (0.0..=width).contains(&px) {
-            p.rect(Rect::new(px, 0.0, 1.0, height), palette.danger);
+            p.rect(Rect::new(px - 1.0, 0.0, 3.0, height), palette.gray[0]);
+            p.rect(Rect::new(px, 0.0, 1.0, height), palette.gray[11]);
         }
     });
 

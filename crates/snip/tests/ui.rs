@@ -4049,3 +4049,68 @@ mod video_area_controls_1to1 {
         assert!(outside.is_empty(), "controls run past the dialog's right edge: {outside:?} (dialog {dialog:?})");
     }
 }
+
+mod waveform_and_frames_1to1 {
+    //! Pictures from ffmpeg: the waveform slices and captured frames. Both went through a text
+    //! pump (lossy UTF-8, line ends dropped) and came out corrupt; the waveform's ffmpeg line was
+    //! broken on its own, so every slice failed and drew red.
+    use super::*;
+
+    #[test]
+    fn the_waveform_slices_render() {
+        let mut h = harness_with_video("waveform");
+        assert!(h.app.state.has_audio());
+        // the timeline's waveform (LosslessCut shows it for a video too: `waveformMode` is set)
+        h.app.state.cfg.waveform_mode = Some(snip_core::config::WaveformMode::Waveform);
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while h.app.state.waveform_slices.iter().all(|s| s.bitmap.is_none()) && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let slices = &h.app.state.waveform_slices;
+        assert!(!slices.is_empty(), "a slice was requested");
+        assert!(slices.iter().all(|s| !s.failed), "none failed: {:?}", slices.iter().map(|s| (s.from, s.failed)).collect::<Vec<_>>());
+        let bitmap = slices.iter().find_map(|s| s.bitmap.as_ref()).expect("a rendered slice");
+        assert_eq!(bitmap.size(), (2000, 300));
+    }
+
+    #[test]
+    fn a_captured_frame_is_the_frame() {
+        // a plain red clip: every captured pixel must be red, opaque
+        let path = std::env::temp_dir().join(format!("snip-red-{}.mp4", std::process::id()));
+        let ff = snip_media::FfPaths::discover(None).expect("ffmpeg");
+        let _ = snip_media::process::run(&ff.ffmpeg, &[
+            "-hide_banner".into(), "-loglevel".into(), "error".into(), "-y".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "color=c=red:s=64x64:d=1:r=5".into(),
+            "-f".into(), "lavfi".into(), "-i".into(), "sine=frequency=440:sample_rate=48000".into(),
+            "-c:v".into(), "libx264".into(), "-pix_fmt".into(), "yuv420p".into(), "-c:a".into(), "aac".into(), "-shortest".into(),
+            path.to_string_lossy().into_owned(),
+        ], snip_media::process::RunOptions::default()).expect("red sample");
+        let frame = snip_media::player::capture_frame(&ff, &path, None, 0.5, (64, 64), 0, None, snip_media::process::Cancel::new()).expect("captured");
+        let _ = std::fs::remove_file(&path);
+        let red = frame.rgba.chunks_exact(4).filter(|p| p[0] > 200 && p[1] < 80 && p[2] < 80 && p[3] == 255).count();
+        assert_eq!(red, 64 * 64, "every pixel red and opaque");
+    }
+
+    #[test]
+    fn the_playhead_is_gray_with_an_outline() {
+        let mut h = harness_with_video("playhead");
+        for _ in 0..3 {
+            h.frame();
+        }
+        h.app.state.seek_abs(Some(1.0));
+        for _ in 0..3 {
+            h.frame();
+        }
+        let (rect, metrics) = h.app.state.timeline_rect.expect("the timeline");
+        let x = rect.x + (1.0 / metrics.zoomed * metrics.width as f64) as f32;
+        let snap = h.snapshot();
+        let at = |x: i32, y: i32| {
+            let p = snap.pixels[(y * snap.width as i32 + x) as usize];
+            [(p >> 16) as u8, (p >> 8) as u8, p as u8]
+        };
+        let y = (rect.y + rect.h / 2.0) as i32;
+        let line = at(x.round() as i32, y);
+        assert_eq!(line, [0xee, 0xee, 0xee], "gray-12, not red");
+    }
+}

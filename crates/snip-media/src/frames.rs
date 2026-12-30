@@ -60,21 +60,38 @@ pub fn render_thumbnail(ff: &FfPaths, path: &Path, stream: Option<u32>, time: f6
 
 /// LosslessCut `renderWaveformPng` (`showwavespic`), as raw RGBA instead of PNG.
 /// `resample` re-encodes the audio to that sample rate first (used for the whole-file overview).
-pub fn render_waveform(ff: &FfPaths, path: &Path, start: Option<f64>, duration: Option<f64>, resample: Option<u32>, stream_index: u32, width: u32, height: u32, cancel: Cancel) -> Result<Option<RawImage>, FfError> {
-    let mut args: Vec<String> = vec!["-hide_banner".into()];
-    if let Some(rate) = resample {
-        args.extend(["-i".into(), path.to_string_lossy().into_owned(), "-vn".into(), "-map".into(), format!("0:{stream_index}"), "-c:a".into(), "pcm_s32le".into(), "-ar".into(), rate.to_string()]);
-    } else {
-        args.extend(["-i".into(), path.to_string_lossy().into_owned(), "-vn".into(), "-map".into(), format!("0:{stream_index}"), "-c".into(), "copy".into(), "-copyinkf".into()]);
-    }
+pub fn render_waveform(ff: &FfPaths, path: &Path, start: Option<f64>, duration: Option<f64>, resample: Option<u32>, stream_index: u32, width: u32, height: u32, cancel: Cancel, timeout: Option<Duration>) -> Result<Option<RawImage>, FfError> {
+    // `renderWaveformPng`: two ffmpeg runs. The audio — copied, or resampled (faster to read, slower
+    // to draw) — into a container first, then `showwavespic` over that. In one run the copied audio
+    // cannot feed a filter ("Streamcopy requested for output stream fed from a complex filtergraph"),
+    // so every slice failed and drew red.
+    let mut args1: Vec<String> = vec!["-hide_banner".into(), "-i".into(), path.to_string_lossy().into_owned(), "-vn".into(), "-map".into(), format!("0:{stream_index}")];
     if let Some(start) = start {
-        args.extend(["-ss".into(), format_ffmpeg_number(start)]);
+        args1.extend(["-ss".into(), format_ffmpeg_number(start)]);
     }
     if let Some(duration) = duration {
-        args.extend(["-t".into(), format_ffmpeg_number(duration)]);
+        args1.extend(["-t".into(), format_ffmpeg_number(duration)]);
     }
-    args.extend(["-filter_complex".into(), format!("showwavespic=s={width}x{height}:scale=lin:filter=peak:split_channels=1:colors=#ffffff"), "-frames:v".into(), "1".into(), "-f".into(), "rawvideo".into(), "-pix_fmt".into(), "rgba".into(), "-".into()]);
-    let out = run(&ff.ffmpeg, &args, RunOptions { cancel: Some(cancel), timeout: Some(Duration::from_secs(10)), ..RunOptions::default() })?;
+    match resample {
+        // the higher the resample rate, the faster the resample, the slower showwavespic
+        // (lossless-cut#260)
+        Some(rate) => args1.extend(["-c:a".into(), "pcm_s32le".into(), "-ar".into(), rate.to_string()]),
+        // we seek after the input, so keep leading non-keyframe packets, or else the waveform is shifted
+        None => args1.extend(["-c".into(), "copy".into(), "-copyinkf".into()]),
+    }
+    // mpegts doesn't support vorbis etc
+    args1.extend(["-f".into(), "matroska".into(), "-".into()]);
+    let audio = run(&ff.ffmpeg, &args1, RunOptions { cancel: Some(cancel.clone()), timeout, max_capture: None, ..RunOptions::default() })?.stdout;
+    if audio.is_empty() {
+        return Ok(None);
+    }
+    let args2: Vec<String> = vec![
+        "-hide_banner".into(), "-i".into(), "-".into(),
+        "-filter_complex".into(), format!("showwavespic=s={width}x{height}:scale=lin:filter=peak:split_channels=1:colors=#ffffff"),
+        // the same picture as LosslessCut's PNG, without a decoder
+        "-frames:v".into(), "1".into(), "-f".into(), "rawvideo".into(), "-pix_fmt".into(), "rgba".into(), "-".into(),
+    ];
+    let out = run(&ff.ffmpeg, &args2, RunOptions { stdin: Some(audio), cancel: Some(cancel), timeout, max_capture: None, ..RunOptions::default() })?;
     if out.stdout.is_empty() {
         return Ok(None);
     }

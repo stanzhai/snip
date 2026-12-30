@@ -92,7 +92,8 @@ pub fn load_overview_waveform(app: &mut Snip) {
     let waker = app.waker.clone().expect("waker");
     app.working = Some(crate::jobs::Working::new("Generating full overview waveform, this may take a few minutes.", snip_media::Cancel::new()));
     app.overview_job = Some(Job::spawn(waker, move |cancel, _sender| -> (Vec<u8>, u32, u32) {
-        let image = snip_media::frames::render_waveform(&ff, &path, None, None, Some(10000), stream, 2000, 300, cancel).ok().flatten();
+        // the whole file resampled, with no timeout (LosslessCut's overview has none; a long file takes minutes)
+        let image = snip_media::frames::render_waveform(&ff, &path, None, None, Some(10000), stream, 2000, 300, cancel, None).ok().flatten();
         image.map(|i| (i.rgba, i.width, i.height)).unwrap_or((Vec::new(), 0, 0))
     }));
 }
@@ -105,7 +106,7 @@ pub fn start_waveform_slice(app: &mut Snip, from: f64, to: f64) {
     let waker = app.waker.clone().expect("waker");
     app.waveform_slices.push(WaveformSlice { from, to, bitmap: None, failed: false, created_at: std::time::Instant::now() });
     app.waveform_job = Some(Job::spawn(waker, move |cancel, _sender| -> (f64, (Vec<u8>, u32, u32)) {
-        let image = snip_media::frames::render_waveform(&ff, &path, Some(from), Some(to - from), None, stream, 2000, 300, cancel).ok().flatten();
+        let image = snip_media::frames::render_waveform(&ff, &path, Some(from), Some(to - from), None, stream, 2000, 300, cancel, Some(std::time::Duration::from_secs(10))).ok().flatten();
         (from, image.map(|i| (i.rgba, i.width, i.height)).unwrap_or((Vec::new(), 0, 0)))
     }));
 }
