@@ -79,6 +79,8 @@ pub fn dark_theme() -> Theme {
         border_strong: gray(&GRAY_DARK, 7),
         foreground: gray(&GRAY_DARK, 12),
         accent: Color::hex(BLUE_DARK[8]),
+        // `with_accent` would put black on this blue for its WCAG contrast; buttons are white on blue.
+        accent_foreground: Color::hex(0xffffff),
         accent_hover: Color::hex(BLUE_DARK[9]),
         accent_active: Color::hex(BLUE_DARK[10]),
         danger: Color::hex(RED_11_DARK),
@@ -99,6 +101,7 @@ pub fn light_theme() -> Theme {
         border_strong: gray(&GRAY_LIGHT, 7),
         foreground: gray(&GRAY_LIGHT, 12),
         accent: Color::hex(BLUE_LIGHT[8]),
+        accent_foreground: Color::hex(0xffffff),
         accent_hover: Color::hex(BLUE_LIGHT[9]),
         accent_active: Color::hex(BLUE_LIGHT[10]),
         danger: Color::hex(RED_11_LIGHT),

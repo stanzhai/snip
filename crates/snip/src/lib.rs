@@ -13,7 +13,7 @@ mod jobs;
 mod layout;
 mod media_jobs;
 mod menu;
-mod palette;
+pub mod palette;
 mod segment_list;
 mod settings;
 mod shortcuts;

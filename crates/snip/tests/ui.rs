@@ -44,7 +44,7 @@ fn harness_with_video(tag: &str) -> Harness<snip::SnipApp> {
     let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
     let (_, mut app) = snip::testing::build_for_test(&cli);
     app.state.ff = ff;
-    let mut harness: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+    let mut harness: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(snip::palette::dark_theme()), app);
     // The file opens on frame 1 (probe job); pump until the job is consumed.
     let deadline = std::time::Instant::now() + Duration::from_secs(20);
     while harness.app.state.file.is_none() && harness.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
@@ -133,6 +133,7 @@ fn settings_dialog_opens_from_its_action() {
     let _ = dialogs;
 }
 
+/// The harnesses draw with the app's own dark theme, not cpui's default one: what a test sees is what the user sees.
 /// Every dialog cpui is asked to draw is actually on screen. The `set_themes`-in-`ui()` bug hid all
 /// of them at once, so this opens each one the way its action does and finds a Dialog role.
 #[test]
@@ -2712,7 +2713,7 @@ mod track_row_menu_1to1 {
         let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
         let (_, mut app) = snip::testing::build_for_test(&cli);
         app.state.ff = snip_media::FfPaths::discover(None).expect("ffmpeg");
-        let mut harness: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let mut harness: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(snip::palette::dark_theme()), app);
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
         while harness.app.state.file.is_none() && harness.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
             harness.frame();
@@ -2803,7 +2804,7 @@ mod track_row_menu_1to1 {
         let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
         let (_, mut app) = snip::testing::build_for_test(&cli);
         app.state.ff = ff;
-        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(snip::palette::dark_theme()), app);
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
         while h.app.state.file.is_none() && std::time::Instant::now() < deadline {
             h.frame();
@@ -3057,7 +3058,7 @@ mod implemented_untested_1to1 {
         let (_, mut app) = snip::testing::build_for_test(&cli);
         app.state.ff = ff;
         app.state.cfg.auto_load_timecode = true;
-        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(snip::palette::dark_theme()), app);
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
         while h.app.state.file.is_none() && h.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
             h.frame();
@@ -3149,7 +3150,7 @@ mod subtitles_1to1 {
         let cli = snip_core::cli::parse_cli(&[path.to_string_lossy().into_owned()]);
         let (_, mut app) = snip::testing::build_for_test(&cli);
         app.state.ff = ff;
-        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(snip::palette::dark_theme()), app);
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
         while h.app.state.file.is_none() && h.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
             h.frame();
@@ -3232,7 +3233,7 @@ mod project_file_1to1 {
         let cli = snip_core::cli::parse_cli(&[project.to_string_lossy().into_owned()]);
         let (_, mut app) = snip::testing::build_for_test(&cli);
         app.state.ff = snip_media::FfPaths::discover(None).expect("ffmpeg");
-        let mut h2: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let mut h2: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(snip::palette::dark_theme()), app);
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
         while h2.app.state.file.is_none() && h2.app.state.error_dialog.is_none() && std::time::Instant::now() < deadline {
             h2.frame();
@@ -3579,7 +3580,7 @@ mod markup_1to1 {
     fn no_file_screen_uses_reference_strings() {
         let cli = snip_core::cli::parse_cli(&[]);
         let (_, mut app) = snip::testing::build_for_test(&cli);
-        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800), app);
+        let mut h: Harness<snip::SnipApp> = Harness::with(Setup::new().size(1280, 800).theme(snip::palette::dark_theme()), app);
         h.frame();
         h.frame();
         assert!(has(&h, "See Help menu for help"), "the words, no tags: {:?}", names(&h));
@@ -4148,4 +4149,28 @@ mod no_other_names_1to1 {
         assert_eq!(snip_core::config::GITHUB_URL, "");
         assert_eq!(snip_core::api::ROOT_BODY, "Snip HTTP API");
     }
+}
+
+#[test]
+fn primary_button_text_is_white() {
+    for theme in [snip::palette::dark_theme(), snip::palette::light_theme()] {
+        assert_eq!(theme.accent_foreground, cpui::Color::hex(0xffffff));
+    }
+    let mut h = harness_with_video("white-on-blue");
+    for _ in 0..3 {
+        h.frame();
+    }
+    let r = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Export")).expect("Export").rect();
+    let snap = h.snapshot();
+    let (mut white, mut black) = (0, 0);
+    for y in (r.y as usize + 4)..(r.y + r.h) as usize - 4 {
+        for x in (r.x as usize + 4)..(r.x + r.w) as usize - 4 {
+            let px = snap.pixels[y * snap.width as usize + x];
+            let (rr, gg, bb) = ((px >> 16) as u8, (px >> 8) as u8, px as u8);
+            if rr >= 240 && gg >= 240 && bb >= 240 { white += 1; }
+            if rr < 40 && gg < 40 && bb < 40 { black += 1; }
+        }
+    }
+    assert!(white > 100, "the label and icon are white: {white} white, {black} black");
+    assert_eq!(black, 0, "nothing black inside the Export button");
 }
