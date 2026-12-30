@@ -3162,7 +3162,7 @@ mod subtitles_1to1 {
         assert!(h.all(Role::ComboBox).iter().all(|c| c.name() != Some("Subtitle")), "hidden until toggled");
         toggle_streams_panel(&mut h);
         assert!(h.app.state.view.playback_streams_open);
-        choose(&mut h, "#3 (id 3) eng");
+        choose(&mut h, "#1 (id 3) eng");
         assert_eq!(h.app.state.active_subtitle_stream_index, Some(2), "the track is selected");
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
         while h.app.state.subtitles.is_empty() && h.app.state.working.is_some() && std::time::Instant::now() < deadline {
@@ -3911,5 +3911,134 @@ mod tuner_1to1 {
         snip::dialogs::close(&mut h.app.state);
         for _ in 0..3 { h.frame(); }
         assert!(play_button(&h).y > before.y + (moved as f32 - 40.0) - 4.0, "the waveform's height is on screen: {} -> {}", before.y, play_button(&h).y);
+    }
+}
+
+
+mod video_area_controls_1to1 {
+    //! The controls over the video: a click on the picture plays, and the volume and track selector
+    //! stay where they are when the selector opens.
+    use super::*;
+
+    /// Opens the combobox `name` and lists its options.
+    fn choose_options(h: &mut Harness<snip::SnipApp>, name: &str) -> Vec<String> {
+        let combo = h.all(Role::ComboBox).into_iter().find(|c| c.name() == Some(name)).unwrap_or_else(|| panic!("the {name} select"));
+        h.click_at(combo.center());
+        h.frame();
+        h.frame();
+        h.all(Role::ListBoxOption).into_iter().map(|o| o.name().unwrap_or("").to_owned()).collect()
+    }
+
+    fn rect_of(h: &Harness<snip::SnipApp>, name: &str) -> cpui::Rect {
+        h.all(Role::Button).into_iter().find(|b| b.name() == Some(name)).unwrap_or_else(|| panic!("the {name} button")).rect()
+    }
+
+    /// A rect's centre, as `click_at` takes it.
+    fn middle(r: cpui::Rect) -> (f32, f32) {
+        (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    }
+
+    #[test]
+    fn clicking_the_video_toggles_play_pause() {
+        let mut h = harness_with_video("click-video");
+        // A play command is answered by the player thread once it has decoded; wait for its first frame.
+        let settled = |h: &Harness<snip::SnipApp>| h.app.state.player.as_ref().and_then(|p| p.state.lock().ok()).map(|s| s.frame.is_some()).unwrap_or(false);
+        let mut until = |h: &mut Harness<snip::SnipApp>, playing: bool| {
+            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            while h.app.state.playing != playing && std::time::Instant::now() < deadline {
+                h.frame();
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            assert_eq!(h.app.state.playing, playing);
+        };
+        until(&mut h, false);
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while !settled(&h) && std::time::Instant::now() < deadline {
+            h.frame();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(settled(&h), "the first frame is decoded");
+        // The video area spans the window's width less the sidebar, under the top menu.
+        let (picture, letterbox) = ((530.0, 380.0), (40.0, 300.0));
+        // as a pointer arrives over the picture before it clicks
+        let click = |h: &mut Harness<snip::SnipApp>, at: (f32, f32)| {
+            h.move_to(at);
+            h.frame();
+            h.click_at(at);
+        };
+        click(&mut h, picture);
+        until(&mut h, true);
+        click(&mut h, picture);
+        until(&mut h, false);
+        click(&mut h, letterbox);
+        until(&mut h, true);
+    }
+
+    #[test]
+    fn opening_the_track_selector_moves_nothing() {
+        let mut h = harness_with_video("selector-place");
+        for _ in 0..5 {
+            h.frame();
+        }
+        let (mute, tracks) = (rect_of(&h, "Mute preview (m)"), rect_of(&h, "Tracks"));
+        assert_eq!(mute.y, tracks.y, "the volume and the selector's icon are on one line");
+        assert_eq!(mute.x + mute.w + 100.0 + 8.0 + 8.0, tracks.x, "volume icon, slider, icon");
+        h.click_at(middle(tracks));
+        h.frame();
+        h.frame();
+        assert!(h.app.state.view.playback_streams_open);
+        assert_eq!(rect_of(&h, "Mute preview (m)"), mute, "the volume stays");
+        assert_eq!(rect_of(&h, "Tracks"), tracks, "the icon stays");
+        // The panel is above them, inside the video area, ending where they end.
+        let video = h.find(Role::ComboBox, "Video track").expect("the video track select").rect();
+        assert!(video.y + video.h <= tracks.y, "the panel is above the controls: {video:?} vs {tracks:?}");
+        // (the panel ends with its last group, the audio switches)
+        let last = h.all(Role::Switch).into_iter().last().map(|sw| sw.rect()).unwrap_or(video);
+        assert!((last.x + last.w - (tracks.x + tracks.w)).abs() < 24.0, "the panel's right edge is the controls': {last:?} vs {tracks:?}");
+        assert!(video.y > 80.0 && video.y + video.h < 680.0, "inside the video area: {video:?}");
+    }
+
+    #[test]
+    fn the_selector_offers_default_and_switches_per_audio_track() {
+        let mut h = harness_with_video("selector-options");
+        for _ in 0..5 {
+            h.frame();
+            h.frame();
+        }
+        h.click_at(middle(rect_of(&h, "Tracks")));
+        h.frame();
+        h.frame();
+        // Its video select: "Default", then the track — not a blank field for `None`.
+        let options = choose_options(&mut h, "Video track");
+        assert_eq!(options, vec!["Default".to_owned(), "#1 (id 1) h264".to_owned()], "{options:?}");
+        // LosslessCut's audio tracks are switches, each named after its track.
+        let switches = h.all(Role::Switch).into_iter().filter_map(|s| s.name().map(str::to_owned)).collect::<Vec<_>>();
+        assert_eq!(switches, vec!["#1 (id 2) aac und".to_owned()], "{switches:?}");
+    }
+
+    #[test]
+    fn the_top_left_track_buttons_are_one_size() {
+        let mut h = harness_with_video("top-buttons");
+        h.frame();
+        let tracks = h.all(Role::Button).into_iter().find(|b| b.name().is_some_and(|n| n.starts_with("Tracks ("))).expect("the Tracks button").rect();
+        let filter = rect_of(&h, "Filter tracks");
+        assert_eq!(tracks.h, filter.h, "{tracks:?} vs {filter:?}");
+        assert_eq!(tracks.y, filter.y, "{tracks:?} vs {filter:?}");
+    }
+
+    #[test]
+    fn the_settings_controls_are_inside_the_dialog() {
+        let mut h = harness_with_video("settings-width");
+        h.frame();
+        h.app.state.dialog = Some(snip::dialogs::Dialog::Settings { search: String::new(), advanced: true });
+        for _ in 0..3 {
+            h.frame();
+        }
+        let dialog = h.find(Role::Dialog, "Settings").expect("the dialog").rect();
+        let outside: Vec<(Option<String>, cpui::Rect)> = h.all(Role::Button).into_iter().chain(h.all(Role::ComboBox)).chain(h.all(Role::Switch)).chain(h.all(Role::TextInput))
+            .filter(|e| e.rect().x >= dialog.x && e.rect().x < dialog.x + dialog.w)
+            .filter(|e| e.rect().x + e.rect().w > dialog.x + dialog.w - 4.0)
+            .map(|e| (e.name().map(str::to_owned), e.rect())).collect();
+        assert!(outside.is_empty(), "controls run past the dialog's right edge: {outside:?} (dialog {dialog:?})");
     }
 }

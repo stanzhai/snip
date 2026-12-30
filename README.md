@@ -6,7 +6,8 @@ Lossless video/audio cutting, merging and track editing — a Rust port of
 re-encoded unless you ask for it.
 
 ```
-cargo run -p snip            # build and launch
+cargo run -p snip                        # build and launch (from a terminal)
+scripts/bundle-macos.sh && open target/release/Snip.app   # macOS: as an app, no terminal window
 cargo test --workspace       # 107 tests, incl. 8 338 differential cases against the TypeScript
 ```
 
@@ -97,12 +98,14 @@ Regenerate after changing behaviour: `cd fixtures && npx vitest run gen-<name>.t
   - **merge** — the dialog checks the files' compatibility (✓ / ⚠ with the mismatch table), and
     merging two files makes one stream-copied file.
 - `snip/tests/api.rs` — the HTTP API over a real socket (`curl`-like raw requests).
-- 232 tests, 0 failures, 1 ignored (`cargo test --workspace`).
+- 237 tests, 0 failures, 1 ignored (`cargo test --workspace`).
 
 ## Known gaps
 
 These are **not** at parity. Everything else is covered by the differential fixtures.
 
+- **Dialog width.** cpui 0.4.3 fixes every dialog panel at 512 px (no width setter), so the
+  Settings dialog is narrower than LosslessCut's; its rows fit that width.
 - **Alt as a wheel modifier.** cpui 0.4.3 (and its `main` at the time of writing) keeps the held
   modifier state private and drops a lone Alt press, so an action bound to `alt` + mouse wheel
   never fires. LosslessCut's default `mouseWheelFrameSeekModifierKey` is `alt`, so frame-step-by-

@@ -59,7 +59,8 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
     ui.flow().w_fill().items_center().gap(6).px(8).py(6).children(|ui| {
         if file {
             let label = format!("{} ({}/{})", tr!("Tracks"), app.num_streams_to_copy(), app.num_streams_total());
-            if ui.button(label).outline().tooltip(tr!("Edit tracks / metadata tags")).clicked() {
+            // Two plain `Button`s of one size in LosslessCut's `TopMenu`
+            if ui.button(label).outline().small().tooltip(tr!("Edit tracks / metadata tags")).clicked() {
                 app.view.tracks_open = true;
             }
             if let Some(filter) = app.tracks_filter.clone() {
@@ -68,7 +69,11 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
                     app.run_command(Action::ToggleStripCurrentFilter, ui);
                 }
             }
-            if ui.button(tr!("Filter tracks")).outline().small().clicked() {
+            let mut filter = ui.button(tr!("Filter tracks")).outline().small();
+            if app.tracks_filter.is_none() {
+                filter = filter.icon(IconName::Filter);
+            }
+            if filter.clicked() {
                 app.dialog = Some(Dialog::TracksFilter { text: app.tracks_filter.clone().unwrap_or_default() });
             }
         }

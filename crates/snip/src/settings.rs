@@ -59,7 +59,8 @@ pub fn draw(app: &mut Snip, ui: &mut Ui<'_>) {
         let mut changed = false;
         // `Settings.tsx`: the search above the rows, not below them
         ui.text_input(&mut search_placeholder(app)).placeholder(tr!("Search settings"));
-        ui.column().w(560.0).gap(2).children(|ui| {
+        // cpui's dialog panel is 512 wide (fixed); the rows take what is left of it
+        ui.column().w_fill().gap(2).children(|ui| {
             let matches = |label: &str| simple_label.is_empty() || label.to_lowercase().contains(&simple_label);
 
             if matches("App language") {
