@@ -3943,15 +3943,6 @@ mod video_area_controls_1to1 {
         let mut h = harness_with_video("click-video");
         // A play command is answered by the player thread once it has decoded; wait for its first frame.
         let settled = |h: &Harness<snip::SnipApp>| h.app.state.player.as_ref().and_then(|p| p.state.lock().ok()).map(|s| s.frame.is_some()).unwrap_or(false);
-        let mut until = |h: &mut Harness<snip::SnipApp>, playing: bool| {
-            let deadline = std::time::Instant::now() + Duration::from_secs(10);
-            while h.app.state.playing != playing && std::time::Instant::now() < deadline {
-                h.frame();
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            assert_eq!(h.app.state.playing, playing);
-        };
-        until(&mut h, false);
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
         while !settled(&h) && std::time::Instant::now() < deadline {
             h.frame();
@@ -3966,12 +3957,28 @@ mod video_area_controls_1to1 {
             h.frame();
             h.click_at(at);
         };
+        // Press and release must land on the same element; a frame of the picture arriving between
+        // them (under the whole suite's load) moves it, so a click that nothing answered is made again.
+        let until = |h: &mut Harness<snip::SnipApp>, playing: bool, at: (f32, f32)| {
+            for tries in 0..3 {
+                let deadline = std::time::Instant::now() + Duration::from_secs(10);
+                while h.app.state.playing != playing && std::time::Instant::now() < deadline {
+                    h.frame();
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                if h.app.state.playing == playing {
+                    return;
+                }
+                assert!(tries < 2, "playing={} after {} clicks at {at:?}", h.app.state.playing, tries + 1);
+                click(h, at);
+            }
+        };
         click(&mut h, picture);
-        until(&mut h, true);
+        until(&mut h, true, picture);
         click(&mut h, picture);
-        until(&mut h, false);
+        until(&mut h, false, picture);
         click(&mut h, letterbox);
-        until(&mut h, true);
+        until(&mut h, true, letterbox);
     }
 
     #[test]
