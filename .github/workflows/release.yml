@@ -156,15 +156,20 @@ jobs:
 
       # the installer of the Windows builds: setup.exe beside the portable zip
       # (makensis writes next to the script; the runner has NSIS on PATH)
+      # must not cost the Windows job its portable zip: the uploads below run either way
       - name: Windows installer
         if: runner.os == 'Windows'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          command -v makensis || choco install nsis -y --no-progress
+          # git on Windows may check Cargo.toml out with CRLF line ends
+          version="$(tr -d '\r' < Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p' | head -1)"
           out="${{ env.ASSET }}"
-          makensis -V2 -NOCD -DVERSION="$version" -DNAME="$out" -DSRCDIR="$out" packaging/windows/installer.nsi
-          shasum -a 256 "$out-setup.exe" > "$out-setup.exe.sha256"
+          makensis -V2 -NOCD "-DVERSION=$version" "-DNAME=$out" "-DSRCDIR=$out" packaging/windows/installer.nsi
+          # Git Bash on Windows has no shasum; the zip's sum above is made the same way
+          powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 '$out-setup.exe').Hash.ToLower() + '  $out-setup.exe'" > "$out-setup.exe.sha256"
           echo "SETUP=$out-setup.exe" >> "$GITHUB_ENV"
 
       - name: Upload workflow artifact
