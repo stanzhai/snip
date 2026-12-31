@@ -73,8 +73,9 @@ On top of that:
 
 `.github/workflows/release.yml` builds six targets on `v*` tags — macOS x64/arm64, Linux
 x64/arm64, Windows x64/arm64 — and bundles FFmpeg (`mifi/ffmpeg-build-script` for macOS,
-`mifi/ffmpeg-builds` for Linux/Windows, release `9.1-1`). Archives and SHA-256 sums are uploaded
-to the GitHub release.
+`mifi/ffmpeg-builds` for Linux/Windows, release `9.1-1`). Archives, `snip-win32-*-setup.exe` (an NSIS
+installer: per user, Start Menu entry, uninstaller — `packaging/windows/installer.nsi`) and
+SHA-256 sums are uploaded to the GitHub release.
 
 ## License
 

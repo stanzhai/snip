@@ -146,13 +146,26 @@ jobs:
             mv "$out"/ffmpeg/ffmpeg "$out"/ffmpeg/ffprobe "$app/Contents/Resources/"
             rm -rf "$out"
             # --noextattr --norsrc: no ._ AppleDouble files for the xattr of each binary
-ditto -c -k --keepParent --noextattr --norsrc "$app" "$out.zip"
+            ditto -c -k --keepParent --noextattr --norsrc "$app" "$out.zip"
             shasum -a 256 "$out.zip" > "$out.sha256"
           else
             tar -czf "$out.tar.gz" "$out"
             shasum -a 256 "$out.tar.gz" > "$out.sha256"
           fi
           echo "ASSET=$out" >> "$GITHUB_ENV"
+
+      # the installer of the Windows builds: setup.exe beside the portable zip
+      # (makensis writes next to the script; the runner has NSIS on PATH)
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          out="${{ env.ASSET }}"
+          makensis -V2 -NOCD -DVERSION="$version" -DNAME="$out" -DSRCDIR="$out" packaging/windows/installer.nsi
+          shasum -a 256 "$out-setup.exe" > "$out-setup.exe.sha256"
+          echo "SETUP=$out-setup.exe" >> "$GITHUB_ENV"
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
@@ -162,6 +175,8 @@ ditto -c -k --keepParent --noextattr --norsrc "$app" "$out.zip"
             ${{ env.ASSET }}.tar.gz
             ${{ env.ASSET }}.zip
             ${{ env.ASSET }}.sha256
+            ${{ env.SETUP }}
+            ${{ env.SETUP }}.sha256
 
       - name: Upload to release
         if: startsWith(github.ref, 'refs/tags/')
@@ -171,3 +186,5 @@ ditto -c -k --keepParent --noextattr --norsrc "$app" "$out.zip"
             ${{ env.ASSET }}.tar.gz
             ${{ env.ASSET }}.zip
             ${{ env.ASSET }}.sha256
+            ${{ env.SETUP }}
+            ${{ env.SETUP }}.sha256

@@ -6,3 +6,5 @@
 
 # written by a run from the crate directory
 crates/snip/config.json
+# a locally compiled Windows installer
+/snip-*-setup.exe
