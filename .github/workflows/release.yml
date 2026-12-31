@@ -140,10 +140,13 @@ jobs:
             # An .app bundle opens from Finder without a terminal: the binary, Info.plist and the
             # icon from scripts/bundle-macos.sh; this job's FFmpeg build inside it
             export SNIP_BUNDLE_NO_FF=1
-            app="$(scripts/bundle-macos.sh "$bin" "$out")"
+            # the bundle beside the directory "$out" of the downloaded FFmpeg, which then goes
+            export SNIP_VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+            app="$(scripts/bundle-macos.sh "$bin" .)"
             mv "$out"/ffmpeg/ffmpeg "$out"/ffmpeg/ffprobe "$app/Contents/Resources/"
-            rm -rf "$out" && mv "$app" "$out"/
-            ditto -c -k --keepParent "$out" "$out.zip"
+            rm -rf "$out"
+            # --noextattr --norsrc: no ._ AppleDouble files for the xattr of each binary
+ditto -c -k --keepParent --noextattr --norsrc "$app" "$out.zip"
             shasum -a 256 "$out.zip" > "$out.sha256"
           else
             tar -czf "$out.tar.gz" "$out"

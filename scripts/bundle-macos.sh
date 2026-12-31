@@ -13,6 +13,8 @@ set -euo pipefail
 bin="${1:-target/release/snip}"
 out="${2:-target/release}"
 app="$out/Snip.app"
+version="${SNIP_VERSION:-0.0.0-dev}"
+root_dir="$(cd "$(dirname "$0")/.." && pwd)"
 contents="$app/Contents"
 
 [[ -x "$bin" ]] || { echo "no executable at $bin (build with: cargo build --release -p snip)" >&2; exit 1; }
@@ -33,14 +35,14 @@ done
 
 # The app icon: the repository's icon.png (1024 px) as an .icns, when there is one.
 icon_key=""
-if [[ -f icon.png ]]; then
+if [[ -f "$root_dir/icon.png" ]]; then
   root="$(mktemp -d)"
   iconset="$root/snip.iconset"
   mkdir -p "$iconset"
   for size in 16 32 128 256 512; do
-    sips -z "$size" "$size" icon.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
+    sips -z "$size" "$size" "$root_dir/icon.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
     double=$((size * 2))
-    sips -z "$double" "$double" icon.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+    sips -z "$double" "$double" "$root_dir/icon.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
   done
   iconutil -c icns "$iconset" -o "$contents/Resources/snip.icns"
   rm -rf "$root"
@@ -59,8 +61,8 @@ $icon_key
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Snip</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
-  <key>CFBundleVersion</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -68,5 +70,9 @@ $icon_key
 </dict>
 </plist>
 EOF
+
+# An arm64 Mac refuses to run an app whose signature does not cover what is in it; moving
+# FFmpeg in below invalidates the executable's own ad-hoc signature, so sign the whole bundle.
+if command -v codesign >/dev/null; then codesign --force --deep --sign - "$app"; fi
 
 echo "$app"
