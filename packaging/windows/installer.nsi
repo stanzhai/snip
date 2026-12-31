@@ -4,6 +4,7 @@
 ;   → snip-win32-x64-setup.exe
 ;
 ; `-DNAME` is the release asset's name; the installer is `<NAME>-setup.exe`.
+; Made for the Windows makensis: paths are written with backslashes, which it requires.
 ; Installs per user (no UAC prompt) into %LOCALAPPDATA%\Programs\Snip, with a Start Menu
 ; entry and an uninstaller; the FFmpeg build sits in `ffmpeg\` beside the executable, where
 ; `FfPaths::discover` looks first.
@@ -51,9 +52,9 @@ VIAddVersionKey "LegalCopyright" ""
 
 Section "Snip" SecSnip
   SetOutPath "$INSTDIR"
-  File "${SRCDIR}/snip.exe"
+  File "${SRCDIR}\snip.exe"
   SetOutPath "$INSTDIR\ffmpeg"
-  File /nonfatal "${SRCDIR}/ffmpeg/*.*"
+  File /nonfatal "${SRCDIR}\ffmpeg\*.*"
   SetOutPath "$INSTDIR"
 
   CreateShortcut "$SMPROGRAMS\Snip.lnk" "$INSTDIR\snip.exe"
