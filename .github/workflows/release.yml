@@ -137,13 +137,11 @@ jobs:
             7z a "$out.zip" "$out" >/dev/null
             powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 '$out.zip').Hash.ToLower() + '  $out.zip'" > "$out.sha256"
           elif [[ "${{ runner.os }}" == "macOS" ]]; then
-            # An .app bundle opens from Finder without a terminal: the binary, Info.plist and the
-            # icon from scripts/bundle-macos.sh; this job's FFmpeg build inside it
-            export SNIP_BUNDLE_NO_FF=1
-            # the bundle beside the directory "$out" of the downloaded FFmpeg, which then goes
+            # An .app bundle opens from Finder without a terminal: the binary, Info.plist, the
+            # icon and this job's FFmpeg build, which the script copies in before it signs the bundle
+            export SNIP_FF_DIR="$out/ffmpeg"
             export SNIP_VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
             app="$(scripts/bundle-macos.sh "$bin" .)"
-            mv "$out"/ffmpeg/ffmpeg "$out"/ffmpeg/ffprobe "$app/Contents/Resources/"
             rm -rf "$out"
             # --noextattr --norsrc: no ._ AppleDouble files for the xattr of each binary
             ditto -c -k --keepParent --noextattr --norsrc "$app" "$out.zip"

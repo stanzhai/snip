@@ -86,6 +86,10 @@ fn draw_error(app: &mut Snip, ui: &mut Ui<'_>) {
     let title = error.title.clone().unwrap_or_else(|| tr!("Error"));
     let message = error.message.clone();
     let Some(failed) = error.failed else {
+        // cpui draws a dialog only while its key is open; without this the alert was never shown
+        if !ui.is_dialog_open("error") {
+            ui.open_dialog("error");
+        }
         let confirmed = ui.alert_dialog("error", title).description(message).confirm(tr!("OK")).confirmed();
         if confirmed || ui.dialog_dismissed("error") {
             app.error_dialog = None;

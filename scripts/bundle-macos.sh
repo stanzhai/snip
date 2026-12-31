@@ -5,9 +5,10 @@
 #   scripts/bundle-macos.sh                # target/release/snip  →  target/release/Snip.app
 #   scripts/bundle-macos.sh path/to/snip out/
 #
-# The ffmpeg and ffprobe on PATH are copied into the bundle's Resources, where the app looks for
-# them before PATH, and the repository's icon.png (if any) becomes the app's icon. Run from the
-# repository root. Open the result with `open target/release/Snip.app`.
+# The ffmpeg and ffprobe on PATH (or, for the release workflow, in SNIP_FF_DIR=<dir>) are copied
+# into the bundle's Contents/Resources — `FfPaths::discover` looks there before PATH; a
+# Finder-launched app has no Homebrew on its PATH — and the repository's icon.png (if any) becomes
+# the app's icon. Run from the repository root. Open the result with `open target/release/Snip.app`.
 set -euo pipefail
 
 bin="${1:-target/release/snip}"
@@ -22,10 +23,11 @@ rm -rf "$app"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cp "$bin" "$contents/MacOS/snip"
 
-# SNIP_BUNDLE_NO_FF=1 leaves Resources alone (the release workflow puts its own FFmpeg build there).
+# Everything goes into the bundle before the signing at the end: an executable moved in afterwards
+# breaks the bundle's seal (`codesign --verify` fails, and Gatekeeper with it).
 for tool in ffmpeg ffprobe; do
-  if [[ "${SNIP_BUNDLE_NO_FF:-}" == 1 ]]; then
-    break
+  if [[ -n "${SNIP_FF_DIR:-}" ]]; then
+    cp "$SNIP_FF_DIR/$tool" "$contents/Resources/$tool"
   elif path="$(command -v "$tool" 2>/dev/null)"; then
     cp "$path" "$contents/Resources/$tool"
   else
@@ -33,7 +35,9 @@ for tool in ffmpeg ffprobe; do
   fi
 done
 
-# The app icon: the repository's icon.png (1024 px) as an .icns, when there is one.
+# The app icon: the repository's icon.png (1024 px) as an .icns, when there is one. It should be on
+# Apple's grid — the rounded rectangle 824 px square, centred, with no glow or shadow of its own —
+# as macOS shows it as is, next to the icons that are.
 icon_key=""
 if [[ -f "$root_dir/icon.png" ]]; then
   root="$(mktemp -d)"

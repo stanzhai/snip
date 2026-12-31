@@ -144,17 +144,24 @@ pub fn draw_confirm(app: &mut Snip, ui: &mut Ui<'_>) {
                 });
             }
             // `FileNameTemplateEditor`: "Output name(s):" with the current segment's name (the first
-            // otherwise), and the names of all of them behind a Preview button
+            // otherwise), and the names of all of them behind a Preview button. A mode that merges
+            // writes one file named by the merged template (`merged_file_template`): that name is the
+            // one shown, and the field edits that template, so the sheet names what the export writes.
+            let separate = mode(app) == Mode::Separate;
             let generated = segment_file_names(app);
-            if mode(app) == Mode::Separate {
+            let merged = (!separate).then(|| merged_file_names(app, &segments));
+            if separate {
                 ui.text(crate::i18n::tp("Output name(s):", generated.file_names.len() as i64, &[])).muted();
             } else {
                 ui.text(crate::tr!("Merged output file name:")).muted();
             }
             ui.row().items_center().gap(8).children(|ui| {
-                let shown = generated.file_names.get(app.segments.current_seg_index_safe()).or_else(|| generated.file_names.first()).cloned().unwrap_or_default();
+                let shown = match &merged {
+                    Some(merged) => merged.file_names.first().cloned().unwrap_or_default(),
+                    None => generated.file_names.get(app.segments.current_seg_index_safe()).or_else(|| generated.file_names.first()).cloned().unwrap_or_default(),
+                };
                 ui.text(shown);
-                if generated.file_names.len() > 1 && ui.button(crate::tr!("Preview")).icon(IconName::Eye).icon_only().outline().small().tooltip(crate::tr!("Preview")).clicked() {
+                if separate && generated.file_names.len() > 1 && ui.button(crate::tr!("Preview")).icon(IconName::Eye).icon_only().outline().small().tooltip(crate::tr!("Preview")).clicked() {
                     app.view.preview_file_names = !app.view.preview_file_names;
                 }
             });
@@ -167,11 +174,15 @@ pub fn draw_confirm(app: &mut Snip, ui: &mut Ui<'_>) {
                     });
                 }
             }
-            let template = app.cfg.out_seg_template.get_or_insert_with(|| snip_core::template::DEFAULT_CUT_FILE_TEMPLATE.to_owned());
+            let (slot, default) = if separate { (&mut app.cfg.out_seg_template, snip_core::template::DEFAULT_CUT_FILE_TEMPLATE) } else { (&mut app.cfg.merged_file_template, snip_core::template::DEFAULT_CUT_MERGED_FILE_TEMPLATE) };
             ui.field(crate::tr!("Output file name template")).children(|ui| {
-                ui.text_input(template).tooltip(crate::i18n::tp("You can customize the file name of the output segment(s) using special variables.", generated.file_names.len() as i64, &[]));
+                ui.text_input(slot.get_or_insert_with(|| default.to_owned())).tooltip(crate::i18n::tp("You can customize the file name of the output segment(s) using special variables.", generated.file_names.len() as i64, &[]));
             });
-            ui.text(crate::tr!("Variables: ${'${FILENAME}'}, ${'${CUT_FROM}'}, ${'${CUT_TO}'}, ${'${SEG_SUFFIX}'}, ${'${EXT}'}, ${'${SEG_NUM}'}, ${'${SEG_LABEL}'}, ${'${EPOCH_MS}'}, ${'${SEG_TAGS.<name>}'}")).text_sm().muted();
+            if separate {
+                ui.text(crate::tr!("Variables: ${'${FILENAME}'}, ${'${CUT_FROM}'}, ${'${CUT_TO}'}, ${'${SEG_SUFFIX}'}, ${'${EXT}'}, ${'${SEG_NUM}'}, ${'${SEG_LABEL}'}, ${'${EPOCH_MS}'}, ${'${SEG_TAGS.<name>}'}")).text_sm().muted();
+            } else {
+                ui.text(crate::tr!("Variables: ${'${FILENAME}'}, ${'${EXT}'}, ${'${EPOCH_MS}'}, ${'${SEG_LABEL}'}, ${'${EXPORT_COUNT}'}, ${'${FILE_EXPORT_COUNT}'}")).text_sm().muted();
+            }
             ui.row().justify_end().gap(8).children(|ui| {
                 if ui.button(crate::tr!("Cancel")).clicked() {
                     dialogs::close(app);
@@ -215,6 +226,27 @@ pub fn segment_file_names(app: &Snip) -> snip_core::template::GeneratedOutFileNa
     snip_core::template::generate_cut_file_names(&params, &chrono_ms, app.os(), false)
 }
 
+/// `generateCutMergedFileNames` for the merged file of the open file.
+pub fn merged_file_names(app: &Snip, segments: &[snip_core::segments::SegmentToExport]) -> snip_core::template::GeneratedOutFileNames {
+    let file = app.file.as_ref().expect("file open");
+    let out_dir = snip_core::paths::get_out_dir(app.custom_out_dir(), Some(&file.path.to_string_lossy())).expect("file open");
+    let file_format = app.current_format().unwrap_or_else(|| "mkv".to_owned());
+    let params = snip_core::template::CutMergedFileNamesParams {
+        template: &app.cfg.merged_file_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_CUT_MERGED_FILE_TEMPLATE.to_owned()),
+        is_custom_format_selected: app.is_custom_format_selected(),
+        file_format: &file_format,
+        source_file: snip_core::template::SourceFile { path: file.path.to_string_lossy().into_owned(), stats: None },
+        output_dir: &out_dir,
+        safe_output_file_name: app.cfg.safe_output_file_name,
+        max_label_length: if app.cfg.safe_output_file_name { 100 } else { 500 },
+        export_count: app.export_count as f64,
+        current_file_export_count: app.current_file_export_count as f64,
+        seg_labels: segments.iter().filter_map(|s| s.name.clone()).collect(),
+        epoch_ms: None,
+    };
+    snip_core::template::generate_cut_merged_file_names(&params, &chrono_ms, app.os(), false)
+}
+
 /// `onExportConfirm`: validates, names the files and starts the export job.
 pub fn export(app: &mut Snip, ui: &mut Ui<'_>) {
     let _ = ui;
@@ -245,20 +277,7 @@ pub fn export(app: &mut Snip, ui: &mut Ui<'_>) {
     }
     let names = generated.file_names.clone();
     let (merged_name, merged_problems) = if mode != Mode::Separate {
-        let merged = snip_core::template::CutMergedFileNamesParams {
-            template: &app.cfg.merged_file_template.clone().unwrap_or_else(|| snip_core::template::DEFAULT_CUT_MERGED_FILE_TEMPLATE.to_owned()),
-            is_custom_format_selected: app.is_custom_format_selected(),
-            file_format: &file_format,
-            source_file: snip_core::template::SourceFile { path: file.path.to_string_lossy().into_owned(), stats: None },
-            output_dir: &out_dir,
-            safe_output_file_name: app.cfg.safe_output_file_name,
-            max_label_length: if app.cfg.safe_output_file_name { 100 } else { 500 },
-            export_count: app.export_count as f64,
-            current_file_export_count: app.current_file_export_count as f64,
-            seg_labels: segments.iter().filter_map(|s| s.name.clone()).collect(),
-            epoch_ms: None,
-        };
-        let generated = snip_core::template::generate_cut_merged_file_names(&merged, &mut chrono_ms, app.os(), false);
+        let generated = merged_file_names(app, &segments);
         (generated.file_names.first().cloned().unwrap_or_default(), generated.problems)
     } else {
         (String::new(), Default::default())

@@ -25,7 +25,7 @@ impl FfPaths {
     }
 
     /// Resolution order, as LosslessCut: a custom directory (setting `customFfPath`), then the bundled
-    /// binaries (`ffmpeg/` or `resources/` beside the executable, or beside it), then `PATH`.
+    /// binaries ([`Self::bundled_dir`]), then `PATH` (a Finder-launched app has no Homebrew there).
     pub fn discover(custom_dir: Option<&Path>) -> Result<Self, String> {
         let (ffmpeg, ffprobe) = (Self::exe("ffmpeg"), Self::exe("ffprobe"));
         if let Some(dir) = custom_dir {
@@ -34,20 +34,24 @@ impl FfPaths {
                 return Ok(p);
             }
         }
-        if let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)) {
-            for base in [dir.join("ffmpeg"), dir.join("resources"), dir.join("Resources"), dir.clone()] {
-                let p = Self { ffmpeg: base.join(&ffmpeg), ffprobe: base.join(&ffprobe) };
-                if p.ffmpeg.is_file() {
-                    // The bundled Linux/Windows builds are shared-library builds: their `.so`/`.dll` files
-                    // sit next to the executables, which a child process only finds through the loader path.
-                    prepend_library_path(&base);
-                    return Ok(p);
-                }
-            }
+        if let Some(base) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)).and_then(|dir| Self::bundled_dir(&dir)) {
+            // The bundled Linux/Windows builds are shared-library builds: their `.so`/`.dll` files
+            // sit next to the executables, which a child process only finds through the loader path.
+            prepend_library_path(&base);
+            return Ok(Self { ffmpeg: base.join(&ffmpeg), ffprobe: base.join(&ffprobe) });
         }
         Ok(Self { ffmpeg: PathBuf::from(ffmpeg), ffprobe: PathBuf::from(ffprobe) })
     }
 
+    /// The first directory beside an executable in `exe_dir` that holds ffmpeg: LosslessCut's
+    /// `ffmpeg/` and `resources/`, the executable's own directory, or — a macOS bundle, whose
+    /// executable is in `Contents/MacOS` and whose `Contents/Resources` is the bundle's.
+    fn bundled_dir(exe_dir: &Path) -> Option<PathBuf> {
+        let bundle_resources = exe_dir.parent().unwrap_or(exe_dir).join("Resources");
+        [exe_dir.join("ffmpeg"), exe_dir.join("resources"), exe_dir.join("Resources"), bundle_resources, exe_dir.to_path_buf()]
+            .into_iter()
+            .find(|base| base.join(Self::exe("ffmpeg")).is_file())
+    }
 
     /// Whether both executables can be started (`checkFfExists`).
     pub fn exists(&self) -> bool {
@@ -434,6 +438,26 @@ mod tests {
         assert!(matches!(err, FfError::Cancelled { .. }), "{err:?}");
         let err = run(&paths.ffmpeg, &["-hide_banner".into(), "-f".into(), "lavfi".into(), "-i".into(), "testsrc=size=64x64".into(), "-f".into(), "null".into(), "-".into()], RunOptions { timeout: Some(Duration::from_millis(300)), ..RunOptions::default() }).unwrap_err();
         assert!(matches!(err, FfError::TimedOut { .. }), "{err:?}");
+    }
+
+    #[test]
+    fn bundled_beside_the_executable() {
+        let root = std::env::temp_dir().join(format!("snip-bundled-{}", std::process::id()));
+        let macos = root.join("Snip.app/Contents/MacOS");
+        let resources = root.join("Snip.app/Contents/Resources");
+        std::fs::create_dir_all(&macos).unwrap();
+        std::fs::create_dir_all(&resources).unwrap();
+        assert_eq!(FfPaths::bundled_dir(&macos), None, "nothing bundled: PATH");
+
+        // the bundle: Contents/Resources beside Contents/MacOS, not under it
+        std::fs::write(resources.join(FfPaths::exe("ffmpeg")), b"").unwrap();
+        assert_eq!(FfPaths::bundled_dir(&macos), Some(resources));
+
+        // LosslessCut's portable layout beside the executable comes first
+        std::fs::create_dir_all(macos.join("ffmpeg")).unwrap();
+        std::fs::write(macos.join("ffmpeg").join(FfPaths::exe("ffmpeg")), b"").unwrap();
+        assert_eq!(FfPaths::bundled_dir(&macos), Some(macos.join("ffmpeg")));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

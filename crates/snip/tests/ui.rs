@@ -3653,6 +3653,66 @@ mod markup_1to1 {
         assert_eq!(h.app.state.cfg.cut_to_adjustment_frames, -2.0, "written");
     }
 
+    /// A mode that merges: the sheet shows the merged file's name from the merged template — not the
+    /// segments' — and the field edits that template; the export writes the name the sheet showed.
+    #[test]
+    fn merge_mode_sheet_names_and_writes_the_merged_file() {
+        let out_dir = std::env::temp_dir().join(format!("snip-merge-out-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut h = harness_with_video("sheet-merged");
+        h.app.state.cfg.enable_custom_out_dir = true;
+        h.app.state.cfg.recent_custom_out_dirs = vec![out_dir.to_string_lossy().into_owned()];
+        h.app.state.cfg.export_confirm_enabled = true;
+        h.app.state.cfg.auto_merge = true;
+        h.app.state.cfg.auto_delete_merged_segments = true;
+        h.app.state.cfg.out_seg_template = Some("${FILENAME}-segments${EXT}".into());
+        h.app.state.cfg.merged_file_template = Some("${FILENAME}-merged${EXT}".into());
+        assert!(snip::testing::press(&mut h.app, "export"));
+        h.frame();
+        assert!(has(&h, "Merged output file name:") && has(&h, "in-merged.mp4") && !has(&h, "in-segments.mp4"), "the merged name: {:?}", names(&h));
+        // the field edits the merged template, and the shown name follows it
+        let field = h.all(Role::TextInput).into_iter().find(|t| t.name() == Some("Output file name template")).expect("the template field, named after its label");
+        assert_eq!(field.node.value().map(|v| v.to_string()), Some("${FILENAME}-merged${EXT}".to_owned()), "the merged template is in the field");
+        h.click_at(field.center());
+        h.shortcut(cpui::Shortcut::command('a'));
+        h.type_text("${FILENAME}-cut${EXT}");
+        h.frame();
+        assert!(has(&h, "in-cut.mp4") && !has(&h, "in-merged.mp4"), "{:?}", names(&h));
+        assert_eq!(h.app.state.cfg.merged_file_template.as_deref(), Some("${FILENAME}-cut${EXT}"));
+        assert_eq!(h.app.state.cfg.out_seg_template.as_deref(), Some("${FILENAME}-segments${EXT}"), "the segments' template untouched");
+        // the export writes that file, and only it (the segments are deleted after the merge)
+        let export = h.all(Role::Button).into_iter().find(|b| b.name() == Some("Export")).expect("Export button on the sheet");
+        h.click_at(export.center());
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while h.app.state.working.is_some() {
+            h.frame();
+            assert!(std::time::Instant::now() < deadline, "export did not finish: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "export error: {:?}", h.app.state.error_dialog.as_ref().map(|e| &e.message));
+        let files: Vec<String> = std::fs::read_dir(&out_dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(files, ["in-cut.mp4"], "{files:?}");
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+
+    /// A plain error (`app.error`, no failure kind) is an alert with its title and message, and OK
+    /// closes it. cpui draws a dialog only while its key is open; without the `open_dialog` the
+    /// alert never showed, and a file that failed to open looked like nothing had happened.
+    #[test]
+    fn a_plain_error_shows_its_alert() {
+        let mut h = harness_with_video("plain-error");
+        h.app.state.error(Some("Failed to open file"), "Could not start ffprobe: No such file or directory");
+        h.frame();
+        h.frame();
+        assert!(has(&h, "Failed to open file") && has(&h, "Could not start ffprobe: No such file or directory"), "{:?}", names(&h));
+        let ok = h.all(Role::Button).into_iter().find(|b| b.name() == Some("OK")).expect("OK");
+        h.click_at(ok.center());
+        h.frame();
+        assert!(h.app.state.error_dialog.is_none(), "closed");
+        assert!(!has(&h, "Failed to open file"), "{:?}", names(&h));
+    }
+
     /// A failed export: "Try one of the following before exporting again:" with LosslessCut's list
     /// (mp4: all nine), the settings in bold, and Report opening the problem report with the error.
     #[test]
